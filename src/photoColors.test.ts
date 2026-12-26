@@ -1,0 +1,80 @@
+import { expect, it } from "vitest";
+import { colors, type Color } from "./colors";
+import { colorsFromPhotoPixels, mergePhotoColors } from "./photoColors";
+
+function pixels(...patches: [color: Color, count: number, alpha?: number][]) {
+  return Uint8ClampedArray.from(
+    patches.flatMap(([color, count, alpha = 255]) => {
+      const rgb = Number.parseInt(colors[color][0].slice(1), 16);
+      return Array.from({ length: count }, () => [
+        rgb >> 16,
+        (rgb >> 8) & 255,
+        rgb & 255,
+        alpha,
+      ]).flat();
+    }),
+  );
+}
+
+it("ignores transparent pixels and soft cutout edges", () => {
+  expect(
+    colorsFromPhotoPixels(
+      pixels(["Rojo", 600, 0], ["Verde", 150, 128], ["Azul marino", 100]),
+    ),
+  ).toEqual({ color: "Azul marino" });
+});
+
+it("finds a contrasting second color on a cutout", () => {
+  expect(
+    colorsFromPhotoPixels(
+      pixels(["Negro", 100, 0], ["Azul marino", 70], ["Blanco", 30]),
+    ),
+  ).toEqual({ color: "Azul marino", secondaryColor: "Blanco" });
+});
+
+it("allows sharply different shades within one color family", () => {
+  expect(
+    colorsFromPhotoPixels(
+      pixels(["Negro", 100, 0], ["Azul marino", 70], ["Celeste", 30]),
+    ),
+  ).toEqual({ color: "Azul marino", secondaryColor: "Celeste" });
+});
+
+it("leaves the second color empty for shadows, similar shades, and small accents", () => {
+  expect(
+    colorsFromPhotoPixels(
+      pixels(
+        ["Blanco", 100, 0],
+        ["Blanco", 44],
+        ["Blanco roto", 22],
+        ["Gris claro", 25],
+        ["Rojo", 9],
+      ),
+    ),
+  ).toEqual({ color: "Blanco" });
+});
+
+it("skips opaque photos and cutouts with too little usable foreground", () => {
+  expect(
+    colorsFromPhotoPixels(pixels(["Rojo", 80], ["Verde", 20])),
+  ).toBeUndefined();
+  expect(
+    colorsFromPhotoPixels(pixels(["Verde", 100, 0], ["Rojo", 5])),
+  ).toBeUndefined();
+});
+
+it("fills missing colors without overriding the optional description", () => {
+  const detected = { color: "Blanco", secondaryColor: "Azul marino" } as const;
+  expect(mergePhotoColors({ color: "" }, detected)).toEqual(detected);
+  expect(mergePhotoColors({ color: "Azul" }, detected)).toEqual({
+    color: "Azul",
+    secondaryColor: "Blanco",
+  });
+  expect(mergePhotoColors({ color: "Verde" }, detected)).toEqual({
+    color: "Verde",
+    secondaryColor: undefined,
+  });
+  expect(
+    mergePhotoColors({ color: "Azul", secondaryColor: "Naranja" }, detected),
+  ).toEqual({ color: "Azul", secondaryColor: "Naranja" });
+});

@@ -1,13 +1,20 @@
 import { GuidedPhoto } from "./GuidedPhoto";
 import { PhotoCrop } from "./PhotoCrop";
 import { useEffect, useRef, useState } from "react";
-import { thumbnail, cutout, encodePhoto } from "./photo";
+import {
+  thumbnail,
+  cutout,
+  detectPhotoColors,
+  encodePhoto,
+  hasTransparentBackground,
+} from "./photo";
+import type { PhotoColors } from "./photoColors";
 import s from "./Studio.module.css";
 
 export function PhotoEntry({
   accept,
 }: {
-  accept: (photo: string, name: string) => void;
+  accept: (photo: string, name: string, colors?: PhotoColors) => void;
 }) {
   const active = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
@@ -21,6 +28,7 @@ export function PhotoEntry({
   const [manual, setManual] = useState("");
   const adjustButton = useRef<HTMLButtonElement>(null);
   const guidedButton = useRef<HTMLButtonElement>(null);
+  const preview = useRef<HTMLImageElement>(null);
   function closeCrop() {
     setAdjusting(undefined);
     requestAnimationFrame(() =>
@@ -47,6 +55,7 @@ export function PhotoEntry({
         setAdjusting("points");
         return;
       }
+      if (hasTransparentBackground(image)) return;
       try {
         const photo = await cutout(image, request.signal);
         if (!request.signal.aborted) setResult(photo);
@@ -132,6 +141,7 @@ export function PhotoEntry({
           <>
             <img
               className={s.preview}
+              ref={preview}
               src={photo}
               alt={
                 manual
@@ -193,7 +203,9 @@ export function PhotoEntry({
             <button
               className={s.primary}
               disabled={busy}
-              onClick={() => accept(photo, name.trim())}
+              onClick={() =>
+                accept(photo, name.trim(), detectPhotoColors(preview.current))
+              }
             >
               Revisar prenda
             </button>

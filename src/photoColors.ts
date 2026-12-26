@@ -1,0 +1,130 @@
+import { colorNames, colors, matchesColor, type Color } from "./colors";
+
+export type PhotoColors = { color: Color; secondaryColor?: Color };
+
+type Lab = { light: number; a: number; b: number };
+
+const linear = Array.from({ length: 256 }, (_, value) => {
+  const channel = value / 255;
+  return channel <= 0.04045
+    ? channel / 12.92
+    : ((channel + 0.055) / 1.055) ** 2.4;
+});
+
+// https://bottosson.github.io/posts/oklab/#converting-from-linear-srgb-to-oklab
+function toLab(red: number, green: number, blue: number): Lab {
+  const r = linear[red];
+  const g = linear[green];
+  const b = linear[blue];
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return {
+    light: 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    a: 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    b: 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  };
+}
+
+const palette = colorNames.map((name) => {
+  const [hex, family] = colors[name];
+  const rgb = Number.parseInt(hex.slice(1), 16);
+  return {
+    name,
+    family,
+    lab: toLab(rgb >> 16, (rgb >> 8) & 255, rgb & 255),
+  };
+});
+
+function nearestShade(sample: Lab) {
+  let closest = 0;
+  let minimum = Infinity;
+  for (let index = 0; index < palette.length; index++) {
+    const { lab } = palette[index];
+    const distance =
+      (sample.light - lab.light) ** 2 +
+      (sample.a - lab.a) ** 2 +
+      (sample.b - lab.b) ** 2;
+    if (distance < minimum) {
+      closest = index;
+      minimum = distance;
+    }
+  }
+  return closest;
+}
+
+export function colorsFromPhotoPixels(
+  rgba: Uint8ClampedArray,
+): PhotoColors | undefined {
+  const votes = new Uint32Array(palette.length);
+  let foreground = 0;
+  let background = 0;
+  for (let offset = 0; offset < rgba.length; offset += 4) {
+    const alpha = rgba[offset + 3];
+    if (alpha <= 32) background++;
+    // Skip soft mask edges because they can still carry background color.
+    if (alpha < 220) continue;
+    const sample = toLab(rgba[offset], rgba[offset + 1], rgba[offset + 2]);
+    votes[nearestShade(sample)]++;
+    foreground++;
+  }
+
+  // An opaque photo gives us no way to separate the garment from the scene.
+  if (foreground < 16 || background < (rgba.length / 4) * 0.01) return;
+
+  const shades = palette
+    .map((shade, index) => ({ ...shade, count: votes[index] }))
+    .filter(({ count }) => count > 0)
+    .sort((a, b) => b.count - a.count);
+  const families = new Map<
+    Color,
+    { shade: (typeof shades)[number]; count: number }
+  >();
+  for (const shade of shades) {
+    const family = families.get(shade.family);
+    if (family) family.count += shade.count;
+    else families.set(shade.family, { shade, count: shade.count });
+  }
+  const [primary, ...alternatives] = [...families.values()].sort(
+    (a, b) => b.count - a.count,
+  );
+  const main = primary.shade;
+  const secondary = alternatives.find(({ shade, count }) => {
+    if (count / foreground < 0.18) return false;
+    const lightness = Math.abs(shade.lab.light - main.lab.light);
+    const chroma = Math.hypot(
+      shade.lab.a - main.lab.a,
+      shade.lab.b - main.lab.b,
+    );
+    return (
+      lightness >= 0.28 ||
+      (chroma >= 0.055 && Math.hypot(lightness, chroma) >= 0.1)
+    );
+  })?.shade;
+  const contrastingShade = shades.find(
+    ({ family, count, lab }) =>
+      family === main.family &&
+      count / foreground >= 0.22 &&
+      Math.abs(lab.light - main.lab.light) >= 0.32,
+  );
+  const second = secondary ?? contrastingShade;
+  return second
+    ? { color: main.name, secondaryColor: second.name }
+    : { color: main.name };
+}
+
+export function mergePhotoColors(
+  described: { color: Color | ""; secondaryColor?: Color },
+  detected?: PhotoColors,
+) {
+  const { color, secondaryColor } = described;
+  if (!detected || secondaryColor) return { color, secondaryColor };
+  if (!color) return detected;
+  const other = matchesColor({ color: detected.color }, color)
+    ? detected.secondaryColor
+    : detected.secondaryColor &&
+        matchesColor({ color: detected.secondaryColor }, color)
+      ? detected.color
+      : undefined;
+  return { color, secondaryColor: other };
+}

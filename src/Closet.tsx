@@ -23,6 +23,7 @@ import {
 } from "./garments";
 import { matchesKind } from "./vocabulary";
 import { matchesColor } from "./colors";
+import { mergePhotoColors } from "./photoColors";
 import { ColorOptions } from "./ColorOptions";
 import { KindOptions } from "./KindOptions";
 import { Photo } from "./Catalog";
@@ -435,11 +436,12 @@ export function Closet({
           {photograph ? (
             <>
               <PhotoEntry
-                accept={(photo, name) => {
+                accept={(photo, name, detected) => {
                   const item = parseGarment(name);
                   setDraft([
                     {
                       ...item,
+                      ...mergePhotoColors(item, detected),
                       photo,
                       original: name || "Fotografía",
                       gender:
