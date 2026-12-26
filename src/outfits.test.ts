@@ -49,3 +49,33 @@ it("requires footwear and respects a color on its own", () => {
     wardrobe[0],
   );
 });
+
+it("distinguishes a specific cut from its family and enforces details on swaps", () => {
+  const clothes = [
+    "camisa de algodón",
+    "camisa de lino",
+    "pantalones cargo",
+    "botines chelsea",
+    "bambas",
+  ].map(parseGarment);
+  const request = interpret("con camisa de lino y pantalón sin botas");
+  expect(request.unknown).toEqual([]);
+  const { items } = suggest(clothes, request);
+  expect(items).toEqual([clothes[1], clothes[2], clothes[4]]);
+  expect(swapOptions(clothes, items!, clothes[1], request.rules)).toEqual([]);
+  expect(suggest(clothes, interpret("con chinos")).error).toContain("Chino");
+});
+
+it("understands explicit pattern exclusions and idioms with sin", () => {
+  const clothes = [
+    "blusa de rayas",
+    "camiseta sin mangas",
+    "falda midi",
+    "botas",
+  ].map(parseGarment);
+  const request = interpret("sin rayas");
+  expect(suggest(clothes, request).items?.[0]).toBe(clothes[1]);
+  expect(suggest(clothes, interpret("camiseta sin mangas")).items?.[0]).toBe(
+    clothes[1],
+  );
+});

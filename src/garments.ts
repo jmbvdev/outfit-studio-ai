@@ -1,34 +1,7 @@
-export type Slot =
-  "top" | "bottom" | "dress" | "shoes" | "outer" | "extra" | "unknown";
+import { kinds, kindNames, matchesKind, type Kind } from "./vocabulary";
+import { details } from "./details";
+export { kinds, type Kind, type Slot } from "./vocabulary";
 
-export const kinds = {
-  Camisa: ["top", "camisas?"],
-  Camiseta: ["top", "camisetas?|remeras?|playeras?|t shirts?|tops?"],
-  Blusa: ["top", "blusas?"],
-  Polo: ["top", "polos?"],
-  Jersey: ["top", "jerse(?:y|is|ys)|su[eé]ter(?:es)?|pulover(?:es)?"],
-  Sudadera: ["top", "sudaderas?|hoodies?"],
-  Vaquero: ["bottom", "vaqueros?|jeans?|tejanos?|denim"],
-  Shorts: ["bottom", "shorts?|bermudas?|pantalon(?:es)? cortos?"],
-  Pantalón: ["bottom", "pantalon(?:es)?|chinos?"],
-  Falda: ["bottom", "faldas?"],
-  Vestido: ["dress", "vestidos?"],
-  Mono: ["dress", "monos?"],
-  Zapatillas: ["shoes", "zapatillas?|deportivas?|sneakers?|tenis|bambas?"],
-  Mocasines: ["shoes", "mocasin(?:es)?"],
-  Botas: ["shoes", "botas?|botin(?:es)?"],
-  Sandalias: ["shoes", "sandalias?"],
-  Zapatos: ["shoes", "zapatos?|tacones?|bailarinas?"],
-  Chaqueta: ["outer", "chaquetas?|cazadoras?|americanas?|blazers?|cardigans?"],
-  Abrigo: ["outer", "abrigos?|gabardinas?|parkas?"],
-  Bolso: ["extra", "bolsos?|mochilas?|bolsas?"],
-  Complemento: [
-    "extra",
-    "bufandas?|gorras?|sombreros?|cinturon(?:es)?|complementos?",
-  ],
-  Otra: ["unknown", "otras?"],
-} as const satisfies Record<string, readonly [Slot, string]>;
-export type Kind = keyof typeof kinds;
 export const colors = {
   Blanco: ["#fff", "blanc[oa]s?"],
   Negro: ["#26242b", "negr[oa]s?"],
@@ -54,7 +27,6 @@ export type Garment = {
   color: Color | "";
   details: string;
 };
-export const kindNames = Object.keys(kinds) as Kind[];
 export const colorNames = Object.keys(colors) as Color[];
 export function normalize(text: string) {
   return text
@@ -64,46 +36,112 @@ export function normalize(text: string) {
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 }
-const terms = [
-  ...kindNames.map((kind) => ({
-    kind,
-    color: undefined,
-    pattern: kinds[kind][1],
-  })),
-  ...colorNames.map((color) => ({
-    kind: undefined,
-    color,
-    pattern: colors[color][1],
-  })),
-].map((term) => ({
-  ...term,
-  regex: new RegExp("^(?:" + term.pattern + ")(?: |$)"),
+type Term = { kind?: Kind; color?: Color; detail?: string };
+const dictionary = new Map<string, Term>();
+let longest = 1;
+function register(aliases: string, value: Term) {
+  for (const alias of aliases.split("|")) {
+    const key = normalize(alias);
+    if (dictionary.has(key))
+      throw new Error("Duplicate vocabulary entry: " + key);
+    dictionary.set(key, value);
+    longest = Math.max(longest, key.split(" ").length);
+  }
+}
+for (const kind of kindNames) register(kind + "|" + kinds[kind][1], { kind });
+for (const entry of Object.values(details).flat())
+  register(entry, { detail: entry.split("|")[0] });
+const colorPatterns = colorNames.map((color) => ({
+  color,
+  regex: new RegExp("^(?:" + colors[color][1] + ")(?: |$)"),
 }));
+
+// Longest phrases win, e.g. "botas vaqueras" is footwear, "vaqueros" is denim.
 export function tokenize(text: string) {
-  const tokens = [];
-  let rest = normalize(text);
-  while (rest) {
-    const match = terms.find((term) => term.regex.test(rest));
-    const word = match
-      ? rest.match(match.regex)![0].trim()
-      : rest.split(" ", 1)[0];
-    tokens.push({ word, kind: match?.kind, color: match?.color });
-    rest = rest.slice(word.length).trimStart();
+  const tokens: (Term & { word: string })[] = [];
+  const words = normalize(text).split(" ").filter(Boolean);
+  for (let i = 0; i < words.length;) {
+    let count = Math.min(longest, words.length - i);
+    let word = words.slice(i, i + count).join(" ");
+    while (count > 1 && !dictionary.has(word)) {
+      count--;
+      word = words.slice(i, i + count).join(" ");
+    }
+    const term = dictionary.get(word);
+    if (term) tokens.push({ word, ...term });
+    else {
+      const phrase = words.slice(i, i + 2).join(" ");
+      const match = colorPatterns.find(({ regex }) => regex.test(phrase));
+      if (match) {
+        word = phrase.match(match.regex)![0].trim();
+        count = word.split(" ").length;
+      }
+      tokens.push({ word, color: match?.color });
+    }
+    i += count;
   }
   return tokens;
 }
+
+const inherentDetails: Partial<Record<Kind, string>> = {
+  "Camisa vaquera": "denim",
+  "Chaqueta vaquera": "denim",
+  "Falda vaquera": "denim",
+  "Shorts vaqueros": "denim",
+  Vaquero: "denim",
+  "Sudadera con capucha": "capucha",
+  "Camisa de manga corta": "manga corta",
+  "Camiseta de tirantes": "tirantes",
+  "Chaqueta de cuero": "cuero",
+  "Pantalón de cuero": "cuero",
+  "Jersey de cuello alto": "cuello alto",
+  "Vestido de punto": "punto",
+  "Chaleco de punto": "punto",
+  "Chaleco acolchado": "acolchado",
+  "Vestido midi": "midi",
+  "Falda midi": "midi",
+  "Falda plisada": "plisado",
+  "Vestido largo": "largo",
+  "Falda larga": "largo",
+  "Vestido corto": "corto",
+  Minifalda: "corto",
+  "Mono corto": "corto",
+};
+
+export function hasDetail(item: Garment, detail: string) {
+  if (inherentDetails[item.kind] === detail) return true;
+  return tokenize(item.details).some(
+    (t) =>
+      t.detail === detail ||
+      (detail === "animal print" &&
+        (t.detail === "leopardo" || t.detail === "cebra")),
+  );
+}
+
+export function searchWardrobe(query: string) {
+  const terms = tokenize(query).filter(
+    (t) => !["de", "del", "con", "y", "a", "en"].includes(t.word),
+  );
+  return (item: Garment) => {
+    const text = normalize(
+      [item.name, item.kind, item.color, item.details].join(" "),
+    );
+    return terms.every(({ kind, color, detail, word }) => {
+      if (kind) return matchesKind(item.kind, kind);
+      if (color) return item.color === color;
+      if (detail) return hasDetail(item, detail);
+      return text.includes(word);
+    });
+  };
+}
+
 export function parseGarment(text: string): Garment {
   const name = text.trim();
   const tokens = tokenize(name);
-  const types = new Set(
-    tokens.map((t) => t.kind).filter((t) => t !== undefined),
-  );
-  if (types.has("Vaquero") || types.has("Shorts")) types.delete("Pantalón");
-  const shades = new Set(
-    tokens.map((t) => t.color).filter((t) => t !== undefined),
-  );
-  const details = name.match(
-    /(?:^|\s)(lino|algod[oó]n|seda|cuero|lana|pana|rayas|cuadros|manga (?:larga|corta)|rect[oa]s?|oversize|estampad[oa]s?)\b/gi,
+  const types = new Set(tokens.flatMap((t) => (t.kind ? [t.kind] : [])));
+  const shades = new Set(tokens.flatMap((t) => (t.color ? [t.color] : [])));
+  const attributes = new Set(
+    tokens.flatMap((t) => (t.detail ? [t.detail] : [])),
   );
   return {
     id: crypto.randomUUID(),
@@ -111,6 +149,6 @@ export function parseGarment(text: string): Garment {
     name,
     kind: types.size === 1 ? [...types][0] : "Otra",
     color: shades.size === 1 ? [...shades][0] : "",
-    details: details?.map((d) => d.trim()).join(", ") ?? "",
+    details: [...attributes].join(", "),
   };
 }

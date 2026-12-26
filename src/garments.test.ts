@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { parseGarment } from "./garments";
+import { kindNames } from "./vocabulary";
+import { parseGarment, searchWardrobe } from "./garments";
 it("recognizes accents, aliases and details", () => {
   expect(parseGarment("Vaqueros azules rectos")).toMatchObject({
     kind: "Vaquero",
@@ -19,4 +20,29 @@ it("leaves conflicting or unknown labels for review", () => {
     kind: "Otra",
     original: "mi favorita",
   });
+});
+
+it("recognizes all selectable types, including old backup labels", () => {
+  for (const kind of kindNames) expect(parseGarment(kind).kind).toBe(kind);
+});
+
+it.each([
+  ["Pantalón cargo de algodón oversize", "Cargo", "algodón, oversize"],
+  ["Cazadora vaquera", "Chaqueta vaquera", ""],
+  ["T-shirt de rayas manga larga", "Camiseta", "rayas, manga larga"],
+  ["botines CHELSEA de ante", "Botas Chelsea", "ante"],
+  ["Vestido midi de animal print", "Vestido midi", "animal print"],
+  ["Americana de lino", "Blazer", "lino"],
+  ["Vaqueros wide-leg de tiro alto", "Vaquero", "wide leg, tiro alto"],
+  ["Chaleco de punto", "Chaleco de punto", ""],
+  ["sudadera con capucha", "Sudadera con capucha", ""],
+])("reads %s", (text, kind, details) => {
+  expect(parseGarment(text)).toMatchObject({ kind, details });
+});
+
+it("finds synonyms, family names and loose text", () => {
+  const shoes = parseGarment("bambas de lona blancas favoritas");
+  expect(searchWardrobe("zapatillas blancas fav")(shoes)).toBe(true);
+  expect(searchWardrobe("botas")(parseGarment("botines Chelsea"))).toBe(true);
+  expect(searchWardrobe("americana")(parseGarment("cárdigan"))).toBe(false);
 });

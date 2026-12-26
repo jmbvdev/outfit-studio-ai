@@ -2,12 +2,14 @@ import { useState } from "react";
 import { Search, SlidersHorizontal, Trash2, Plus } from "lucide-react";
 import {
   kinds,
-  kindNames,
+  type Kind,
   colorNames,
-  normalize,
+  searchWardrobe,
   parseGarment,
   type Garment,
 } from "./garments";
+import { matchesKind } from "./vocabulary";
+import { KindOptions } from "./KindOptions";
 import { Photo } from "./Catalog";
 import type { Wardrobe } from "./storage";
 import { Modal } from "./Modal";
@@ -26,8 +28,10 @@ type Props = ScreenProps & {
 const groups = [
   ["Todo", ""],
   ["Tops", "top"],
-  ["Pantalones", "bottom"],
+  ["Pantalones y faldas", "bottom"],
   ["Calzado", "shoes"],
+  ["Abrigos", "outer"],
+  ["Vestidos y monos", "dress"],
   ["Accesorios", "extra"],
 ];
 export function Closet({
@@ -41,21 +45,20 @@ export function Closet({
   const [text, setText] = useState("");
   const [draft, setDraft] = useState<Garment[]>([]);
   const [query, setQuery] = useState("");
-  const [kind, setKind] = useState("");
+  const [kind, setKind] = useState<Kind | "">("");
   const [group, setGroup] = useState("");
   const [color, setColor] = useState("");
   const [filters, setFilters] = useState(false);
   const [busy, setBusy] = useState(false);
   const editing =
     draft.length === 1 && data.garments.some((item) => item.id === draft[0].id);
+  const matchesSearch = searchWardrobe(query);
   const filtered = data.garments.filter(
     (item) =>
       (!group || group === kinds[item.kind][0]) &&
-      (!kind || kind === item.kind) &&
+      (!kind || matchesKind(item.kind, kind)) &&
       (!color || color === item.color) &&
-      normalize(
-        [item.name, item.kind, item.color, item.details].join(" "),
-      ).includes(normalize(query)),
+      matchesSearch(item),
   );
   function resetFilters() {
     setQuery("");
@@ -147,14 +150,12 @@ export function Closet({
             aria-label="Filtrar por categoría"
             value={kind}
             onChange={(e) => {
-              setKind(e.target.value);
+              setKind(e.target.value as Kind | "");
               setGroup("");
             }}
           >
             <option value="">Categoría</option>
-            {kindNames.map((k) => (
-              <option key={k}>{k}</option>
-            ))}
+            <KindOptions allowUnknown />
           </select>
           <select
             aria-label="Filtrar por color"
@@ -274,9 +275,7 @@ export function Closet({
                       })
                     }
                   >
-                    {kindNames.map((k) => (
-                      <option key={k}>{k}</option>
-                    ))}
+                    <KindOptions allowUnknown />
                   </select>
                 </label>
                 <label>
@@ -304,6 +303,18 @@ export function Closet({
                     }
                   />
                 </label>
+                {editing && (
+                  <button
+                    type="button"
+                    className={s.link}
+                    onClick={() => {
+                      const { kind, color, details } = parseGarment(item.name);
+                      change(item.id, { kind, color, details });
+                    }}
+                  >
+                    Volver a interpretar el nombre
+                  </button>
+                )}
                 {item.kind === "Otra" && (
                   <span>
                     Elige una categoría para incluirla en sugerencias.
