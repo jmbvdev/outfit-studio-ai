@@ -1,4 +1,10 @@
-import { makeSavedOutfit, savedPieces, type OutfitPiece } from "./savedOutfits";
+import {
+  makeSavedOutfit,
+  pendingAlternatives,
+  replacePendingPiece,
+  savedPieces,
+  type OutfitPiece,
+} from "./savedOutfits";
 import {
   learningScore,
   outfitFeedback,
@@ -249,7 +255,13 @@ function Filters({
   );
 }
 
-function OutfitPieces({ pieces }: { pieces: OutfitPiece[] }) {
+function OutfitPieces({
+  pieces,
+  onChangePending,
+}: {
+  pieces: OutfitPiece[];
+  onChangePending?: (id: string) => void;
+}) {
   const ordered = [
     ...pieces.filter((piece) => piece.owned),
     ...pieces.filter((piece) => !piece.owned),
@@ -268,6 +280,16 @@ function OutfitPieces({ pieces }: { pieces: OutfitPiece[] }) {
           <div className={s.ideaCaption}>
             <span>{owned ? "En tu armario" : "Te falta"}</span>
             <strong>{item.name}</strong>
+            {!owned && onChangePending && (
+              <button
+                type="button"
+                className={s.trySample}
+                aria-label={"Cambiar " + item.name}
+                onClick={() => onChangePending(item.id)}
+              >
+                Cambiar
+              </button>
+            )}
           </div>
         </li>
       ))}
@@ -307,6 +329,65 @@ function Composition({
     </div>
   );
 }
+function SwapOptions({
+  options,
+  apply,
+  close,
+  emptyMessage,
+}: {
+  options: Garment[];
+  apply: (item: Garment) => void;
+  close?: () => void;
+  emptyMessage: string;
+}) {
+  const [selectedId, select] = useState(options[0]?.id);
+  const selected = options.find((option) => option.id === selectedId);
+  return (
+    <>
+      {options.length ? (
+        <div className={s.options}>
+          {options.map((option, index) => (
+            <button
+              type="button"
+              key={option.id}
+              className={s.card}
+              aria-pressed={option === selected}
+              autoFocus={index === 0}
+              onClick={() => select(option.id)}
+            >
+              <div className={s.picture}>
+                <Photo item={option} />
+              </div>
+              <span>{option.name}</span>
+              {option === selected && <Check />}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p>{emptyMessage}</p>
+      )}
+      {(selected || close) && (
+        <div className={s.footer}>
+          {close && (
+            <button type="button" onClick={close}>
+              Volver al conjunto
+            </button>
+          )}
+          {selected && (
+            <button
+              type="button"
+              className={s.primary}
+              onClick={() => apply(selected)}
+            >
+              Usar {selected.name.toLowerCase()}
+            </button>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
 function Swap({
   item,
   options,
@@ -318,7 +399,6 @@ function Swap({
   apply: (item: Garment) => void;
   close: () => void;
 }) {
-  const [selected, select] = useState(options[0]);
   return (
     <Modal
       title={
@@ -329,36 +409,11 @@ function Swap({
       <div className={s.current}>
         <Photo item={item} />
       </div>
-      {selected ? (
-        <>
-          <div className={s.options}>
-            {options.map((option) => (
-              <button
-                key={option.id}
-                className={s.card}
-                aria-pressed={option === selected}
-                onClick={() => select(option)}
-              >
-                <div className={s.picture}>
-                  <Photo item={option} />
-                </div>
-                <span>{option.name}</span>
-                {option === selected && <Check />}
-              </button>
-            ))}
-          </div>
-          <div className={s.footer}>
-            <button className={s.primary} onClick={() => apply(selected)}>
-              Usar {selected.name.toLowerCase()}
-            </button>
-          </div>
-        </>
-      ) : (
-        <p className={s.list}>
-          No hay otra prenda que cumpla los filtros. Ajusta la petición o añade
-          más prendas.
-        </p>
-      )}
+      <SwapOptions
+        options={options}
+        apply={apply}
+        emptyMessage="No hay otra prenda que cumpla los filtros. Ajusta la petición o añade más prendas."
+      />
     </Modal>
   );
 }
@@ -438,7 +493,12 @@ export function Planner({
   async function save() {
     if (storing || !pieces || !name.trim()) return;
     setStoring(true);
-    const outfit = makeSavedOutfit(crypto.randomUUID(), name.trim(), pieces);
+    const outfit = makeSavedOutfit(
+      crypto.randomUUID(),
+      name.trim(),
+      pieces,
+      request,
+    );
     if (
       await update(
         { ...data, outfits: [outfit, ...data.outfits] },
@@ -865,12 +925,162 @@ export function Saved({ data, update, navigate }: Props) {
         </div>
       )}
       {open && (
-        <Modal title={open.name} close={() => setOpenId(undefined)}>
-          <div className={s.savedDetail}>
-            <OutfitPieces pieces={savedPieces(open, byId)} />
-          </div>
-        </Modal>
+        <SavedOutfitDetail
+          key={open.id}
+          outfit={open}
+          wardrobe={byId}
+          close={() => setOpenId(undefined)}
+          save={(next) =>
+            update({
+              ...data,
+              outfits: data.outfits.map((item) =>
+                item.id === next.id ? next : item,
+              ),
+            })
+          }
+        />
       )}
     </section>
+  );
+}
+
+function SavedOutfitDetail({
+  outfit,
+  wardrobe,
+  close,
+  save,
+}: {
+  outfit: Outfit;
+  wardrobe: Map<string, Garment>;
+  close: () => void;
+  save: (next: Outfit) => Promise<boolean>;
+}) {
+  const [draft, setDraft] = useState<Outfit>();
+  const [swappingId, setSwappingId] = useState<string>();
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const saveButton = useRef<HTMLButtonElement>(null);
+  const displayed = draft ?? outfit;
+  const target = draft?.pending?.find((piece) => piece.id === swappingId);
+  const changed =
+    !!draft &&
+    (draft.name.trim() !== outfit.name || draft.pending !== outfit.pending);
+
+  function finishEditing() {
+    setDraft(undefined);
+    requestAnimationFrame(() => editButton.current?.focus());
+  }
+
+  async function submit() {
+    if (!draft || saving || !draft.name.trim() || !changed) return;
+    setSaving(true);
+    try {
+      if (await save({ ...draft, name: draft.name.trim() })) {
+        setSaved(true);
+        finishEditing();
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function exit() {
+    if (saving) return;
+    if (target) {
+      setSwappingId(undefined);
+      return;
+    }
+    if (draft) {
+      finishEditing();
+      return;
+    }
+    close();
+  }
+
+  return (
+    <Modal
+      title={
+        target
+          ? "Cambiar prenda pendiente"
+          : draft
+            ? "Editar conjunto"
+            : outfit.name
+      }
+      close={exit}
+    >
+      {target && draft ? (
+        <div className={s.list}>
+          <p>Reemplaza «{target.name}» por otra pieza para el conjunto.</p>
+          <SwapOptions
+            key={target.id}
+            options={pendingAlternatives(draft, wardrobe, target)}
+            emptyMessage="El catálogo no tiene otra sugerencia que encaje con el conjunto y sus filtros."
+            close={() => {
+              setSwappingId(undefined);
+              requestAnimationFrame(() => saveButton.current?.focus());
+            }}
+            apply={(replacement) => {
+              setDraft(replacePendingPiece(draft, target.id, replacement));
+              setSwappingId(undefined);
+              requestAnimationFrame(() => saveButton.current?.focus());
+            }}
+          />
+        </div>
+      ) : draft ? (
+        <form
+          className={s.list}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
+          }}
+        >
+          <label>
+            Nombre del conjunto
+            <input
+              autoFocus
+              required
+              value={draft.name}
+              onChange={(event) =>
+                setDraft({ ...draft, name: event.target.value })
+              }
+            />
+          </label>
+          <OutfitPieces
+            pieces={savedPieces(displayed, wardrobe)}
+            onChangePending={saving ? undefined : setSwappingId}
+          />
+          <div className={s.footer}>
+            <button type="button" disabled={saving} onClick={finishEditing}>
+              Cancelar
+            </button>
+            <button
+              className={s.primary}
+              ref={saveButton}
+              disabled={saving || !changed || !draft.name.trim()}
+            >
+              {saving && <span className={s.spinner} aria-hidden="true" />}
+              {saving ? "Guardando…" : "Guardar cambios"}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div className={s.list + " " + s.savedDetail}>
+          {saved && <p role="status">Cambios guardados.</p>}
+          <OutfitPieces pieces={savedPieces(displayed, wardrobe)} />
+          <button
+            type="button"
+            className={s.primary}
+            ref={editButton}
+            onClick={() => {
+              setSaved(false);
+              setDraft(outfit);
+            }}
+          >
+            Editar conjunto
+          </button>
+        </div>
+      )}
+    </Modal>
   );
 }
