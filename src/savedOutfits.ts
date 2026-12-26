@@ -74,6 +74,19 @@ export function makeSavedOutfit(
   };
 }
 
+export function duplicateSavedOutfit(
+  outfit: Outfit,
+  outfits: readonly Outfit[],
+  id: string,
+): Outfit {
+  const names = new Set(outfits.map(({ name }) => name));
+  let name = `${outfit.name} (copia)`;
+  for (let number = 2; names.has(name); number++) {
+    name = `${outfit.name} (copia ${number})`;
+  }
+  return { ...structuredClone(outfit), id, name };
+}
+
 function samePiece(garment: Garment, suggestion: Garment) {
   return (
     garment.kind === suggestion.kind &&

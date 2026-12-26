@@ -4,6 +4,7 @@ import { parseGarment } from "./garments";
 import {
   addablePieces,
   addSavedPiece,
+  duplicateSavedOutfit,
   makeSavedOutfit,
   removeSavedPiece,
   ownedAlternatives,
@@ -24,6 +25,39 @@ const outfit = makeSavedOutfit("dinner", "Cena", [
 ]);
 const byId = (...garments: (typeof jacket)[]) =>
   new Map(garments.map((garment) => [garment.id, garment]));
+
+it("duplicates a saved outfit with its wardrobe links, pending pieces, and filters", () => {
+  const original = {
+    ...outfit,
+    criteria: interpret("Cena con mi chaqueta azul y sin zapatillas"),
+  };
+  const copy = duplicateSavedOutfit(original, [original], "variant");
+
+  expect(copy).toEqual({ ...original, id: "variant", name: "Cena (copia)" });
+  expect(copy.garmentIds).not.toBe(original.garmentIds);
+  expect(copy.pending?.[0]).not.toBe(original.pending?.[0]);
+  expect(copy.criteria?.rules[0]).not.toBe(original.criteria.rules[0]);
+
+  const wardrobe = byId(jacket);
+  const [firstOwnedPiece] = savedPieces(copy, wardrobe);
+  const edited = removeSavedPiece(copy, wardrobe, firstOwnedPiece);
+  expect(edited.garmentIds).toEqual([]);
+  expect(edited.criteria?.rules).toEqual(
+    original.criteria.rules.filter((rule) => rule.exclude),
+  );
+  expect(original.garmentIds).toEqual([jacket.id]);
+  expect(original.criteria.rules).toHaveLength(2);
+});
+
+it("numbers additional copies and preserves older outfits without optional fields", () => {
+  const original = { id: "legacy", name: "Cena", garmentIds: [jacket.id] };
+  const copy = duplicateSavedOutfit(original, [original], "copy");
+  expect(duplicateSavedOutfit(original, [original, copy], "second")).toEqual({
+    id: "second",
+    name: "Cena (copia 2)",
+    garmentIds: [jacket.id],
+  });
+});
 
 it("snapshots suggestions separately from wardrobe references and strips photos", () => {
   expect(outfit.garmentIds).toEqual([jacket.id]);

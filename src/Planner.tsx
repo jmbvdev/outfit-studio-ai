@@ -1,6 +1,7 @@
 import {
   addablePieces,
   addSavedPiece,
+  duplicateSavedOutfit,
   makeSavedOutfit,
   removeSavedPiece,
   ownedAlternatives,
@@ -903,9 +904,23 @@ export function Planner({
 }
 
 export function Saved({ data, update, navigate }: Props) {
-  const [openId, setOpenId] = useState<string>();
-  const open = data.outfits.find((outfit) => outfit.id === openId);
+  const [selection, setSelection] = useState<{
+    id: string;
+    startEditing?: boolean;
+  }>();
+  const open = data.outfits.find((outfit) => outfit.id === selection?.id);
   const byId = new Map(data.garments.map((item) => [item.id, item]));
+  async function duplicate(outfit: Outfit) {
+    const copy = duplicateSavedOutfit(
+      outfit,
+      data.outfits,
+      crypto.randomUUID(),
+    );
+    if (await update({ ...data, outfits: [copy, ...data.outfits] })) {
+      setSelection({ id: copy.id, startEditing: true });
+    }
+  }
+
   function remove(outfit: Outfit) {
     if (
       window.confirm(
@@ -937,7 +952,10 @@ export function Saved({ data, update, navigate }: Props) {
             const missing = pieces.filter((piece) => !piece.owned).length;
             return (
               <article key={outfit.id}>
-                <button className={s.card} onClick={() => setOpenId(outfit.id)}>
+                <button
+                  className={s.card}
+                  onClick={() => setSelection({ id: outfit.id })}
+                >
                   <div className={s.thumbs}>
                     {pieces.slice(0, 5).map(({ item, owned }) => (
                       <Photo
@@ -977,7 +995,9 @@ export function Saved({ data, update, navigate }: Props) {
           key={open.id}
           outfit={open}
           wardrobe={byId}
-          close={() => setOpenId(undefined)}
+          startEditing={selection?.startEditing}
+          close={() => setSelection(undefined)}
+          duplicate={() => duplicate(open)}
           save={(next) =>
             update({
               ...data,
@@ -995,20 +1015,27 @@ export function Saved({ data, update, navigate }: Props) {
 function SavedOutfitDetail({
   outfit,
   wardrobe,
+  startEditing,
   close,
+  duplicate,
   save,
 }: {
   outfit: Outfit;
   wardrobe: Map<string, Garment>;
+  startEditing?: boolean;
   close: () => void;
+  duplicate: () => Promise<void>;
   save: (next: Outfit) => Promise<boolean>;
 }) {
-  const [draft, setDraft] = useState<Outfit>();
+  const [draft, setDraft] = useState(() => (startEditing ? outfit : undefined));
   const [picker, setPicker] = useState<
     { type: "add" } | { type: "swap"; piece: OutfitPiece }
   >();
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [operation, setOperation] = useState<"save" | "duplicate">();
+  const [message, setMessage] = useState(
+    startEditing ? "Copia guardada. Puedes editarla aquí." : "",
+  );
+  const saving = operation !== undefined;
   const editButton = useRef<HTMLButtonElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
@@ -1044,14 +1071,24 @@ function SavedOutfitDetail({
 
   async function submit() {
     if (!draft || saving || !draft.name.trim() || !changed) return;
-    setSaving(true);
+    setOperation("save");
     try {
       if (await save({ ...draft, name: draft.name.trim() })) {
-        setSaved(true);
+        setMessage("Cambios guardados.");
         finishEditing();
       }
     } finally {
-      setSaving(false);
+      setOperation(undefined);
+    }
+  }
+
+  async function createCopy() {
+    if (saving) return;
+    setOperation("duplicate");
+    try {
+      await duplicate();
+    } finally {
+      setOperation(undefined);
     }
   }
 
@@ -1142,6 +1179,7 @@ function SavedOutfitDetail({
             void submit();
           }}
         >
+          {message && <p role="status">{message}</p>}
           <label>
             Nombre del conjunto
             <input
@@ -1201,19 +1239,33 @@ function SavedOutfitDetail({
         </form>
       ) : (
         <div className={s.list + " " + s.savedDetail}>
-          {saved && <p role="status">Cambios guardados.</p>}
+          {message && <p role="status">{message}</p>}
           <OutfitPieces pieces={pieces} />
-          <button
-            type="button"
-            className={s.primary}
-            ref={editButton}
-            onClick={() => {
-              setSaved(false);
-              setDraft(outfit);
-            }}
-          >
-            Editar conjunto
-          </button>
+          <div className={s.savedActions}>
+            <button
+              type="button"
+              className={s.primary}
+              ref={editButton}
+              disabled={saving}
+              onClick={() => {
+                setMessage("");
+                setDraft(outfit);
+              }}
+            >
+              Editar conjunto
+            </button>
+            <button
+              type="button"
+              className={s.trySample}
+              disabled={saving}
+              onClick={() => void createCopy()}
+            >
+              {operation === "duplicate" && (
+                <span className={s.spinner} aria-hidden="true" />
+              )}
+              {operation === "duplicate" ? "Duplicando…" : "Duplicar conjunto"}
+            </button>
+          </div>
         </div>
       )}
     </Modal>
