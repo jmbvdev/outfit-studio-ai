@@ -243,3 +243,38 @@ it("round-trips larger manually edited outfits", () => {
   expect(JSON.parse(serialize(edited)).version).toBe(2);
   expect(parseBackup(serialize(edited))).toEqual(edited);
 });
+
+it("round-trips the chosen silhouette and validates image attributes", () => {
+  const reference = {
+    kind: "Vestido" as const,
+    color: "Negro" as const,
+    base: 38,
+    pattern: "rayas verticales" as const,
+    secondaryColor: "Blanco" as const,
+  };
+  const wardrobe = {
+    ...data,
+    garments: [{ ...garments[0], imageReference: reference }, garments[1]],
+  };
+  expect(parseBackup(serialize(wardrobe))).toEqual(wardrobe);
+  for (const invalid of [
+    { base: 128 },
+    { base: 1.5 },
+    { base: "url" },
+    { pattern: "url" },
+    { secondaryColor: "invalid" },
+    { secondaryColor: "Negro" },
+  ]) {
+    expect(() =>
+      parseBackup(
+        JSON.stringify({
+          version: 1,
+          garments: [
+            { ...garments[0], imageReference: { ...reference, ...invalid } },
+          ],
+          outfits: [],
+        }),
+      ),
+    ).toThrow("Invalid backup format");
+  }
+});

@@ -1,4 +1,5 @@
-import { parseGarment, type CatalogReference, type Garment } from "./garments";
+import { parseGarment, type Garment } from "./garments";
+import { referenceFor } from "./catalogReference";
 import type { Gender } from "./preferences";
 import type { PhotoDraft, PhotoIntake } from "./photo";
 import { mergePhotoColors } from "./photoColors";
@@ -12,14 +13,6 @@ export type ReviewGarment = Garment & {
     suggestions: string[];
   };
 };
-
-export function referenceFor(
-  item: Pick<Garment, "kind" | "color">,
-): CatalogReference | undefined {
-  if (!item.color || item.kind === "Otra" || item.kind === "Complemento")
-    return;
-  return { kind: item.kind, color: item.color };
-}
 
 export function photoReview(
   original: string,
@@ -35,7 +28,7 @@ export function photoReview(
     photo: photo?.photo,
     review: {
       original,
-      choice: photo ? "cutout" : "original",
+      choice: "reference",
       selected: true,
       suggestions: photo?.suggestedDetails ?? [],
     },
@@ -56,7 +49,9 @@ export function completeReview({ review, ...garment }: ReviewGarment): Garment {
   const composition = garment.composition?.trim() || undefined;
   if (!review) return { ...garment, size, composition };
   const reference =
-    review.choice === "reference" ? referenceFor(garment) : undefined;
+    review.choice === "reference"
+      ? referenceFor({ ...garment, review })
+      : undefined;
   return {
     ...garment,
     size,

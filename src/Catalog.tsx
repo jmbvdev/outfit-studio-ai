@@ -45,6 +45,7 @@ const catalog: Partial<Record<Kind, Images>> = {
 };
 function CatalogImage({
   item,
+  base,
   alt = "",
   onError,
 }: {
@@ -52,12 +53,13 @@ function CatalogImage({
     Garment,
     "kind" | "color" | "secondaryColor" | "name" | "details" | "gender"
   >;
+  base?: number;
   alt?: string;
   onError?: () => void;
 }) {
   const images: Images = catalog[item.kind] ?? {};
   const exact = item.color && images[item.color];
-  const id = silhouette(item);
+  const id = base ?? silhouette(item);
   if (id === undefined)
     return (
       <Tag
@@ -67,6 +69,7 @@ function CatalogImage({
       />
     );
   const original =
+    base === undefined &&
     exact &&
     !item.gender &&
     !item.secondaryColor &&
@@ -103,9 +106,15 @@ export function ReferenceImage({
   reference: CatalogReference;
   onError?: () => void;
 }) {
+  // These assets already have a woven pattern. Avoid overlaying a
+  // second grid or stripe when there is no accent color to reproduce.
+  const woven =
+    reference.base === 52 || reference.base === 62 || reference.base === 63;
+  const pattern = woven && !reference.secondaryColor ? "" : reference.pattern;
   return (
     <CatalogImage
-      item={{ ...reference, name: "", details: "" }}
+      base={reference.base}
+      item={{ ...reference, name: "", details: pattern ?? "" }}
       alt="Imagen de referencia"
       onError={onError}
     />
@@ -136,7 +145,7 @@ export function Photo({ item }: { item: Garment }) {
   if (item.imageReference)
     return (
       <SavedReference
-        key={item.imageReference.kind + item.imageReference.color}
+        key={JSON.stringify(item.imageReference)}
         item={item}
         reference={item.imageReference}
       />

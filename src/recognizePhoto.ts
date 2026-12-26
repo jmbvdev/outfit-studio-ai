@@ -4,7 +4,7 @@ import { regionOpacity } from "./garmentEdges";
 import { maskedPhoto, photoWithOpacity } from "./guidedCanvas";
 import { encodePhoto, samplePhoto, type PhotoDraft } from "./photo";
 import { colorsFromPhotoPixels } from "./photoColors";
-import { photoDetailSuggestions } from "./photoDetails";
+import { photoDetailSuggestions, shortSleeveShape } from "./photoDetails";
 import { kinds, type Kind } from "./garments";
 import type { ModelRequest, ModelResult } from "./garmentModel.worker";
 
@@ -227,6 +227,13 @@ export async function recognizePhoto(
     )
       label = "Chaqueta";
     const sample = samplePhoto(crop);
+    if (
+      detected.flatLay &&
+      label === "Vestido" &&
+      sample &&
+      shortSleeveShape(sample)
+    )
+      label = "Camiseta";
     const kind = Object.hasOwn(kinds, label) ? (label as Kind) : "Otra";
     return [
       {
