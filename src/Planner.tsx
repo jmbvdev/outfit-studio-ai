@@ -333,12 +333,14 @@ export function Planner({
   update,
   navigate,
   demo,
+  startWardrobe,
   draft,
   setDraft,
   draftWarning,
   preferences,
 }: Props & {
   demo: boolean;
+  startWardrobe: () => void;
   draft: Draft;
   setDraft: (next: Draft, sample?: boolean) => void;
   draftWarning: boolean;
@@ -386,18 +388,22 @@ export function Planner({
       <div className={s.heading}>
         <button
           className={s.mobile}
-          aria-label="Volver al armario"
+          aria-label={
+            demo ? "Volver a las prendas de ejemplo" : "Volver al armario"
+          }
           onClick={() => navigate("Armario")}
         >
           <ArrowLeft />
         </button>
         <h1>Crear conjunto</h1>
-        <button
-          aria-label="Ver guardados"
-          onClick={() => navigate("Guardados")}
-        >
-          <Bookmark />
-        </button>
+        {!demo && (
+          <button
+            aria-label="Ver guardados"
+            onClick={() => navigate("Guardados")}
+          >
+            <Bookmark />
+          </button>
+        )}
       </div>
       <form
         className={s.prompt}
@@ -520,9 +526,15 @@ export function Planner({
               </button>
             </div>
           )}
-          <button className={s.primary} onClick={() => setSaving(true)}>
-            Guardar conjunto
-          </button>
+          {demo ? (
+            <button className={s.primary} type="button" onClick={startWardrobe}>
+              Añadir mis prendas
+            </button>
+          ) : (
+            <button className={s.primary} onClick={() => setSaving(true)}>
+              Guardar conjunto
+            </button>
+          )}
         </>
       ) : (
         !applied && (
@@ -598,11 +610,6 @@ export function Planner({
                 placeholder="Cena del viernes"
               />
             </label>
-            {demo && (
-              <p>
-                Al guardar conservarás las prendas del ejemplo en tu armario.
-              </p>
-            )}
             <button className={s.primary} disabled={!name.trim()}>
               Guardar
             </button>
