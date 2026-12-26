@@ -10,6 +10,7 @@ import {
   SlidersHorizontal,
   Plus,
 } from "lucide-react";
+import { newDraft, resolveChosen, reviseText, type Draft } from "./draft";
 import { ColorOptions } from "./ColorOptions";
 import { KindOptions } from "./KindOptions";
 import { situationNames, situations, type Situation } from "./situations";
@@ -215,7 +216,6 @@ function Filters({
   );
 }
 
-const demoText = "Para cenar con mi camisa blanca y sin zapatillas";
 function Composition({
   items,
   swap,
@@ -309,21 +309,25 @@ export function Planner({
   update,
   navigate,
   demo,
-}: Props & { demo: boolean }) {
-  const [text, setText] = useState(demo ? demoText : "");
-  const [request, setRequest] = useState(() => interpret(text));
-  const [applied, setApplied] = useState(demo);
+  draft,
+  setDraft,
+  draftWarning,
+}: Props & {
+  demo: boolean;
+  draft: Draft;
+  setDraft: (next: Draft, sample?: boolean) => void;
+  draftWarning: boolean;
+}) {
+  const { text, request, applied, name } = draft;
   const [filters, setFilters] = useState<Request>();
   const [swapping, setSwapping] = useState<Garment>();
-  const [chosen, setChosen] = useState<Garment[]>();
+  const chosen = resolveChosen(draft, data.garments);
   const [saving, setSaving] = useState(false);
-  const [name, setName] = useState("");
-  const result = applied ? suggest(data.garments, request) : undefined;
+  const result =
+    applied && !chosen ? suggest(data.garments, request) : undefined;
   const items = chosen ?? result?.items;
-  function change(next: Request) {
-    setRequest(next);
-    setApplied(false);
-    setChosen(undefined);
+  function change(next: Request, apply = false) {
+    setDraft({ ...draft, request: next, applied: apply, chosen: undefined });
   }
   async function save() {
     const outfit = {
@@ -331,8 +335,10 @@ export function Planner({
       name: name.trim(),
       garmentIds: items!.map((item) => item.id),
     };
-    if (await update({ ...data, outfits: [outfit, ...data.outfits] }))
+    if (await update({ ...data, outfits: [outfit, ...data.outfits] })) {
+      setDraft(newDraft(), false);
       navigate("Guardados");
+    }
   }
   function remove(index: number) {
     change({ ...request, rules: request.rules.filter((_, i) => index !== i) });
@@ -359,8 +365,7 @@ export function Planner({
         className={s.prompt}
         onSubmit={(event) => {
           event.preventDefault();
-          setApplied(true);
-          setChosen(undefined);
+          change(request, true);
         }}
       >
         <textarea
@@ -370,8 +375,7 @@ export function Planner({
           placeholder="¿Qué te apetece llevar?"
           value={text}
           onChange={(event) => {
-            setText(event.target.value);
-            change(interpret(event.target.value));
+            setDraft(reviseText(draft, event.target.value));
           }}
         />
         <button aria-label="Ver propuesta">
@@ -415,6 +419,16 @@ export function Planner({
           <SlidersHorizontal />
         </button>
       </div>
+      {draftWarning && (
+        <p role="status">
+          No se puede conservar el borrador al recargar esta pestaña.
+        </p>
+      )}
+      {draft.chosen && !chosen && (
+        <p role="status">
+          Ha cambiado el armario. He vuelto a comprobar la propuesta.
+        </p>
+      )}
       {request.unknown.length > 0 && (
         <p role="status">
           No se aplicará «{request.unknown.join(" ")}». Puedes editar los
@@ -434,7 +448,7 @@ export function Planner({
         </>
       ) : (
         !applied && (
-          <button className={s.primary} onClick={() => setApplied(true)}>
+          <button className={s.primary} onClick={() => change(request, true)}>
             Crear propuesta
           </button>
         )
@@ -443,14 +457,22 @@ export function Planner({
         <Modal title="Editar filtros" close={() => setFilters(undefined)}>
           <div className={s.list}>
             <Filters request={filters} change={setFilters} />
+            {text.trim() && (
+              <button
+                type="button"
+                className={s.link}
+                onClick={() => setFilters(interpret(text))}
+              >
+                Volver a interpretar el texto
+              </button>
+            )}
             <button
               className={s.primary}
               disabled={filters.rules.some(
                 (rule) => !rule.kind && !rule.color && !rule.details?.length,
               )}
               onClick={() => {
-                change(filters);
-                setApplied(true);
+                change(filters, true);
                 setFilters(undefined);
               }}
             >
@@ -465,11 +487,16 @@ export function Planner({
           options={swapOptions(data.garments, items, swapping, request.rules)}
           close={() => setSwapping(undefined)}
           apply={(replacement) => {
-            setChosen(
-              items.map((item) =>
-                item.id === swapping.id ? replacement : item,
-              ),
+            const next = items.map((item) =>
+              item.id === swapping.id ? replacement : item,
             );
+            setDraft({
+              ...draft,
+              chosen: next.map((item) => ({
+                id: item.id,
+                slot: kinds[item.kind][0],
+              })),
+            });
             setSwapping(undefined);
           }}
         />
@@ -489,7 +516,7 @@ export function Planner({
               <input
                 required
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                 placeholder="Cena del viernes"
               />
             </label>

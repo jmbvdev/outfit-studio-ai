@@ -18,6 +18,7 @@ import { matchesColor } from "./colors";
 import { matchesKind } from "./vocabulary";
 
 export type Rule = {
+  source?: string;
   exclude: boolean;
   kind?: Kind;
   color?: Color;
@@ -51,6 +52,7 @@ export type Request = {
   rules: Rule[];
   style: Style;
   contexts: Situation[];
+  sources: Partial<Record<Situation, string>>;
   unknown: string[];
 };
 
@@ -66,7 +68,7 @@ export function interpret(text: string): Request {
   let pending: Rule | undefined;
   let style: Style = "";
   const tokens = tokenize(text);
-  const { contexts, consumed } = detectSituations(
+  const { contexts, consumed, sources } = detectSituations(
     tokens.map((token) =>
       token.kind || token.detail || token.color ? "" : token.word,
     ),
@@ -92,9 +94,10 @@ export function interpret(text: string): Request {
       pending = undefined;
     } else if (kind || color || detail) {
       if (!pending || (kind && pending.kind) || (color && pending.color)) {
-        pending = { exclude };
+        pending = { exclude, source: exclude ? "exclude" : "include" };
         rules.push(pending);
       }
+      pending.source += " " + word;
       if (kind) pending.kind = kind;
       if (color) pending.color = color;
       if (detail) pending.details = [...(pending.details ?? []), detail];
@@ -107,7 +110,7 @@ export function interpret(text: string): Request {
       style = "Deportivo";
     else if (!fillers.has(word)) unknown.push(word);
   }
-  return { rules, style, contexts, unknown };
+  return { rules, style, contexts, unknown, sources };
 }
 
 function matches(item: Garment, rule: Rule) {

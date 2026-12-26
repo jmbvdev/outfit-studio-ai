@@ -62,28 +62,28 @@ function contextFor(word: string) {
 }
 
 export function detectSituations(words: string[]) {
-  const found = new Set<Situation>();
+  const sources: Partial<Record<Situation, string>> = {};
   const consumed = new Set<number>();
   for (const [i, word] of words.entries()) {
     const context = contextFor(word);
     if (context) {
-      found.add(context);
+      sources[context] = word;
       consumed.add(i);
     }
     if (
       word === "tierra" &&
       ["tonos", "colores", "tono", "color"].includes(words[i - 1])
     ) {
-      found.add("Tonos tierra");
+      sources["Tonos tierra"] = word;
       consumed.add(i);
     }
   }
-  if (found.has("Cena") && found.has("Oficina")) {
-    found.delete("Cena");
-    found.delete("Oficina");
-    found.add("Cena de trabajo");
+  if (sources.Cena && sources.Oficina) {
+    sources["Cena de trabajo"] = sources.Cena + " " + sources.Oficina;
+    delete sources.Cena;
+    delete sources.Oficina;
   }
-  return { contexts: [...found], consumed };
+  return { contexts: Object.keys(sources) as Situation[], consumed, sources };
 }
 
 const warm: Kind[] = [
