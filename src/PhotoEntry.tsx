@@ -1,4 +1,3 @@
-import { GuidedPhoto } from "./GuidedPhoto";
 import { PhotoCrop } from "./PhotoCrop";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -12,9 +11,8 @@ import { separatePhoto, type PhotoDraft } from "./separatePhoto";
 import s from "./Studio.module.css";
 
 const photoModes = [
-  ["single", "Prenda sola"],
-  ["worn", "Prenda puesta"],
   ["separate", "Separar varias prendas"],
+  ["single", "Prenda sola"],
 ] as const;
 type PhotoMode = (typeof photoModes)[number][0];
 
@@ -30,31 +28,25 @@ export function PhotoEntry({
   const [result, setResult] = useState("");
   const [useOriginal, setUseOriginal] = useState(false);
   const [name, setName] = useState("");
-  const [mode, setMode] = useState<PhotoMode>("single");
-  const worn = mode === "worn";
+  const [mode, setMode] = useState<PhotoMode>("separate");
   const separating = mode === "separate";
-  const [adjusting, setAdjusting] = useState<"frame" | "points">();
-  const [manual, setManual] = useState("");
+  const [adjusting, setAdjusting] = useState(false);
+  const [framed, setFramed] = useState("");
   const adjustButton = useRef<HTMLButtonElement>(null);
-  const guidedButton = useRef<HTMLButtonElement>(null);
   const preview = useRef<HTMLImageElement>(null);
   function selectMode(next: PhotoMode) {
     if (next === mode) return;
-    if (separating || next === "separate") {
-      setOriginal("");
-      setResult("");
-      setManual("");
-      setMessage("");
-      setUseOriginal(false);
-      setAdjusting(undefined);
-    }
+    setOriginal("");
+    setResult("");
+    setFramed("");
+    setMessage("");
+    setUseOriginal(false);
+    setAdjusting(false);
     setMode(next);
   }
   function closeCrop() {
-    setAdjusting(undefined);
-    requestAnimationFrame(() =>
-      (adjusting === "points" ? guidedButton : adjustButton).current?.focus(),
-    );
+    setAdjusting(false);
+    requestAnimationFrame(() => adjustButton.current?.focus());
   }
   useEffect(() => () => active.current?.abort(), []);
   async function load(file: File) {
@@ -63,8 +55,8 @@ export function PhotoEntry({
     active.current = request;
     setBusy(true);
     setOriginal("");
-    setManual("");
-    setAdjusting(undefined);
+    setFramed("");
+    setAdjusting(false);
     setMessage("");
     setResult("");
     setUseOriginal(false);
@@ -72,7 +64,6 @@ export function PhotoEntry({
       const image = await thumbnail(file);
       if (request.signal.aborted) return;
       const encoded = encodePhoto(image);
-      setOriginal(encoded);
       if (separating) {
         try {
           const garments = await separatePhoto(image, encoded, request.signal);
@@ -80,15 +71,12 @@ export function PhotoEntry({
         } catch {
           if (!request.signal.aborted)
             setMessage(
-              "No se pudo separar la chaqueta del pantalón. Prueba otra foto de frente y de cuerpo entero, o elige Prenda puesta para recortar una sola.",
+              "No se pudieron separar las prendas. Prueba otra foto de frente y de cuerpo entero. Si fotografiaste una prenda sola, selecciona Prenda sola y vuelve a cargarla.",
             );
         }
         return;
       }
-      if (worn) {
-        setAdjusting("points");
-        return;
-      }
+      setOriginal(encoded);
       if (hasTransparentBackground(image)) return;
       try {
         const photo = await cutout(image, request.signal);
@@ -110,17 +98,12 @@ export function PhotoEntry({
     active.current?.abort();
     setBusy(false);
     setMessage("");
-    setManual(selected);
+    setFramed(selected);
     closeCrop();
   }
   const photo = separating
     ? ""
-    : manual || (useOriginal || !result ? original : result);
-  if (adjusting === "points") {
-    return (
-      <GuidedPhoto source={original} onCancel={closeCrop} onApply={applyCrop} />
-    );
-  }
+    : framed || (useOriginal || !result ? original : result);
   return (
     <div className={s.list}>
       <div
@@ -142,10 +125,8 @@ export function PhotoEntry({
       </div>
       <p>
         {separating
-          ? "Sube una foto de frente y de cuerpo entero. Si se ven la camiseta bajo la chaqueta y los dos zapatos, también se intentarán recortar en tu dispositivo."
-          : worn
-            ? "Marca la prenda en la foto. La primera vez se descargan 44 MB para el recorte por puntos."
-            : "Fotografía una sola prenda. La foto se procesa en tu dispositivo."}
+          ? "Sube una foto de frente y de cuerpo entero. Las prendas visibles se recortan automáticamente en tu dispositivo."
+          : "Sube una foto de una prenda sin llevarla puesta. El fondo se quita automáticamente."}
       </p>
       {["Galería o archivo", "Cámara"].map((label, i) => (
         <label key={label} className={s.upload}>
@@ -167,13 +148,11 @@ export function PhotoEntry({
           <span className={s.spinner} aria-hidden="true" />
           {separating
             ? "Separando las prendas…"
-            : worn
-              ? "Preparando la foto…"
-              : "Quitando el fondo… La primera vez se descargan unos 16 MB."}
+            : "Quitando el fondo… La primera vez se descargan unos 16 MB."}
         </p>
       )}
       {message && <p role="alert">{message}</p>}
-      {adjusting === "frame" ? (
+      {adjusting ? (
         <PhotoCrop source={original} onCancel={closeCrop} onApply={applyCrop} />
       ) : (
         photo && (
@@ -183,7 +162,7 @@ export function PhotoEntry({
               ref={preview}
               src={photo}
               alt={
-                manual
+                framed
                   ? "Foto con encuadre ajustado"
                   : useOriginal || !result
                     ? "Foto original"
@@ -194,36 +173,20 @@ export function PhotoEntry({
               ref={adjustButton}
               type="button"
               className={s.trySample}
-              onClick={() => setAdjusting("frame")}
+              onClick={() => setAdjusting(true)}
             >
               Ajustar encuadre
             </button>
-            <div className={s.guidedEntry}>
-              <button
-                ref={guidedButton}
-                type="button"
-                className={s.trySample}
-                onClick={() => {
-                  active.current?.abort();
-                  setBusy(false);
-                  setMessage("");
-                  setAdjusting("points");
-                }}
-              >
-                Aislar prenda por puntos
-              </button>
-              <p>Para ropa puesta. La primera vez se descargan 44 MB.</p>
-            </div>
-            {manual && (
+            {framed && (
               <button
                 type="button"
                 className={s.link}
-                onClick={() => setManual("")}
+                onClick={() => setFramed("")}
               >
                 Restaurar encuadre
               </button>
             )}
-            {!manual && result && (
+            {!framed && result && (
               <button
                 className={s.link}
                 onClick={() => setUseOriginal(!useOriginal)}
