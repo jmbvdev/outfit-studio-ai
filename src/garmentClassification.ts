@@ -1,4 +1,5 @@
 import type { RegionKind } from "./garmentRegions";
+import type { GarmentContext } from "./garmentContext";
 
 // Fixed text prompts and catalog cutouts in the order stored in TinyCLIP.
 const textGroups = [
@@ -29,8 +30,25 @@ const visualGroups = [
 ] as const;
 
 const textCount = textGroups.reduce((total, [, count]) => total + count, 0);
+const visualCount = visualGroups.reduce((total, [, count]) => total + count, 0);
+const wornPrompts = [
+  ["tee", 3],
+  ["tank", 3],
+  ["shirt", 2],
+  ["layer", 2],
+  ["shorts", 3],
+  ["pants", 2],
+  ["skirt", 2],
+  ["denim", 2],
+  ["sports", 2],
+  ["bermuda", 2],
+  ["boots", 2],
+  ["sneakers", 2],
+] as const;
 export const scoreCount =
-  textCount + visualGroups.reduce((total, [, count]) => total + count, 0);
+  textCount +
+  visualCount +
+  wornPrompts.reduce((total, [, count]) => total + count, 0);
 export function shouldClassify(kind: RegionKind) {
   return [
     "Parte de arriba",
@@ -62,16 +80,27 @@ export function classifyCrop(
     longLayer,
     mixed = false,
     overlappingTop = false,
+    context,
   }: {
     aspect: number;
     longLayer: boolean;
     mixed?: boolean;
     overlappingTop?: boolean;
+    context?: GarmentContext;
   },
 ): string | undefined {
   const text = scoresFor(textGroups, values);
-  if (kind === "Zapatos")
-    return text[10].score >= text[11].score ? kind : undefined;
+  const worn = Object.fromEntries(
+    scoresFor(wornPrompts, values, textCount + visualCount).map(
+      ({ name, score }) => [name, score],
+    ),
+  );
+  if (kind === "Zapatos") {
+    if (text[10].score < text[11].score) return;
+    if (worn.boots - worn.sneakers >= 0.018) return "Botas";
+    if (worn.sneakers - worn.boots >= 0.018) return "Zapatillas";
+    return kind;
+  }
   const visual = scoresFor(visualGroups, values, textCount);
   const isUpper = kind === "Parte de arriba";
   const isLower = kind === "Pantalón" || kind === "Falda";
@@ -108,6 +137,45 @@ export function classifyCrop(
       ? "Camiseta"
       : undefined;
   if (isLower) {
+    const legsVisible = context?.bareLegs && aspect >= 0.66;
+    const bentLeg =
+      context &&
+      context.legExposure >= 0.12 &&
+      aspect >= 0.74 &&
+      worn.shorts > worn.pants + 0.012;
+    const looksShort =
+      (kind === "Pantalón" &&
+        ((legsVisible && worn.shorts >= worn.pants - 0.026) ||
+          bentLeg ||
+          (aspect >= 0.75 &&
+            worn.denim > worn.pants + 0.035 &&
+            best.name === "Shorts"))) ||
+      (kind === "Falda" &&
+        legsVisible &&
+        best.name === "Shorts" &&
+        (context?.splitHem ||
+          (margin >= 0.026 && aspect >= 1.25) ||
+          (aspect >= 1.15 && worn.shorts > worn.skirt + 0.005)));
+    if (looksShort) {
+      if (
+        worn.denim >
+        Math.max(worn.sports, worn.bermuda, worn.pants, worn.shorts) + 0.019
+      )
+        return "Shorts vaqueros";
+      if (
+        worn.bermuda > Math.max(worn.denim, worn.sports, worn.pants) + 0.015 &&
+        aspect < 0.97
+      )
+        return "Bermudas";
+      return "Shorts";
+    }
+    if (
+      kind === "Falda" &&
+      legsVisible &&
+      best.score < 0.82 &&
+      worn.skirt < Math.max(worn.shorts, worn.pants) + 0.008
+    )
+      return "Prenda inferior";
     if (
       best.name === "Shorts" &&
       aspect >= 0.72 &&
@@ -127,6 +195,45 @@ export function classifyCrop(
   const [first, next] = text
     .slice(0, isUpper ? 6 : 11)
     .sort((a, b) => b.score - a.score);
+  if (isUpper && context) {
+    if (context.bareLegs && !context.faceAbove && aspect >= 0.8)
+      return "Shorts";
+    if (
+      context.upperArmExposure > 0.045 &&
+      ((context.upperArmExposure > 0.11 &&
+        context.armExposure >= 0.15 &&
+        aspect < 1.15 &&
+        worn.tank >= worn.tee - 0.011) ||
+        (context.upperArmExposure > 0.062 &&
+          context.armExposure <= 0.105 &&
+          aspect > 0.78 &&
+          worn.tank >= worn.tee &&
+          worn.shirt - worn.tank < 0.012) ||
+        worn.tank > Math.max(worn.tee, worn.shirt, worn.layer) + 0.02)
+    )
+      return "Camiseta de tirantes";
+    if (
+      worn.shirt >= worn.tee + 0.012 &&
+      worn.shirt >= worn.layer - 0.004 &&
+      visual[2].score >= visual[0].score - 0.026 &&
+      aspect >= 0.72
+    )
+      return "Camisa de manga corta";
+    if (
+      best.name === "Camiseta" &&
+      best.score >= 0.85 &&
+      margin >= 0.017 &&
+      context.armExposure >= 0.075 &&
+      worn.tee >= worn.layer - 0.014
+    )
+      return "Camiseta";
+    if (
+      worn.tee >= worn.layer - 0.008 &&
+      ((context.armExposure >= 0.07 && worn.tee >= worn.shirt - 0.025) ||
+        (!longLayer && worn.tee > worn.layer + 0.014))
+    )
+      return "Camiseta";
+  }
   if (isUpper && longLayer && first.score - text[1].score < 0.018)
     return "Abrigo";
   if (isUpper && best.name === "Camiseta") {
