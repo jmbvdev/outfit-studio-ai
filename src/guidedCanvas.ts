@@ -10,6 +10,12 @@ function canvas(width: number, height: number) {
   return ctx;
 }
 
+export function decodedPixels(image: HTMLImageElement) {
+  const ctx = canvas(image.naturalWidth, image.naturalHeight);
+  ctx.drawImage(image, 0, 0);
+  return ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
+}
+
 export function guidedPixels(image: HTMLImageElement) {
   const size = 1024;
   const fit = photoFit(image.naturalWidth, image.naturalHeight);

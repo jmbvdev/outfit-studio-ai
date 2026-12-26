@@ -8,7 +8,6 @@ import {
   useId,
   useMemo,
   useState,
-  useRef,
   type ReactNode,
 } from "react";
 import { isSampleGarment } from "./sampleWardrobe";
@@ -85,16 +84,12 @@ export function Closet({
     id: string;
     mode: "frame" | "points";
   }>();
-  const cropButton = useRef<HTMLButtonElement>(null);
-  const pointsButton = useRef<HTMLButtonElement>(null);
   function closeCrop() {
     setCropping(undefined);
-    requestAnimationFrame(() =>
-      (cropping?.mode === "points"
-        ? pointsButton
-        : cropButton
-      ).current?.focus(),
-    );
+    if (cropping) {
+      const trigger = `crop-${cropping.id}-${cropping.mode}`;
+      requestAnimationFrame(() => document.getElementById(trigger)?.focus());
+    }
   }
   const editing =
     draft.length === 1 && data.garments.some((item) => item.id === draft[0].id);
@@ -436,19 +431,23 @@ export function Closet({
           {photograph ? (
             <>
               <PhotoEntry
-                accept={(photo, name, detected) => {
-                  const item = parseGarment(name);
-                  setDraft([
-                    {
-                      ...item,
-                      ...mergePhotoColors(item, detected),
-                      photo,
-                      original: name || "Fotografía",
-                      gender:
-                        item.gender ??
-                        (preferences.length === 1 ? preferences[0] : undefined),
-                    },
-                  ]);
+                accept={(photos) => {
+                  setDraft(
+                    photos.map(({ photo, name, colors: detected }) => {
+                      const item = parseGarment(name);
+                      return {
+                        ...item,
+                        ...mergePhotoColors(item, detected),
+                        photo,
+                        original: name || "Fotografía",
+                        gender:
+                          item.gender ??
+                          (preferences.length === 1
+                            ? preferences[0]
+                            : undefined),
+                      };
+                    }),
+                  );
                 }}
               />
             </>
@@ -559,7 +558,7 @@ export function Closet({
                       <button
                         type="button"
                         className={s.trySample}
-                        ref={cropButton}
+                        id={`crop-${item.id}-frame`}
                         onClick={() =>
                           setCropping({ id: item.id, mode: "frame" })
                         }
@@ -569,7 +568,7 @@ export function Closet({
                       <button
                         type="button"
                         className={s.trySample}
-                        ref={pointsButton}
+                        id={`crop-${item.id}-points`}
                         onClick={() =>
                           setCropping({ id: item.id, mode: "points" })
                         }
