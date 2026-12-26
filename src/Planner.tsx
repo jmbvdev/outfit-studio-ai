@@ -1,3 +1,10 @@
+import {
+  learningScore,
+  outfitFeedback,
+  swapFeedback,
+  type Feedback,
+  type Learning,
+} from "./learning";
 import { reasons } from "./ranking";
 import { genders, type Gender } from "./preferences";
 import { useRef, useState } from "react";
@@ -337,6 +344,9 @@ export function Planner({
   draft,
   setDraft,
   draftWarning,
+  learning,
+  learningWarning,
+  storeSwap,
   preferences,
 }: Props & {
   demo: boolean;
@@ -344,6 +354,10 @@ export function Planner({
   draft: Draft;
   setDraft: (next: Draft, sample?: boolean) => void;
   draftWarning: boolean;
+  learning?: Learning;
+  learningWarning: boolean;
+  storeSwap: (feedback: Feedback) => Promise<void>;
+  update: (data: Props["data"], feedback?: Feedback) => Promise<boolean>;
   preferences: Gender[];
 }) {
   const { text, request, applied, name } = draft;
@@ -353,9 +367,12 @@ export function Planner({
   const [saving, setSaving] = useState(false);
   const result =
     applied && !chosen
-      ? suggest(data.garments, request, preferences)
+      ? suggest(data.garments, request, preferences, learning)
       : undefined;
   const items = chosen ?? result?.items;
+  const familiar =
+    !chosen &&
+    items?.filter((item) => learningScore(item, request, learning) >= 0.35);
   const feedback = useRef<HTMLParagraphElement>(null);
   const jacket = items && optionalJacket(data.garments, items, request);
   function choose(next: Garment[]) {
@@ -375,7 +392,12 @@ export function Planner({
       name: name.trim(),
       garmentIds: items!.map((item) => item.id),
     };
-    if (await update({ ...data, outfits: [outfit, ...data.outfits] })) {
+    if (
+      await update(
+        { ...data, outfits: [outfit, ...data.outfits] },
+        outfitFeedback(items!, request),
+      )
+    ) {
       setDraft(newDraft(), false);
       navigate("Guardados");
     }
@@ -493,6 +515,11 @@ export function Planner({
           filtros.
         </p>
       )}
+      {learningWarning && (
+        <p role="status">
+          No se pudo recordar el último cambio en este navegador.
+        </p>
+      )}
       {result?.error && (
         <p ref={feedback} tabIndex={-1} role="alert">
           {result.error}
@@ -513,6 +540,12 @@ export function Planner({
           <details className={s.reasons}>
             <summary>Por qué este conjunto</summary>
             <ul>
+              {familiar && familiar.length > 0 && (
+                <li>
+                  Tus elecciones anteriores favorecen{" "}
+                  {familiar.map((item) => item.name).join(" · ")}.
+                </li>
+              )}
               {reasons(items, request).map((line) => (
                 <li key={line}>{line}</li>
               ))}
@@ -580,6 +613,7 @@ export function Planner({
             swapping,
             request,
             preferences,
+            learning,
           )}
           close={() => setSwapping(undefined)}
           apply={(replacement) => {
@@ -587,6 +621,7 @@ export function Planner({
               item.id === swapping.id ? replacement : item,
             );
             choose(next);
+            void storeSwap(swapFeedback(swapping, replacement, request));
             setSwapping(undefined);
           }}
         />

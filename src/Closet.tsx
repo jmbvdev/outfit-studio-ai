@@ -30,6 +30,7 @@ type Props = ScreenProps & {
   prefer: (next: Gender[]) => void;
   demo: boolean;
   welcome?: ReactNode;
+  learningSettings: ReactNode;
   adding: boolean;
   setAdding: (show: boolean) => void;
   search: boolean;
@@ -48,6 +49,7 @@ export function Closet({
   update,
   demo,
   welcome,
+  learningSettings,
   preferences,
   prefer,
   adding,
@@ -299,6 +301,7 @@ export function Closet({
                 />
               </label>
             ))}
+            {learningSettings}
             <button className={s.primary} onClick={() => setSettings(false)}>
               Listo
             </button>
