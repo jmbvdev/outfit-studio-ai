@@ -17,6 +17,20 @@ const scores = (
   return values;
 };
 
+it("keeps a verified pair on a near tie but rejects bare feet", () => {
+  const footwear = (feet: number) => {
+    const text = Array(33).fill(0.35);
+    text[32] = feet;
+    return classifyCrop("Zapatos", scores(Array(10).fill(0.3), text), {
+      aspect: 1.8,
+      longLayer: false,
+      pairedShoes: true,
+    });
+  };
+  expect(footwear(0.353)).toBe("Zapatos");
+  expect(footwear(0.38)).toBeUndefined();
+});
+
 it("keeps the top three visual alternatives within an uncertain garment's family", () => {
   const values = scores([
     0.72, 0.6, 0.82, 0.6, 0.75, 0.74, 0.96, 0.9, 0.95, 0.95,

@@ -6,7 +6,7 @@ import { regionBox, regionOpacity, type PhotoBox } from "./garmentEdges";
 import { fashionVote } from "./fashionClassifier";
 import { maskedPhoto, photoWithOpacity } from "./guidedCanvas";
 import { encodePhoto, samplePhoto, type PhotoDraft } from "./photo";
-import { colorsFromPhotoPixels } from "./photoColors";
+import { colorsFromPhotoPixels, sceneWhitePoint } from "./photoColors";
 import {
   fineVerticalStripes,
   photoDetailSuggestions,
@@ -98,7 +98,8 @@ function cropRegion(
   height: number,
 ) {
   const mask = new Uint8Array(width * height);
-  for (const index of region.pixels) mask[index] = 1;
+  for (const index of region.classificationPixels ?? region.pixels)
+    mask[index] = 1;
   return maskedPhoto(source, mask, width, height);
 }
 
@@ -244,6 +245,7 @@ export async function recognizePhoto(
         );
         const name = classifyCrop(region.kind, scores, {
           aspect: aspects[index],
+          pairedShoes: region.kind === "Zapatos" && region.labels.length === 2,
           pinstripes: stripes.has(region),
           longLayer,
           context: region.labels.length
@@ -277,6 +279,8 @@ export async function recognizePhoto(
     else if (vote)
       candidates.set(upper, [vote.kind, ...(candidates.get(upper) ?? [])]);
   }
+  const scene = samplePhoto(source, 192);
+  const whitePoint = scene && sceneWhitePoint(scene.data);
   return regions.flatMap((region) => {
     let label = names.has(region) ? names.get(region) : region.kind;
     if (!label || (region === mixedRegion && !names.has(region))) return [];
@@ -293,7 +297,12 @@ export async function recognizePhoto(
     )
       label = "Chaqueta";
     const sample = samplePhoto(crop);
-    const detectedColors = sample && colorsFromPhotoPixels(sample.data);
+    const detectedColors =
+      sample &&
+      colorsFromPhotoPixels(sample.data, {
+        whitePoint,
+        footwear: region.kind === "Zapatos",
+      });
     if (
       label === "Shorts vaqueros" &&
       detectedColors &&

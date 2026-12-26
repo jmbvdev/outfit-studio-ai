@@ -21,7 +21,38 @@ export type GarmentRegion = {
   labels: readonly number[];
   pixels: number[];
   bounds: Bounds;
+  classificationPixels?: number[];
 };
+
+// For classification prefer the stable core of a shoe when the parser
+// assigns a few edge pixels to the other foot. Keep the whole cutout for
+// display and color sampling.
+function shoeCore(pixels: number[], labels: Uint8Array) {
+  const left = pixels.filter((p) => labels[p] === 9);
+  if (left.length >= pixels.length * 0.8) return left;
+  if (left.length <= pixels.length * 0.2)
+    return pixels.filter((p) => labels[p] === 10);
+  return pixels;
+}
+
+// A pair may touch at the soles. A single shoe split down the middle
+// should not count as a pair, even when both side labels are present.
+function touchingPair(
+  { pixels, bounds }: GarmentRegion,
+  labels: Uint8Array,
+  width: number,
+) {
+  const span = bounds.right - bounds.left + 1;
+  if (span < 2 * (bounds.bottom - bounds.top + 1)) return false;
+  const sides = [9, 10].map((label) =>
+    pixels.filter((i) => labels[i] === label),
+  );
+  if (sides.some((side) => side.length < pixels.length * 0.3)) return false;
+  const [a, b] = sides.map(
+    (side) => side.reduce((sum, i) => sum + (i % width), 0) / side.length,
+  );
+  return Math.abs(a - b) >= span * 0.34;
+}
 
 function isClipped(
   pixels: number[],
@@ -53,6 +84,7 @@ export function garmentRegions(
   const size = width * height;
   const labels = new Uint8Array(size);
   const margins = new Float32Array(size);
+  let legBottom = 0;
   let hands = 0;
   let face = 0;
   let handBottom = 0;
@@ -70,7 +102,17 @@ export function garmentRegions(
         second = Math.max(second, logit);
       }
     }
+    // Left/right ambiguity is not evidence against footwear. Compare the
+    // winning shoe to the strongest non-shoe class instead.
+    if (labels[index] === 9 || labels[index] === 10) {
+      second = -Infinity;
+      for (let label = 0; label < 18; label++)
+        if (label !== 9 && label !== 10)
+          second = Math.max(second, logits[label * size + index]);
+    }
     margins[index] = best - second;
+    if (labels[index] === 12 || labels[index] === 13)
+      legBottom = Math.floor(index / width);
     if (labels[index] === 11) face++;
     if (labels[index] === 14 || labels[index] === 15) {
       hands++;
@@ -83,11 +125,12 @@ export function garmentRegions(
   const flatLay = face < size * 0.003 && hands < size * 0.003;
   const extraComponents = new Map<number, GarmentRegion[]>();
   const smallBottoms: GarmentRegion[] = [];
-  const possibleShoes: GarmentRegion[] = [];
+  const possibleShoes: (GarmentRegion & { confidence: number })[] = [];
   for (let index = 0; index < size; index++) {
     const label = labels[index];
     const kind = classes[label as keyof typeof classes];
     if (!kind || visited[index]) continue;
+    const shoe = kind === "Zapatos";
     const pixels = [index];
     visited[index] = 1;
     let left = width,
@@ -111,28 +154,37 @@ export function garmentRegions(
         pixel + width,
       ];
       for (const neighbor of neighbors) {
-        if (labels[neighbor] === label && !visited[neighbor]) {
+        const same = shoe
+          ? labels[neighbor] === 9 || labels[neighbor] === 10
+          : labels[neighbor] === label;
+        if (same && !visited[neighbor]) {
           visited[neighbor] = 1;
           pixels.push(neighbor);
         }
       }
     }
-    const shoe = kind === "Zapatos";
-    if (
-      shoe &&
-      pixels.length >= size * 0.003 &&
-      margin >= pixels.length * 0.4
-    ) {
+    if (shoe) {
       const bounds = { left, top, right, bottom };
-      if (!isClipped(pixels, bounds, width, height))
-        possibleShoes.push({ kind, labels: [label], pixels, bounds });
+      if (
+        pixels.length >= size * 0.001 &&
+        margin >= pixels.length * 0.4 &&
+        !isClipped(pixels, bounds, width, height)
+      ) {
+        const core = shoeCore(pixels, labels);
+        possibleShoes.push({
+          kind,
+          labels: [labels[core[0]]],
+          pixels,
+          classificationPixels: core,
+          bounds,
+          confidence: margin / pixels.length,
+        });
+      }
+      continue;
     }
     const smallAccessory = label === 1 || label === 16 || label === 17;
-    const minFraction = shoe ? 0.001 : smallAccessory ? 0.005 : 0.008;
-    if (
-      pixels.length < size * minFraction ||
-      margin < pixels.length * (shoe ? 0.8 : 1.25)
-    ) {
+    const minFraction = smallAccessory ? 0.005 : 0.008;
+    if (pixels.length < size * minFraction || margin < pixels.length * 1.25) {
       if (
         !flatLay &&
         (label === 5 || label === 6) &&
@@ -162,7 +214,7 @@ export function garmentRegions(
     const largest = regions.get(label);
     if (!largest || pixels.length > largest.pixels.length)
       regions.set(label, region);
-    if (flatLay && !shoe && !smallAccessory && pixels.length >= size * 0.016) {
+    if (flatLay && !smallAccessory && pixels.length >= size * 0.016) {
       const components = extraComponents.get(label) ?? [];
       components.push(region);
       extraComponents.set(label, components);
@@ -172,41 +224,58 @@ export function garmentRegions(
     if (isClipped(pixels, bounds, width, height)) regions.delete(label);
   }
 
-  let leftShoe = regions.get(9);
-  let rightShoe = regions.get(10);
-  // During a stride both feet can receive the same side label. Require
-  // two similarly sized, separate components near the trouser hems.
+  // Prefer two complete components. Weaker predictions or two identical
+  // side labels also need support from trouser hems or visible legs.
   const pants = regions.get(6)?.bounds;
-  if (pants && (!leftShoe || !rightShoe)) {
-    const length = pants.bottom - pants.top + 1;
-    const [a, b] = possibleShoes
-      .filter(
-        ({ bounds }) =>
-          bounds.top >= pants.bottom - length * 0.25 &&
-          bounds.top <= pants.bottom + length * 0.25 &&
-          bounds.left <= pants.right + length * 0.2 &&
-          bounds.right >= pants.left - length * 0.2,
-      )
-      .sort((a, b) => b.pixels.length - a.pixels.length);
+  const [leftShoe, rightShoe] = possibleShoes.sort(
+    (a, b) => b.pixels.length - a.pixels.length,
+  );
+  const nearFeet = ({ bounds, pixels }: GarmentRegion) => {
+    if (pixels.length < size * 0.003) return false;
     if (
-      a &&
-      b &&
-      a.pixels.length <= b.pixels.length * 2.5 &&
-      (a.bounds.right < b.bounds.left || b.bounds.right < a.bounds.left)
-    ) {
-      leftShoe = a;
-      rightShoe = b;
-    }
-  }
-  regions.delete(9);
-  regions.delete(10);
-  if (leftShoe && rightShoe) {
+      legBottom > height * 0.5 &&
+      Math.abs(bounds.top - legBottom) <= height * 0.12
+    )
+      return true;
+    if (!pants) return false;
+    const length = pants.bottom - pants.top + 1;
+    return (
+      Math.abs(bounds.top - pants.bottom) <= length * 0.25 &&
+      bounds.left <= pants.right + length * 0.2 &&
+      bounds.right >= pants.left - length * 0.2
+    );
+  };
+  if (
+    leftShoe &&
+    !rightShoe &&
+    leftShoe.confidence >= 1.25 &&
+    nearFeet(leftShoe) &&
+    touchingPair(leftShoe, labels, width)
+  ) {
+    regions.set(9, {
+      kind: "Zapatos",
+      labels: [9, 10],
+      pixels: leftShoe.pixels,
+      bounds: leftShoe.bounds,
+    });
+  } else if (
+    leftShoe &&
+    rightShoe &&
+    leftShoe.pixels.length <= rightShoe.pixels.length * 2.5 &&
+    ((leftShoe.labels[0] !== rightShoe.labels[0] &&
+      Math.min(leftShoe.confidence, rightShoe.confidence) >= 0.8) ||
+      (nearFeet(leftShoe) && nearFeet(rightShoe)))
+  ) {
     const a = leftShoe.bounds;
     const b = rightShoe.bounds;
     regions.set(9, {
       kind: "Zapatos",
       labels: [9, 10],
       pixels: [...leftShoe.pixels, ...rightShoe.pixels],
+      classificationPixels: [
+        ...(leftShoe.classificationPixels ?? leftShoe.pixels),
+        ...(rightShoe.classificationPixels ?? rightShoe.pixels),
+      ],
       bounds: {
         left: Math.min(a.left, b.left),
         top: Math.min(a.top, b.top),
