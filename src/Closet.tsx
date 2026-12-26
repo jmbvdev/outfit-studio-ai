@@ -3,12 +3,14 @@ import { Search, SlidersHorizontal, Trash2, Plus } from "lucide-react";
 import {
   kinds,
   type Kind,
-  colorNames,
+  type Color,
   searchWardrobe,
   parseGarment,
   type Garment,
 } from "./garments";
 import { matchesKind } from "./vocabulary";
+import { matchesColor } from "./colors";
+import { ColorOptions } from "./ColorOptions";
 import { KindOptions } from "./KindOptions";
 import { Photo } from "./Catalog";
 import type { Wardrobe } from "./storage";
@@ -47,7 +49,7 @@ export function Closet({
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<Kind | "">("");
   const [group, setGroup] = useState("");
-  const [color, setColor] = useState("");
+  const [color, setColor] = useState<Color | "">("");
   const [filters, setFilters] = useState(false);
   const [busy, setBusy] = useState(false);
   const editing =
@@ -57,7 +59,7 @@ export function Closet({
     (item) =>
       (!group || group === kinds[item.kind][0]) &&
       (!kind || matchesKind(item.kind, kind)) &&
-      (!color || color === item.color) &&
+      (!color || matchesColor(item, color)) &&
       matchesSearch(item),
   );
   function resetFilters() {
@@ -160,12 +162,10 @@ export function Closet({
           <select
             aria-label="Filtrar por color"
             value={color}
-            onChange={(e) => setColor(e.target.value)}
+            onChange={(e) => setColor(e.target.value as Color | "")}
           >
             <option value="">Color</option>
-            {colorNames.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
+            <ColorOptions />
           </select>
           <button onClick={resetFilters}>Limpiar</button>
         </div>
@@ -285,15 +285,35 @@ export function Closet({
                     onChange={(e) =>
                       change(item.id, {
                         color: e.target.value as Garment["color"],
+                        secondaryColor:
+                          e.target.value &&
+                          e.target.value !== item.secondaryColor
+                            ? item.secondaryColor
+                            : undefined,
                       })
                     }
                   >
                     <option value="">Sin definir</option>
-                    {colorNames.map((c) => (
-                      <option key={c}>{c}</option>
-                    ))}
+                    <ColorOptions />
                   </select>
                 </label>
+                {item.color && (
+                  <label className={s.secondary}>
+                    Segundo color
+                    <select
+                      value={item.secondaryColor ?? ""}
+                      onChange={(e) =>
+                        change(item.id, {
+                          secondaryColor: (e.target.value || undefined) as
+                            Color | undefined,
+                        })
+                      }
+                    >
+                      <option value="">Ninguno</option>
+                      <ColorOptions except={item.color} />
+                    </select>
+                  </label>
+                )}
                 <label>
                   Detalles
                   <input
@@ -308,8 +328,9 @@ export function Closet({
                     type="button"
                     className={s.link}
                     onClick={() => {
-                      const { kind, color, details } = parseGarment(item.name);
-                      change(item.id, { kind, color, details });
+                      const { kind, color, secondaryColor, details } =
+                        parseGarment(item.name);
+                      change(item.id, { kind, color, secondaryColor, details });
                     }}
                   >
                     Volver a interpretar el nombre

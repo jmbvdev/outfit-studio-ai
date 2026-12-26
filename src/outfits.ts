@@ -8,6 +8,7 @@ import {
   type Slot,
 } from "./garments";
 
+import { matchesColor } from "./colors";
 import { matchesKind } from "./vocabulary";
 
 export type Rule = {
@@ -43,7 +44,7 @@ export const styleNames = Object.keys(styles) as Style[];
 export type Request = { rules: Rule[]; style: Style; unknown: string[] };
 
 const fillers = new Set(
-  "algo un una unos unas para ir a la el las los con de del mi mis quiero usar llevar poner ponerme necesito que sea y en combina combinar ponerle llevarme look conjunto ropa outfit por favor me gustaria hoy manana".split(
+  "algo color colores tono tonos prenda prendas un una unos unas para ir a la el las los con de del mi mis quiero usar llevar poner ponerme necesito que sea y en combina combinar ponerle llevarme look conjunto ropa outfit por favor me gustaria hoy manana".split(
     " ",
   ),
 );
@@ -94,7 +95,7 @@ export function interpret(text: string): Request {
 function matches(item: Garment, rule: Rule) {
   return (
     (!rule.kind || matchesKind(item.kind, rule.kind)) &&
-    (!rule.color || item.color === rule.color) &&
+    (!rule.color || matchesColor(item, rule.color)) &&
     (!rule.details || rule.details.every((detail) => hasDetail(item, detail)))
   );
 }

@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { colorNames, colors } from "./colors";
 import { kindNames } from "./vocabulary";
 import { parseGarment, searchWardrobe } from "./garments";
 it("recognizes accents, aliases and details", () => {
@@ -45,4 +46,38 @@ it("finds synonyms, family names and loose text", () => {
   expect(searchWardrobe("zapatillas blancas fav")(shoes)).toBe(true);
   expect(searchWardrobe("botas")(parseGarment("botines Chelsea"))).toBe(true);
   expect(searchWardrobe("americana")(parseGarment("cárdigan"))).toBe(false);
+});
+
+it("round-trips every shade through the vocabulary and its family", () => {
+  for (const color of colorNames) {
+    const item = parseGarment("camisa " + color);
+    expect(item.color).toBe(color);
+    expect(searchWardrobe(colors[color][1])(item)).toBe(true);
+  }
+});
+it.each([
+  ["cargo verde oliva de algodón oversize", "Verde oliva"],
+  ["camisetas blancas rotas", "Blanco roto"],
+  ["vaqueros azules marinos", "Azul marino"],
+  ["hoodie navy blue", "Azul marino"],
+  ["botines color coñac", "Coñac"],
+  ["pantalón de vestir gris antracita", "Antracita"],
+  ["blusa rosa palo", "Rosa palo"],
+  ["blazer color vino tinto", "Burdeos"],
+  ["jersey azul denim", "Azul denim"],
+  ["falda azul o verde", ""],
+])("resolves the shade of %s", (text, color) =>
+  expect(parseGarment(text).color).toBe(color),
+);
+
+it("searches both colors of a patterned item without conflating shades", () => {
+  const item = parseGarment("camisa de rayas blancas y azul marino");
+  expect(item).toMatchObject({
+    kind: "Camisa",
+    color: "Blanco",
+    secondaryColor: "Azul marino",
+    details: "rayas",
+  });
+  expect(searchWardrobe("camisa azul de rayas")(item)).toBe(true);
+  expect(searchWardrobe("celeste")(item)).toBe(false);
 });

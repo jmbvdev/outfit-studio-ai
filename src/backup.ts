@@ -24,7 +24,12 @@ function garment(value: unknown): value is Garment {
     filled(value.kind) &&
     Object.hasOwn(kinds, value.kind) &&
     typeof value.color === "string" &&
-    (value.color === "" || Object.hasOwn(colors, value.color))
+    (value.color === "" || Object.hasOwn(colors, value.color)) &&
+    (value.secondaryColor === undefined ||
+      (value.color !== "" &&
+        typeof value.secondaryColor === "string" &&
+        value.secondaryColor !== value.color &&
+        Object.hasOwn(colors, value.secondaryColor)))
   );
 }
 function outfit(value: unknown): value is Outfit {

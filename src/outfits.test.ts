@@ -79,3 +79,25 @@ it("understands explicit pattern exclusions and idioms with sin", () => {
     clothes[1],
   );
 });
+
+it("applies broad and exact exclusions to both colors and swaps", () => {
+  const closet = [
+    "camisa celeste",
+    "camisa azul marino",
+    "camisa blanca y verde oliva",
+    "vaqueros negros",
+    "botas",
+  ].map(parseGarment);
+  const request = interpret("algo azul sin prendas verdes");
+  expect(request.unknown).toEqual([]);
+  const { items } = suggest(closet, request);
+  expect(items?.[0]).toBe(closet[0]);
+  expect(swapOptions(closet, items!, closet[0], request.rules)).toEqual([
+    closet[1],
+  ]);
+  expect(suggest(closet, interpret("camisa azul marino")).items?.[0]).toBe(
+    closet[1],
+  );
+  expect(suggest(closet, interpret("sin azul ni verde")).error).toBeTruthy();
+  expect(suggest(closet, interpret("sin celeste")).items?.[0]).toBe(closet[1]);
+});

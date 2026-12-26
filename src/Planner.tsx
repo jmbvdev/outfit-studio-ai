@@ -10,11 +10,12 @@ import {
   SlidersHorizontal,
   Plus,
 } from "lucide-react";
+import { ColorOptions } from "./ColorOptions";
 import { KindOptions } from "./KindOptions";
 import { details } from "./details";
 import type { ScreenProps } from "./Closet";
 import { Photo } from "./Catalog";
-import { kinds, colorNames, type Garment } from "./garments";
+import { kinds, type Garment } from "./garments";
 import {
   interpret,
   suggest,
@@ -104,9 +105,7 @@ function Filters({
             }
           >
             <option value="">Color</option>
-            {colorNames.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
+            <ColorOptions />
           </select>
           <button
             type="button"
