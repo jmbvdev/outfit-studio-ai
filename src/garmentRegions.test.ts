@@ -34,6 +34,18 @@ test("keeps a complete top and skips the lower garment cut off by the frame", ()
   expect(regions.map(({ kind }) => kind)).toEqual(["Parte de arriba"]);
 });
 
+test("reserves a large clipped top for review only when no complete item is visible", () => {
+  const face: [number, number, number, number, number] = [11, 21, 1, 16, 13];
+  const shirt: typeof face = [4, 12, 16, 40, 48];
+  const closeUp = photo(face, shirt);
+  expect(closeUp.regions).toEqual([]);
+  expect(closeUp.partialTop?.kind).toBe("Parte de arriba");
+  expect(photo(face, shirt, [1, 1, 1, 16, 8]).partialTop).toBeUndefined();
+  expect(photo(face, [4, 10, 60, 30, 4]).partialTop).toBeUndefined();
+  expect(photo(face, [4, 12, 16, 40, 48, 0.3]).partialTop).toBeUndefined();
+  expect(photo(shirt).partialTop).toBeUndefined();
+});
+
 test("preserves complete dresses and skirts without requiring trousers", () => {
   expect(photo([7, 17, 7, 29, 47]).regions[0]?.kind).toBe("Vestido");
   expect(photo([5, 18, 32, 29, 24]).regions[0]?.kind).toBe("Falda");

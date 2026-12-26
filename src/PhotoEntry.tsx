@@ -20,6 +20,11 @@ export function PhotoEntry({
   const [canSwitch, setCanSwitch] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const cameraButton = useRef<HTMLButtonElement>(null);
+  const [retry, setRetry] = useState<{
+    intake: PhotoIntake;
+    side?: CameraSide;
+    failed: boolean;
+  }>();
 
   useEffect(() => () => active.current?.abort(), []);
 
@@ -80,7 +85,7 @@ export function PhotoEntry({
     }
   }
 
-  async function load(input: File | HTMLCanvasElement) {
+  async function load(input: File | HTMLCanvasElement, side?: CameraSide) {
     active.current?.abort();
     const request = new AbortController();
     active.current = request;
@@ -100,8 +105,16 @@ export function PhotoEntry({
       const original = encodePhoto(source);
       const garments = await recognizePhoto(source, request.signal, (skip) =>
         setSkipRefinement(() => skip),
-      ).catch(() => []);
+      ).catch(() => undefined);
       if (request.signal.aborted) return;
+      if (!garments?.length || garments[0].partial) {
+        setRetry({
+          intake: { original, garments: garments ?? [] },
+          side,
+          failed: !garments,
+        });
+        return;
+      }
       accept({ original, garments });
     } catch {
       if (!request.signal.aborted)
@@ -116,6 +129,11 @@ export function PhotoEntry({
   if (camera)
     return (
       <div className={s.camera}>
+        {ready && (
+          <p className={s.cameraHint}>
+            Deja espacio alrededor de la prenda. Evita la luz de fondo.
+          </p>
+        )}
         {!ready && (
           <p role="status" className={s.busyStatus}>
             <span className={s.spinner} aria-hidden="true" /> Abriendo la
@@ -159,7 +177,7 @@ export function PhotoEntry({
               try {
                 const frame = cameraFrame(video.current);
                 closeCamera();
-                void load(frame);
+                void load(frame, camera);
               } catch {
                 closeCamera(
                   "No se pudo hacer la foto. Vuelve a abrir la cámara.",
@@ -172,6 +190,55 @@ export function PhotoEntry({
         </div>
       </div>
     );
+  if (retry && !busy) {
+    const partial = retry.intake.garments[0];
+    return (
+      <div className={s.list}>
+        <p role="status">
+          {partial
+            ? "La prenda se sale del encuadre. Puedes usar la parte visible o repetir la foto desde más lejos."
+            : retry.failed
+              ? "No se pudo analizar la foto. Puedes volver a intentarlo o completar la ficha a mano."
+              : "No se pudo aislar una prenda. Prueba con la prenda entera y con luz de frente."}
+        </p>
+        <img
+          className={s.preview}
+          alt={partial ? "Recorte parcial de la prenda" : "Foto sin recortar"}
+          src={partial?.photo ?? retry.intake.original}
+        />
+        <button
+          type="button"
+          className={s.primary}
+          autoFocus
+          onClick={() =>
+            retry.side ? void openCamera(retry.side) : setRetry(undefined)
+          }
+        >
+          {retry.side ? "Repetir foto" : "Elegir otra foto"}
+        </button>
+        <button
+          type="button"
+          className={s.upload}
+          onClick={() => accept(retry.intake)}
+        >
+          {partial ? "Usar parte visible" : "Completar a mano"}
+        </button>
+        {retry.side && (
+          <button
+            type="button"
+            className={s.trySample}
+            onClick={() => {
+              setRetry(undefined);
+              setMessage("");
+            }}
+          >
+            Volver a la galería
+          </button>
+        )}
+        {message && <p role="alert">{message}</p>}
+      </div>
+    );
+  }
   return (
     <div className={s.list}>
       <p>

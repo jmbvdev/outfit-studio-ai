@@ -66,11 +66,38 @@ it("retains a fabric sample only when a textured reference is chosen", () => {
 
 it("makes the original available for manual review when detection fails", () => {
   const manual = photoReview("original", undefined);
-  expect(referencesFor(manual)).toHaveLength(3);
-  expect(referenceFor(manual)).toMatchObject({ approximate: true });
+  expect(referencesFor(manual)).toEqual([]);
+  expect(completeReview(manual).imageReference).toBeUndefined();
+  expect(referenceFor({ ...manual, kind: "Jersey" })?.kind).toBe("Jersey");
+  expect(referenceFor({ ...manual, name: "Camisa blanca" })?.kind).toBe(
+    "Camisa",
+  );
   expect(completeReview({ ...manual, name: "Prenda de prueba" }).photo).toBe(
     "original",
   );
+});
+
+it("keeps a partial top as a cutout until a category and reference are chosen", () => {
+  const top = photoReview("original", {
+    name: "Parte de arriba",
+    photo: "partial",
+    partial: true,
+    colors: { color: "Carbón" },
+  });
+  expect(referencesFor(top)).toEqual([]);
+  expect(completeReview(top)).toMatchObject({
+    photo: "partial",
+    color: "Carbón",
+    imageReference: undefined,
+  });
+  const sweater = { ...top, kind: "Jersey" as const };
+  expect(completeReview(sweater).imageReference).toBeUndefined();
+  expect(
+    completeReview({
+      ...sweater,
+      review: { ...sweater.review!, choice: "reference" },
+    }).imageReference?.kind,
+  ).toBe("Jersey");
 });
 
 it("labels an unsupported print as approximate and keeps the cutout", () => {

@@ -2,7 +2,12 @@ import { garmentRegions, type GarmentRegion } from "./garmentRegions";
 import { assignFlatParts, flatPhotoParts } from "./flatPhoto";
 import { garmentContext } from "./garmentContext";
 import { fabricSample } from "./fabricSample";
-import { regionBox, regionOpacity, type PhotoBox } from "./garmentEdges";
+import {
+  recoverFabric,
+  regionBox,
+  regionOpacity,
+  type PhotoBox,
+} from "./garmentEdges";
 import { fashionVote } from "./fashionClassifier";
 import { maskedPhoto, photoWithOpacity } from "./guidedCanvas";
 import { encodePhoto, samplePhoto, type PhotoDraft } from "./photo";
@@ -215,7 +220,11 @@ export async function recognizePhoto(
       }
     }
   }
-  const toClassify = regions.filter(({ kind }) => shouldClassify(kind));
+  if (!regions.length && detected.partialTop) regions = [detected.partialTop];
+  // A truncated silhouette is not evidence for a specific cut or sleeve length.
+  const toClassify = regions.filter(
+    (region) => region !== detected.partialTop && shouldClassify(region.kind),
+  );
   const names = new Map<GarmentRegion, string | undefined>();
   const candidates = new Map<GarmentRegion, Kind[]>();
   const stripes = new Map<GarmentRegion, { blueOnWhite: boolean }>();
@@ -295,6 +304,11 @@ export async function recognizePhoto(
     const opacity = region.labels.length
       ? regionOpacity(region, grid, source.width, source.height)
       : undefined;
+    if (opacity && region === detected.partialTop) {
+      const { x, y, width, height } = opacity.box;
+      const pixels = source.getContext("2d")?.getImageData(x, y, width, height);
+      if (pixels) recoverFabric(opacity.alpha, pixels);
+    }
     const crop = opacity
       ? photoWithOpacity(source, opacity)
       : cropRegion(source, region, width, height);
@@ -348,6 +362,7 @@ export async function recognizePhoto(
     return [
       {
         name: label,
+        partial: region === detected.partialTop,
         candidates: candidates.get(region),
         texture: fabricSample(crop),
         photo: encodePhoto(crop),

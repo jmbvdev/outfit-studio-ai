@@ -1104,10 +1104,13 @@ fieldset .reviewSelection {
   display: grid;
   gap: 12px;
 }
+.cameraHint {
+  font-size: 15px;
+}
 .camera video {
   display: block;
   width: 100%;
-  max-height: min(60dvh, 550px);
+  max-height: min(60dvh, 100dvh - 280px, 550px);
   object-fit: contain;
   background: #111;
   border-radius: 14px;
@@ -1456,6 +1459,9 @@ fieldset .reviewSelection {
   }
   .camera {
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .cameraHint {
+    display: none;
   }
   .cameraActions {
     flex-direction: column-reverse;

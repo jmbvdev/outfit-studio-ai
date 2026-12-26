@@ -155,6 +155,7 @@ type MatchItem = Garment & {
     chosenBase?: number;
     candidates?: Kind[];
     detectedKind?: Kind;
+    needsCategory?: boolean;
     texture?: string;
     useTexture?: boolean;
   };
@@ -185,6 +186,8 @@ function possibleKinds(item: MatchItem): Kind[] {
   const named = tokenize(item.name).flatMap(({ kind }) =>
     kind && kind !== "Otra" && kind !== "Complemento" ? [kind] : [],
   );
+  // Wait for a category or a recognizable name on manual and partial cards.
+  if (item.review?.needsCategory) return named;
   const family: Kind[] =
     item.original === "Prenda inferior"
       ? ["Pantalón", "Shorts", "Falda"]
