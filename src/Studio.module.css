@@ -87,8 +87,12 @@ header .wrap {
   padding: 0 var(--pad);
 }
 .logo {
-  font: clamp(32px, 3vw, 46px)/1 var(--serif);
-  letter-spacing: -0.04em;
+  font: 40px/1 var(--serif);
+  letter-spacing: -0.055em;
+  -webkit-text-stroke: 0.6px;
+}
+.logo span {
+  font-size: 0.9em;
 }
 .actions {
   justify-self: end;
@@ -442,7 +446,7 @@ textarea::placeholder {
   padding: 16px 0;
   color: #111b;
 }
-.notice button {
+.notice > button {
   text-decoration: underline;
   padding: 4px;
 }
@@ -475,6 +479,9 @@ dialog > .row,
 }
 .footer .primary {
   font-size: 17px;
+}
+.footer button:first-child:not(.primary) {
+  flex-shrink: 0;
 }
 fieldset {
   padding: 14px 0 20px;
@@ -594,6 +601,12 @@ fieldset select,
   }
 }
 @media (max-width: 800px) {
+  .logo {
+    font-size: 32px;
+  }
+  footer.notice {
+    padding-bottom: calc(78px + env(safe-area-inset-bottom));
+  }
   :root {
     --pad: 16px;
   }
@@ -658,7 +671,7 @@ fieldset select,
   .panel,
   .saved {
     border: 0;
-    padding: 0 var(--pad) calc(88px + env(safe-area-inset-bottom));
+    padding: 0 var(--pad) 16px;
   }
   h1,
   .panel h1 {

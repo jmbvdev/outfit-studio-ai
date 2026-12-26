@@ -33,3 +33,9 @@ The parser recognizes a limited Spanish vocabulary. It flags unfamiliar words fo
 Tap a garment to edit or delete it. The bundled WebP cutouts represent typical garments. When an exact color is missing, the app tints the matching silhouette. A tag stands in for an unknown shape.
 
 Saved outfits refer to the current garments. Edits are reflected in saved outfits. Deleting a garment also removes outfits that use it, after confirmation.
+
+## Backups
+
+Open **Copia de seguridad** at the bottom of the page. **Exportar JSON** downloads the wardrobe and saved outfits. To restore them, choose a JSON file and check the counts. **Reemplazar armario** replaces all existing items and outfits in one transaction. Export a copy first if you want to keep the current data. Invalid files are rejected before any write.
+
+Clearing site data removes the wardrobe. A different browser or site address has its own storage.

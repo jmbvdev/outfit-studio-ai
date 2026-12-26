@@ -6,6 +6,7 @@ import "@fontsource-variable/dm-sans";
 import "@fontsource/instrument-serif/latin-400.css";
 import { load, save, type Wardrobe } from "./storage";
 import { Closet } from "./Closet";
+import { Backup } from "./BackupDialog";
 import { parseGarment } from "./garments";
 import s from "./Studio.module.css";
 
@@ -58,7 +59,9 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
     <>
       <header className={page === "Crear" ? s.creating : ""}>
         <div className={s.wrap}>
-          <div className={s.logo}>vesti.ai</div>
+          <div className={s.logo}>
+            vesti<span>.ai</span>
+          </div>
           <nav>
             {screens.map(([name, Icon]) => (
               <button
@@ -119,6 +122,19 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
           </div>
         )}
       </main>
+      <footer className={s.notice}>
+        {" "}
+        <Backup
+          data={data}
+          update={async (next) => {
+            if (!(await update(next))) return false;
+            setSearch(false);
+            setAdding(false);
+            navigate("Armario");
+            return true;
+          }}
+        />
+      </footer>
     </>
   );
 }
