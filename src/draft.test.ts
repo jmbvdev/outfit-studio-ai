@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import {
   newDraft,
+  sampleActive,
   readDraft,
   resolveChosen,
   reviseText,
@@ -74,4 +75,26 @@ it("falls back safely when storage is corrupt or blocked", () => {
   });
   expect(readDraft(false)).toEqual(newDraft());
   expect(writeDraft(newDraft(), false)).toBe(false);
+});
+
+it("only resumes examples after opting in and keeps the personal draft separate", () => {
+  const store = new Map<string, string>();
+  vi.stubGlobal("sessionStorage", {
+    getItem: store.get.bind(store),
+    setItem: store.set.bind(store),
+    removeItem: store.delete.bind(store),
+  });
+  expect(sampleActive()).toBe(false);
+  store.set(
+    "vesti.planner.v1",
+    JSON.stringify({ demo: true, draft: newDraft(true) }),
+  );
+  expect(sampleActive()).toBe(false);
+  const personal = { ...newDraft(), name: "Cena" };
+  writeDraft(personal, false);
+  writeDraft(newDraft(true), true);
+  expect(sampleActive()).toBe(true);
+  expect(readDraft(false)).toEqual(personal);
+  writeDraft(personal, false);
+  expect(sampleActive()).toBe(false);
 });

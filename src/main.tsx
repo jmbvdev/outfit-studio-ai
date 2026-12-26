@@ -8,7 +8,13 @@ import "@fontsource/instrument-serif/latin-400.css";
 import { load, save, type Wardrobe } from "./storage";
 import { Closet } from "./Closet";
 import { Backup } from "./BackupDialog";
-import { readDraft, writeDraft, newDraft, type Draft } from "./draft";
+import {
+  sampleActive,
+  readDraft,
+  writeDraft,
+  newDraft,
+  type Draft,
+} from "./draft";
 import { parseGarment } from "./garments";
 import s from "./Studio.module.css";
 
@@ -41,7 +47,9 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
   const [page, setPage] = useState("Armario");
   const [adding, setAdding] = useState(false);
   const [search, setSearch] = useState(false);
-  const demo = record.revision === 0;
+  const [preview, setPreview] = useState(sampleActive);
+  const demo =
+    preview && !record.data.garments.length && !record.data.outfits.length;
   const [draft, setDraft] = useState(() => readDraft(demo));
   const [draftWarning, setDraftWarning] = useState(false);
   function changeDraft(next: Draft, sample = demo) {
@@ -60,7 +68,10 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
   async function update(data: Wardrobe) {
     try {
       setRecord(await save(record.revision, data));
-      if (demo) changeDraft(newDraft(), false);
+      if (demo) {
+        setPreview(false);
+        changeDraft(newDraft(), false);
+      }
       return true;
     } catch (error) {
       window.alert(
@@ -122,6 +133,12 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
         ) : (
           <div className={s.workspace} data-page={page}>
             <Closet
+              key={demo ? "sample" : "personal"}
+              toggleDemo={() => {
+                setSearch(false);
+                setPreview(!demo);
+                changeDraft(demo ? readDraft(false) : newDraft(true), !demo);
+              }}
               preferences={preferences}
               prefer={prefer}
               data={data}
@@ -133,7 +150,7 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
             />
             <Planner
               preferences={preferences}
-              key={record.revision}
+              key={record.revision + "-" + demo}
               draft={draft}
               setDraft={changeDraft}
               draftWarning={draftWarning}
