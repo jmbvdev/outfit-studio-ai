@@ -46,6 +46,7 @@ const variants: Partial<Record<Kind, Variant[]>> = {
   ],
   Camisa: [
     [0, "cuello camisero", "botones"],
+    [2, "cuello camisero", "botones"],
     [1, "denim", "botones"],
     [16, "manga corta", "botones"],
     [52, "cuadros", "botones"],
@@ -171,9 +172,18 @@ function possibleKinds(item: MatchItem): Kind[] {
       : item.original === "Parte de arriba"
         ? ["Camisa", "Camiseta", "Jersey"]
         : ["Camisa", "Pantalón", "Vestido"];
-  return [
-    ...new Set([...named, ...(item.review?.candidates ?? []), ...family]),
-  ];
+  const guesses = [...(item.review?.candidates ?? []), ...family];
+  // Only constrain guesses. Keep the category or name the user chose.
+  if (item.gender === "Masculina") {
+    guesses.push(item.original === "Prenda inferior" ? "Vaquero" : "Camiseta");
+    return [
+      ...new Set([
+        ...named,
+        ...guesses.filter((kind) => kind !== "Vestido" && kind !== "Falda"),
+      ]),
+    ];
+  }
+  return [...new Set([...named, ...guesses])];
 }
 
 export function referencesFor(item: MatchItem): Match[] {
@@ -270,6 +280,12 @@ function rankCuts(item: MatchItem): Match[] {
     item.gender && silhouette({ ...item, name: "", details: "" });
   const signature = item.review?.signature;
   const ranked = Array.from(candidates).flatMap(([source, traits]) => {
+    // Exclude the whole silhouette, including its material variants.
+    if (item.gender === "Masculina" && [113, 116, 117].includes(source))
+      return [];
+    if (item.gender === "Femenina" && [112, 118].includes(source)) return [];
+    if (item.kind === "Camisa" && source === 16 && !weights.has("manga corta"))
+      return [];
     if (
       traits.includes("cuadros") &&
       (ref.pattern?.startsWith("rayas") ||

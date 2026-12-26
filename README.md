@@ -76,7 +76,11 @@ Each card opens with **Imagen de referencia** when a local match is available. E
 
 Try a photo of someone walking in a striped shirt and chinos. The browser checks for fine vertical stripes before shrinking the fabric sample and measures separate trouser legs when visible. Choosing **Masculina** or **Femenina** favors the corresponding catalog cut where available. It doesn't determine the garment category. Type “wide leg” or “slim fit” to override a suggested fit. Shadows, rolled sleeves and small prints can still change the match.
 
-Choose between three local alternatives below the preview. Switch to **Recorte** or **Foto original** at any time. Further edits keep that choice. The browser ranks compatible cuts by neckline, fastening and print where variants exist. Your details take priority over the name and automatic hints.
+Choose from up to three local alternatives below the preview. The selected fashion preference applies to all cuts in the shortlist. With **Masculina**, an unknown item won't fall back to a dress or skirt. You can still select either category yourself. For a short-sleeved shirt, add “manga corta” or choose **Camisa de manga corta**.
+
+The browser estimates the lighting from the full photo and samples colors inside each cutout. This helps separate shaded whites from gray and warm brown tones from charcoal. For shoes, keep both feet in frame. A pair can share a card even when the soles touch. A single visible shoe, deep shadows or crossed legs can still lead to a missed or inaccurate suggestion.
+
+Switch to **Recorte** or **Foto original** at any time. Further edits keep that choice. The browser ranks compatible cuts by neckline, fastening and print where variants exist. Your details take priority over the name and automatic hints.
 
 - If the classifier is uncertain, the review can show different categories from its strongest candidates. Choose **Usar categoría** to confirm one. A preview never changes the garment category on its own.
 - **Usar textura del recorte** transfers fine detail from an opaque 32 × 32 patch of the cutout. The browser mirrors the patch into a 64 × 64 transparent PNG and layers it over the selected color and catalog silhouette. Toggle it off to compare. Small or smooth regions may have no useful sample. This technique can approximate fabric grain, but cannot reconstruct a whole graphic or hidden fabric.

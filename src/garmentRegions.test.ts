@@ -86,10 +86,39 @@ test("pairs complete shoes when a stride confuses left and right labels", () => 
   expect(photo(...scene.slice(1)).regions).toEqual([]);
 });
 
+test("keeps touching shoes only with two distinct sides and leg support", () => {
+  const touching: Parameters<typeof photo> = [
+    [9, 20, 51, 10, 7],
+    [10, 30, 52, 11, 7],
+  ];
+  expect(photo(...touching).regions).toEqual([]);
+  expect(
+    photo([12, 21, 33, 6, 18], [13, 33, 33, 6, 19], ...touching).regions[0]
+      ?.kind,
+  ).toBe("Zapatos");
+});
+
 test("rejects bare body pixels, tiny fragments and uncertain clothing labels", () => {
   expect(
     photo([11, 22, 10, 19, 20], [4, 12, 33, 6, 4], [7, 32, 38, 17, 22, 0.4])
       .regions,
+  ).toEqual([]);
+});
+
+test("keeps a pair below bare legs even when side labels split a sneaker", () => {
+  const legs: Parameters<typeof photo> = [
+    [12, 14, 33, 6, 18],
+    [13, 39, 33, 6, 18],
+  ];
+  const shoes: Parameters<typeof photo> = [
+    [9, 12, 51, 5, 6, 1.8],
+    [10, 17, 51, 5, 6, 1.6],
+    [10, 38, 51, 9, 6, 0.6],
+  ];
+  expect(photo(...legs, ...shoes).regions[0]?.pixels).toHaveLength(114);
+  expect(photo(...legs, ...shoes.slice(0, 2)).regions).toEqual([]);
+  expect(
+    photo(...legs, ...shoes.slice(0, 2), [10, 38, 51, 9, 13]).regions,
   ).toEqual([]);
 });
 

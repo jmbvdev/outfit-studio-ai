@@ -114,6 +114,7 @@ export function classifyCrop(
     overlappingTop = false,
     pinstripes = false,
     context,
+    pairedShoes = false,
   }: {
     aspect: number;
     longLayer: boolean;
@@ -121,6 +122,7 @@ export function classifyCrop(
     overlappingTop?: boolean;
     pinstripes?: boolean;
     context?: GarmentContext;
+    pairedShoes?: boolean;
   },
 ): string | undefined {
   const text = scoresFor(textGroups, values);
@@ -130,7 +132,12 @@ export function classifyCrop(
     ),
   );
   if (kind === "Zapatos") {
-    if (text[10].score < text[11].score) return;
+    const margin = text[10].score - text[11].score;
+    if (margin < 0) {
+      // Only a geometrically verified pair can break a near tie with bare
+      // feet. There is too little evidence to infer a specific style.
+      return pairedShoes && margin >= -0.005 ? kind : undefined;
+    }
     if (worn.boots - worn.sneakers >= 0.018) return "Botas";
     if (worn.sneakers - worn.boots >= 0.018) return "Zapatillas";
     return kind;

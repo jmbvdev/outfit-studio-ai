@@ -1,6 +1,10 @@
 import { expect, it } from "vitest";
 import { colors, type Color } from "./colors";
-import { colorsFromPhotoPixels, mergePhotoColors } from "./photoColors";
+import {
+  colorsFromPhotoPixels,
+  mergePhotoColors,
+  sceneWhitePoint,
+} from "./photoColors";
 
 function pixels(...patches: [color: Color, count: number, alpha?: number][]) {
   return Uint8ClampedArray.from(
@@ -15,6 +19,62 @@ function pixels(...patches: [color: Color, count: number, alpha?: number][]) {
     }),
   );
 }
+
+it("uses the scene white point for shaded cloth with a range of highlights", () => {
+  const fabric = Uint8ClampedArray.from(
+    [98, 125, 141, 155, 164, 170, 182, 191, 205, 217]
+      .flatMap((v) => [v, v, v, 255, v, v, v, 255])
+      .concat([0, 0, 0, 0]),
+  );
+  expect(colorsFromPhotoPixels(fabric, { whitePoint: 220 })).toEqual({
+    color: "Blanco",
+  });
+  expect(colorsFromPhotoPixels(fabric, { whitePoint: 255 })?.color).not.toBe(
+    "Blanco",
+  );
+});
+
+it("keeps the warm hue of taupe trousers in shadow", () => {
+  const fabric = Uint8ClampedArray.from(
+    [
+      [53, 42, 36],
+      [76, 63, 56],
+      [107, 92, 85],
+      [129, 115, 108],
+    ]
+      .flatMap((rgb) => Array(20).fill([...rgb, 255]))
+      .flat()
+      .concat([0, 0, 0, 0]),
+  );
+  expect(colorsFromPhotoPixels(fabric)).toEqual({ color: "Topo" });
+});
+
+it("ignores specular reflections when measuring exposure and preserves solid gray", () => {
+  const scene = pixels(["Gris perla", 999], ["Blanco", 1], ["Blanco", 100, 0]);
+  expect(sceneWhitePoint(scene)).toBe(223);
+  expect(colorsFromPhotoPixels(scene, { whitePoint: 223 })).toEqual({
+    color: "Gris perla",
+  });
+});
+
+it("recognizes white sneakers with a small colored accent and shaded soles", () => {
+  for (const gray of ["Gris", "Gris claro", "Gris perla"] as const) {
+    const solid = pixels([gray, 100], ["Negro", 5, 0]);
+    expect(colorsFromPhotoPixels(solid, { footwear: true })).toEqual({
+      color: gray,
+    });
+  }
+  const shoes = pixels(
+    ["Gris claro", 50],
+    ["Gris perla", 25],
+    ["Gris", 18],
+    ["Rojo", 7],
+    ["Blanco", 5, 0],
+  );
+  expect(colorsFromPhotoPixels(shoes, { footwear: true })).toEqual({
+    color: "Blanco",
+  });
+});
 
 it("ignores transparent pixels and soft cutout edges", () => {
   expect(

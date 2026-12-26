@@ -53,8 +53,31 @@ function nearestShade(sample: Lab) {
   return closest;
 }
 
+// Estimate the brightest diffuse light in the scene. Drop the brightest
+// 0.5% to avoid letting small reflections set the exposure for the clothes.
+export function sceneWhitePoint(rgba: Uint8ClampedArray) {
+  const histogram = new Uint32Array(256);
+  let count = 0;
+  for (let i = 0; i < rgba.length; i += 4) {
+    if (rgba[i + 3] < 220) continue;
+    histogram[Math.min(rgba[i], rgba[i + 1], rgba[i + 2])]++;
+    count++;
+  }
+  if (!count) return 255;
+  let bright = 0;
+  for (let value = 255; value > 215; value--) {
+    bright += histogram[value];
+    if (bright >= count * 0.005) return value;
+  }
+  return 215;
+}
+
 export function colorsFromPhotoPixels(
   rgba: Uint8ClampedArray,
+  {
+    whitePoint = 255,
+    footwear = false,
+  }: { whitePoint?: number; footwear?: boolean } = {},
 ): PhotoColors | undefined {
   const votes = new Uint32Array(palette.length);
   let foreground = 0;
@@ -64,6 +87,13 @@ export function colorsFromPhotoPixels(
   let lightBeige = 0;
   let neutral = 0;
   let litNeutral = 0;
+  let whiteHighlights = 0;
+  let lightFabric = 0;
+  let shadedNeutral = 0;
+  let pale = 0;
+  let shoeHighlights = 0;
+  let taupe = 0;
+  let litTaupe = 0;
   for (let offset = 0; offset < rgba.length; offset += 4) {
     const alpha = rgba[offset + 3];
     if (alpha <= 32) background++;
@@ -74,9 +104,21 @@ export function colorsFromPhotoPixels(
     const blue = rgba[offset + 2];
     const red = rgba[offset];
     const green = rgba[offset + 1];
-    if (Math.max(red, green, blue) - Math.min(red, green, blue) < 12) {
+    const spread = Math.max(red, green, blue) - Math.min(red, green, blue);
+    if (spread < 23 && green >= 150) pale++;
+    // White sneakers in open shade often have a slight blue cast.
+    if (spread < 28 && green >= 210 && Math.min(red, blue) >= 194)
+      shoeHighlights++;
+    if (spread < 23 && green < 180) shadedNeutral++;
+    if (spread < 18 && green >= 190) lightFabric++;
+    if (spread < 12) {
       neutral++;
       if (green >= 210) litNeutral++;
+      if (green >= whitePoint * 0.94) whiteHighlights++;
+    }
+    if (red > green && green > blue && red - blue >= 12 && red - blue <= 32) {
+      taupe++;
+      if (red >= 115 && red <= 165) litTaupe++;
     }
     // Tan fabric in shade can vote for both camel and sage. Look for
     // the same warm, low-chroma hue in well-lit areas before correcting it.
@@ -115,6 +157,35 @@ export function colorsFromPhotoPixels(
   const [primary, ...alternatives] = [...families.values()].sort(
     (a, b) => b.count - a.count,
   );
+  // Distinguish taupe from charcoal in shadows. Require the
+  // same tint across the garment, including its illuminated folds.
+  if (
+    primary.shade.family === "Gris" &&
+    shadedNeutral >= foreground * 0.4 &&
+    taupe >= foreground * 0.72 &&
+    litTaupe >= foreground * 0.12
+  )
+    return { color: "Topo" };
+  const shadedWhite =
+    neutral >= foreground * 0.88 &&
+    shadedNeutral >= foreground * 0.2 &&
+    whiteHighlights >= foreground * 0.045 &&
+    lightFabric >= foreground * 0.18;
+  const whiteShoes =
+    footwear &&
+    pale >= foreground * 0.68 &&
+    lightFabric >= foreground * 0.25 &&
+    shoeHighlights >= foreground * 0.07 &&
+    shoeHighlights <= foreground * 0.95;
+  const darkPattern = shades.some(
+    ({ family, count }) => family === "Negro" && count > foreground * 0.06,
+  );
+  if (
+    primary.shade.family === "Gris" &&
+    (shadedWhite || whiteShoes) &&
+    !darkPattern
+  )
+    return { color: "Blanco" };
   // The folds of light, neutral fabric often dominate a crop. Use the
   // illuminated area when it is substantial and no colored print is visible.
   if (
@@ -122,9 +193,7 @@ export function colorsFromPhotoPixels(
     neutral >= foreground * 0.88 &&
     litNeutral >= foreground * (neutral >= foreground * 0.95 ? 0.05 : 0.08) &&
     litNeutral < foreground * 0.35 &&
-    !shades.some(
-      ({ family, count }) => family === "Negro" && count > foreground * 0.06,
-    )
+    !darkPattern
   )
     return { color: "Gris perla" };
   const main =
