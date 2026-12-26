@@ -16,7 +16,7 @@ export function GarmentFields({
   return (
     <>
       <label>
-        Moda
+        Género de la prenda
         <select
           value={item.gender ?? ""}
           onChange={(e) =>

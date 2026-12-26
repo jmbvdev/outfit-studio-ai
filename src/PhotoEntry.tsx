@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { encodePhoto, thumbnail, type PhotoIntake } from "./photo";
 import { recognizePhoto } from "./recognizePhoto";
+import { genders, type Gender } from "./preferences";
 import s from "./Studio.module.css";
 
 export function PhotoEntry({
   accept,
+  initialGender,
 }: {
-  accept: (intake: PhotoIntake) => void;
+  accept: (intake: PhotoIntake, gender?: Gender) => void;
+  initialGender?: Gender;
 }) {
   const active = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [gender, setGender] = useState<Gender | "">(initialGender ?? "");
 
   useEffect(() => () => active.current?.abort(), []);
 
@@ -32,7 +36,7 @@ export function PhotoEntry({
         () => [],
       );
       if (request.signal.aborted) return;
-      accept({ original, garments });
+      accept({ original, garments }, gender || undefined);
     } catch {
       if (!request.signal.aborted)
         setMessage(
@@ -49,6 +53,19 @@ export function PhotoEntry({
         Encuadra las prendas completas que quieras añadir. Tu dispositivo las
         detecta y recorta para que las revises antes de guardar.
       </p>
+      <label>
+        Género de las prendas de esta foto
+        <select
+          value={gender}
+          disabled={busy}
+          onChange={(event) => setGender(event.target.value as Gender | "")}
+        >
+          <option value="">Sin clasificar</option>
+          {genders.map((value) => (
+            <option key={value}>{value}</option>
+          ))}
+        </select>
+      </label>
       {["Galería o archivo", "Cámara"].map((label, index) => (
         <label key={label} className={s.upload}>
           {label}

@@ -99,7 +99,7 @@ export function Closet({
   }
   const editing =
     draft.length === 1 && data.garments.some((item) => item.id === draft[0].id);
-  const photoOriginal = draft.find((item) => item.review)?.review?.original;
+  const photoReviewSource = draft.find((item) => item.review)?.review;
   const selectedDrafts = draft.filter(
     (item) => item.review?.selected !== false,
   );
@@ -450,13 +450,11 @@ export function Closet({
           </div>
           {photograph ? (
             <PhotoEntry
-              accept={(intake) =>
-                setDraft(
-                  reviewPhotoIntake(
-                    intake,
-                    preferences.length === 1 ? preferences[0] : undefined,
-                  ),
-                )
+              initialGender={
+                preferences.length === 1 ? preferences[0] : undefined
+              }
+              accept={(intake, gender) =>
+                setDraft(reviewPhotoIntake(intake, gender))
               }
             />
           ) : (
@@ -840,15 +838,15 @@ export function Closet({
                 </fieldset>
               );
             })}
-            {photoOriginal && !cropping && (
+            {photoReviewSource && !cropping && (
               <button
                 type="button"
                 className={s.trySample}
                 onClick={() => {
                   const item = photoReview(
-                    photoOriginal,
+                    photoReviewSource.original,
                     undefined,
-                    preferences.length === 1 ? preferences[0] : undefined,
+                    photoReviewSource.initialGender,
                   );
                   setDraft((items) => [...items, item]);
                   requestAnimationFrame(() =>

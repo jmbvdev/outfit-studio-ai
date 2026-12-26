@@ -9,22 +9,11 @@ import { textureHint, visualSignature } from "./visualMatch";
 import { kinds, type Kind } from "./garments";
 import type { ModelRequest, ModelResult } from "./garmentModel.worker";
 
-// Order of the reference prompts embedded in garment-tinyclip-vision.onnx.
-const hints = [
-  ["Chaqueta", 4],
-  ["Abrigo", 4],
-  ["Camiseta", 2],
-  ["Camisa", 3],
-  ["Jersey", 3],
-  ["Sudadera", 2],
-  ["Vestido", 3],
-  ["Falda", 2],
-  ["Pantalón", 3],
-  ["Pantalón corto", 2],
-  ["Zapatos", 3],
-  ["Pies", 2],
-] as const;
-const hintCount = hints.reduce((total, [, count]) => total + count, 0);
+import {
+  classifyCrop,
+  scoreCount,
+  shouldClassify,
+} from "./garmentClassification";
 
 function runModel(request: ModelRequest, signal: AbortSignal) {
   signal.throwIfAborted();
@@ -100,30 +89,6 @@ function cropRegion(
   return maskedPhoto(source, mask, width, height);
 }
 
-function garmentHint(
-  kind: GarmentRegion["kind"],
-  values: Float32Array,
-  longLayer: boolean,
-) {
-  let start = 0;
-  const scores = hints.map(([name, count]) => {
-    const score = Math.max(...values.subarray(start, start + count));
-    start += count;
-    return { name, score };
-  });
-  if (kind === "Zapatos")
-    return scores[10].score >= scores[11].score ? kind : undefined;
-  if (kind === "Prenda") {
-    const [best, second] = scores
-      .slice(0, 11)
-      .sort((a, b) => b.score - a.score);
-    return best.score - second.score >= 0.006 ? best.name : kind;
-  }
-  const [best, second] = scores.slice(0, 6).sort((a, b) => b.score - a.score);
-  if (longLayer && best.score - scores[1].score < 0.018) return "Abrigo";
-  return best.score - second.score >= 0.004 ? best.name : kind;
-}
-
 export async function recognizePhoto(
   source: HTMLCanvasElement,
   signal: AbortSignal,
@@ -149,7 +114,19 @@ export async function recognizePhoto(
   const detected = garmentRegions(segment.data, width, height);
   const { longLayer } = detected;
   let regions = detected.regions;
-  if (detected.flatLay) {
+  let mixedRegion: GarmentRegion | undefined;
+  let overlappingTop: GarmentRegion | undefined;
+  const upper = regions.find(({ kind }) => kind === "Parte de arriba");
+  const dress = regions.find(({ kind }) => kind === "Vestido");
+  // Check a possible fitted tee when the parser returns overlapping masks.
+  const sharedTop =
+    upper &&
+    dress &&
+    upper.bounds.left < dress.bounds.right &&
+    upper.bounds.right > dress.bounds.left &&
+    upper.bounds.top < dress.bounds.bottom &&
+    upper.bounds.bottom > dress.bounds.top;
+  if (detected.flatLay || sharedTop) {
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
@@ -157,7 +134,10 @@ export async function recognizePhoto(
     if (context) {
       context.drawImage(source, 0, 0, width, height);
       const parts = flatPhotoParts(context.getImageData(0, 0, width, height));
-      if (parts?.length) {
+      if (!detected.flatLay && parts?.length === 1 && sharedTop) {
+        overlappingTop = { ...parts[0], labels: [], kind: "Prenda" };
+        regions = [...regions, overlappingTop];
+      } else if (detected.flatLay && parts?.length) {
         const mixed =
           parts.length === 1 &&
           detected.primaryRegions.some(
@@ -170,28 +150,30 @@ export async function recognizePhoto(
               kind === "Pantalón" &&
               pixels.length >= parts[0].pixels.length * 0.08,
           );
-        regions = mixed
-          ? []
-          : assignFlatParts(
-              parts,
-              detected.regions,
-              width,
-              height,
-              source.width / source.height,
-            );
+        if (mixed) {
+          mixedRegion = { ...parts[0], labels: [], kind: "Prenda" };
+          regions = [mixedRegion];
+        } else {
+          regions = assignFlatParts(
+            parts,
+            detected.regions,
+            width,
+            height,
+            source.width / source.height,
+          );
+        }
       }
     }
   }
-  const toClassify = regions.filter(
-    ({ kind }) =>
-      kind === "Parte de arriba" || kind === "Zapatos" || kind === "Prenda",
-  );
+  const toClassify = regions.filter(({ kind }) => shouldClassify(kind));
   const names = new Map<GarmentRegion, string | undefined>();
   if (toClassify.length) {
     const size = 3 * 224 * 224;
     const pixels = new Float32Array(toClassify.length * size);
+    const aspects: number[] = [];
     toClassify.forEach((region, index) => {
       const crop = cropRegion(source, region, width, height);
+      aspects.push(crop.width / crop.height);
       pixels.set(modelPixels(crop, "classify"), index * size);
     });
     const result = await runModel(
@@ -199,22 +181,32 @@ export async function recognizePhoto(
       signal,
     ).catch(() => undefined);
     signal.throwIfAborted();
-    if (result?.data.length === toClassify.length * hintCount)
+    if (result?.data.length === toClassify.length * scoreCount)
       toClassify.forEach((region, index) =>
         names.set(
           region,
-          garmentHint(
+          classifyCrop(
             region.kind,
-            result.data.subarray(index * hintCount, (index + 1) * hintCount),
-            longLayer,
+            result.data.subarray(index * scoreCount, (index + 1) * scoreCount),
+            {
+              aspect: aspects[index],
+              longLayer,
+              mixed: region === mixedRegion,
+              overlappingTop: region === overlappingTop,
+            },
           ),
         ),
       );
   }
+  if (overlappingTop) {
+    regions = names.get(overlappingTop)
+      ? regions.filter((region) => region !== upper && region !== dress)
+      : regions.filter((region) => region !== overlappingTop);
+  }
   const grid = { width, height, logits: segment.data };
   return regions.flatMap((region) => {
     let label = names.has(region) ? names.get(region) : region.kind;
-    if (!label) return [];
+    if (!label || (region === mixedRegion && !names.has(region))) return [];
     const opacity = region.labels.length
       ? regionOpacity(region, grid, source.width, source.height)
       : undefined;
