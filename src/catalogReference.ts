@@ -148,10 +148,53 @@ const groups = [
 ];
 
 type MatchItem = Garment & {
-  review?: { suggestions: string[]; signature?: number[]; chosenBase?: number };
+  review?: {
+    suggestions: string[];
+    signature?: number[];
+    chosenBase?: number;
+    candidates?: Kind[];
+  };
 };
 type Match = CatalogReference & { base: number };
+
+function possibleKinds(item: MatchItem): Kind[] {
+  if (item.kind === "Complemento") return ["Bolso", "Cinturón", "Pañuelo"];
+  if (item.kind !== "Otra") return [item.kind];
+  const named = tokenize(item.name).flatMap(({ kind }) =>
+    kind && kind !== "Otra" && kind !== "Complemento" ? [kind] : [],
+  );
+  const family: Kind[] =
+    item.original === "Prenda inferior"
+      ? ["Pantalón", "Shorts", "Falda"]
+      : item.original === "Parte de arriba"
+        ? ["Camisa", "Camiseta", "Jersey"]
+        : ["Camisa", "Pantalón", "Vestido"];
+  return [
+    ...new Set([...named, ...(item.review?.candidates ?? []), ...family]),
+  ];
+}
+
 export function referencesFor(item: MatchItem): Match[] {
+  const kinds = possibleKinds(item);
+  const matches: Match[] = [];
+  for (const kind of kinds) {
+    const options = rankCuts({
+      ...item,
+      kind,
+      color: item.color || "Gris perla",
+    });
+    const approximate = !item.color || kind !== item.kind;
+    for (const match of options) {
+      if (matches.some((other) => other.base === match.base)) continue;
+      matches.push(approximate ? { ...match, approximate: true } : match);
+      if (kinds.length > 1) break;
+    }
+    if (matches.length >= 3) break;
+  }
+  return matches;
+}
+
+function rankCuts(item: MatchItem): Match[] {
   const standard = silhouette(item);
   if (!item.color || standard === undefined || item.kind === "Complemento")
     return [];
@@ -181,7 +224,8 @@ export function referencesFor(item: MatchItem): Match[] {
   // Smooth cloth alone is not evidence for a high-neck pullover. Without
   // a collar cue, let the measured grain and silhouette decide.
   if (!weights.has("cuello alto")) weights.delete("textura lisa");
-  if (unavailablePrints.some((pattern) => weights.has(pattern))) return [];
+  if (unavailablePrints.some((pattern) => weights.has(pattern)))
+    ref.approximate = true;
   if (weights.has("rayas")) {
     const source = [item.details, item.name, hints].find((t) =>
       /vertical|horizontal/i.test(t),
@@ -194,7 +238,7 @@ export function referencesFor(item: MatchItem): Match[] {
   } else if (weights.has("cuadros")) ref.pattern = "cuadros";
   else if (weights.has("lunares")) ref.pattern = "lunares";
   // A second detected color alone does not tell us where to put it.
-  if (item.secondaryColor && ref.pattern)
+  if (item.secondaryColor && item.secondaryColor !== ref.color && ref.pattern)
     ref.secondaryColor = item.secondaryColor;
 
   const candidates = new Map<number, string[]>([[standard, []]]);

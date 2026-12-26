@@ -578,6 +578,16 @@ export function Closet({
                     <PhotoReviewPicture
                       item={item}
                       review={review}
+                      onConfirmKind={(kind, chosenBase) =>
+                        change(item.id, {
+                          kind,
+                          name:
+                            !item.name.trim() || item.name === item.original
+                              ? kind
+                              : item.name,
+                          review: { ...review, chosenBase },
+                        })
+                      }
                       onChoice={(choice, chosenBase = review.chosenBase) =>
                         change(item.id, {
                           review: { ...review, choice, chosenBase },

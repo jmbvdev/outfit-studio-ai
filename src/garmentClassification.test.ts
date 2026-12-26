@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { classifyCrop, scoreCount } from "./garmentClassification";
+import { classifyCrop, likelyKinds, scoreCount } from "./garmentClassification";
 
 const widths = [3, 2, 2, 1, 4, 2, 4, 3, 3, 3];
 const wornWidths = [3, 3, 2, 2, 3, 2, 2, 2, 2, 2, 2, 2];
@@ -16,6 +16,22 @@ const scores = (
   expect(values).toHaveLength(scoreCount);
   return values;
 };
+
+it("keeps the top three visual alternatives within an uncertain garment's family", () => {
+  const values = scores([
+    0.72, 0.6, 0.82, 0.6, 0.75, 0.74, 0.96, 0.9, 0.95, 0.95,
+  ]);
+  expect(likelyKinds("Parte de arriba", values)).toEqual([
+    "Camisa",
+    "Chaqueta",
+    "Jersey",
+  ]);
+  expect(likelyKinds("Prenda inferior", values)).toEqual([
+    "Shorts",
+    "Falda",
+    "Pantalón",
+  ]);
+});
 
 it("uses fine stripes and exposed forearms to resolve a close shirt vs coat vote", () => {
   const text = Array(33).fill(0.35);

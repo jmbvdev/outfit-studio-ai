@@ -1,5 +1,6 @@
 import type { RegionKind } from "./garmentRegions";
 import type { GarmentContext } from "./garmentContext";
+import type { Kind } from "./garments";
 
 // Fixed text prompts and catalog cutouts in the order stored in TinyCLIP.
 const textGroups = [
@@ -70,6 +71,37 @@ function scoresFor<T extends string>(
     offset += count;
     return { name, score };
   });
+}
+
+// Uncertain labels still have useful evidence. Keep these alternatives
+// separate from the category used for wardrobe searches and outfit rules.
+export function likelyKinds(label: string, values: Float32Array): Kind[] {
+  const upper = label === "Parte de arriba";
+  const lower = label === "Prenda inferior";
+  if (!upper && !lower && label !== "Prenda") return [];
+  const text = scoresFor(textGroups, values);
+  const visual = scoresFor(visualGroups, values, textCount);
+  const group = upper
+    ? visual.slice(0, 6)
+    : lower
+      ? visual.slice(6, 9)
+      : visual;
+  const baseline = Math.max(
+    ...text.slice(lower ? 7 : 0, upper ? 6 : 10).map((t) => t.score),
+  );
+  const ranked = group.map(({ name, score }) => {
+    const prompt = text.find((entry) => entry.name === name);
+    // Text and visual similarities have different scales. Only compare
+    // differences from the strongest text vote in the family.
+    return {
+      name,
+      score: score + (prompt ? (prompt.score - baseline) * 2 : -0.035),
+    };
+  });
+  return ranked
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3)
+    .map((entry) => entry.name);
 }
 
 export function classifyCrop(

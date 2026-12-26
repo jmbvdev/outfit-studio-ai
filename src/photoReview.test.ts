@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { completeReview, photoReview, reviewPhotoIntake } from "./photoReview";
-import { referenceFor } from "./catalogReference";
+import { referenceFor, referencesFor } from "./catalogReference";
 
 it("uses the photo gender as an editable default for each detected garment", () => {
   const intake = {
@@ -47,23 +47,27 @@ it("keeps the detected cutout as the fallback behind the chosen reference", () =
 
 it("makes the original available for manual review when detection fails", () => {
   const manual = photoReview("original", undefined);
-  expect(referenceFor(manual)).toBeUndefined();
+  expect(referencesFor(manual)).toHaveLength(3);
+  expect(referenceFor(manual)).toMatchObject({ approximate: true });
   expect(completeReview({ ...manual, name: "Prenda de prueba" }).photo).toBe(
     "original",
   );
 });
 
-it("uses the cutout instead of offering a plain substitute for an unsupported print", () => {
+it("labels an unsupported print as approximate and keeps the cutout", () => {
   const item = photoReview("original", {
     name: "Vestido azul",
     photo: "cutout",
   });
   const saved = completeReview({ ...item, details: "flores" });
-  expect(saved.imageReference).toBeUndefined();
+  expect(saved.imageReference).toMatchObject({
+    kind: "Vestido",
+    approximate: true,
+  });
   expect(saved.photo).toBe("cutout");
 });
 
-it("falls back to the cutout if an edited category no longer has a reference", () => {
+it("uses the name as a hint without changing an explicitly unknown category", () => {
   const item = photoReview("original", {
     photo: "cutout",
     name: "Chaqueta azul",
@@ -73,8 +77,67 @@ it("falls back to the cutout if an edited category no longer has a reference", (
     kind: "Otra",
     review: { ...item.review!, choice: "reference" },
   });
-  expect(saved.imageReference).toBeUndefined();
+  expect(saved.kind).toBe("Otra");
+  expect(saved.imageReference).toMatchObject({
+    kind: "Chaqueta",
+    approximate: true,
+  });
   expect(saved.photo).toBe("cutout");
+});
+
+it("keeps three plausible cuts and the chosen one without inventing fields", () => {
+  const item = photoReview(
+    "original",
+    {
+      name: "Parte de arriba",
+      photo: "cutout",
+      candidates: ["Jersey", "Camisa", "Polo"],
+    },
+    "Masculina",
+  );
+  const options = referencesFor(item);
+  expect(options.map((o) => o.kind)).toEqual(["Jersey", "Camisa", "Polo"]);
+  expect(options[1]).toMatchObject({ base: 112, approximate: true });
+  const saved = completeReview({
+    ...item,
+    review: { ...item.review!, chosenBase: 112 },
+  });
+  expect(saved.imageReference).toEqual(options[1]);
+  expect(saved.kind).toBe("Otra");
+  expect(saved.color).toBe("");
+  expect(
+    referencesFor({ ...item, kind: "Falda", color: "Rojo" }).every(
+      (o) => o.kind === "Falda" && !o.approximate,
+    ),
+  ).toBe(true);
+});
+
+it("keeps a family fallback when the classifier has no votes", () => {
+  const item = photoReview(
+    "original",
+    { photo: "cutout", name: "Parte de arriba", colors: { color: "Blanco" } },
+    "Masculina",
+  );
+  expect(referencesFor(item).map((r) => r.kind)).toEqual([
+    "Camisa",
+    "Camiseta",
+    "Jersey",
+  ]);
+  expect(referenceFor(item)).toMatchObject({
+    kind: "Camisa",
+    color: "Blanco",
+    base: 112,
+    approximate: true,
+  });
+  const lower = photoReview("original", {
+    photo: "cutout",
+    name: "Prenda inferior",
+  });
+  expect(referencesFor(lower).map((r) => r.kind)).toEqual([
+    "Pantalón",
+    "Shorts",
+    "Falda",
+  ]);
 });
 
 it.each([

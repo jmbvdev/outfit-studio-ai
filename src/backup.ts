@@ -41,6 +41,7 @@ function validReference(reference: unknown) {
       Object.hasOwn(kinds, reference.kind) &&
       reference.kind !== "Otra" &&
       reference.kind !== "Complemento" &&
+      (reference.approximate === undefined || reference.approximate === true) &&
       typeof reference.color === "string" &&
       Object.hasOwn(colors, reference.color) &&
       (reference.base === undefined ||

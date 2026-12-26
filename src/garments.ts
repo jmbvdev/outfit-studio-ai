@@ -16,6 +16,7 @@ export type CatalogReference = {
   kind: Kind;
   color: Color;
   base?: number;
+  approximate?: true;
   pattern?: (typeof referencePatterns)[number];
   secondaryColor?: Color;
 };

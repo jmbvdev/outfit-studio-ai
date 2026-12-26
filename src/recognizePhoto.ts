@@ -17,6 +17,7 @@ import type { ModelRequest, ModelResult } from "./garmentModel.worker";
 
 import {
   classifyCrop,
+  likelyKinds,
   scoreCount,
   shouldClassify,
 } from "./garmentClassification";
@@ -173,6 +174,7 @@ export async function recognizePhoto(
   }
   const toClassify = regions.filter(({ kind }) => shouldClassify(kind));
   const names = new Map<GarmentRegion, string | undefined>();
+  const candidates = new Map<GarmentRegion, Kind[]>();
   const stripes = new Map<GarmentRegion, { blueOnWhite: boolean }>();
   if (toClassify.length) {
     const size = 3 * 224 * 224;
@@ -194,25 +196,25 @@ export async function recognizePhoto(
     ).catch(() => undefined);
     signal.throwIfAborted();
     if (result?.data.length === toClassify.length * scoreCount)
-      toClassify.forEach((region, index) =>
-        names.set(
-          region,
-          classifyCrop(
-            region.kind,
-            result.data.subarray(index * scoreCount, (index + 1) * scoreCount),
-            {
-              aspect: aspects[index],
-              pinstripes: stripes.has(region),
-              longLayer,
-              context: region.labels.length
-                ? garmentContext(region, detected.labels, width, height)
-                : undefined,
-              mixed: region === mixedRegion,
-              overlappingTop: region === overlappingTop,
-            },
-          ),
-        ),
-      );
+      toClassify.forEach((region, index) => {
+        const scores = result.data.subarray(
+          index * scoreCount,
+          (index + 1) * scoreCount,
+        );
+        const name = classifyCrop(region.kind, scores, {
+          aspect: aspects[index],
+          pinstripes: stripes.has(region),
+          longLayer,
+          context: region.labels.length
+            ? garmentContext(region, detected.labels, width, height)
+            : undefined,
+          mixed: region === mixedRegion,
+          overlappingTop: region === overlappingTop,
+        });
+        names.set(region, name);
+        if (name && !Object.hasOwn(kinds, name))
+          candidates.set(region, likelyKinds(name, scores));
+      });
   }
   if (overlappingTop) {
     regions = names.get(overlappingTop)
@@ -274,6 +276,7 @@ export async function recognizePhoto(
     return [
       {
         name: label,
+        candidates: candidates.get(region),
         photo: encodePhoto(crop),
         colors:
           pattern?.blueOnWhite &&

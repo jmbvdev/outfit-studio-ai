@@ -1,4 +1,5 @@
 import { colorsFromPhotoPixels, type PhotoColors } from "./photoColors";
+import type { Kind } from "./garments";
 
 export type PhotoDraft = {
   photo: string;
@@ -6,6 +7,7 @@ export type PhotoDraft = {
   colors?: PhotoColors;
   suggestedDetails?: string[];
   signature?: number[];
+  candidates?: Kind[];
 };
 export type PhotoIntake = { original: string; garments: PhotoDraft[] };
 

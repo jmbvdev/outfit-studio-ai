@@ -1,4 +1,4 @@
-import { parseGarment, type Garment } from "./garments";
+import { parseGarment, type Garment, type Kind } from "./garments";
 import { referenceFor } from "./catalogReference";
 import type { Gender } from "./preferences";
 import type { PhotoDraft, PhotoIntake } from "./photo";
@@ -12,6 +12,7 @@ export type ReviewGarment = Garment & {
     selected: boolean;
     suggestions: string[];
     signature?: number[];
+    candidates?: Kind[];
     chosenBase?: number;
     initialGender?: Gender;
   };
@@ -35,6 +36,7 @@ export function photoReview(
       selected: true,
       suggestions: photo?.suggestedDetails ?? [],
       signature: photo?.signature,
+      candidates: photo?.candidates,
       initialGender: gender,
     },
   };

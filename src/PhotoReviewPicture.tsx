@@ -3,16 +3,19 @@ import { ReferenceImage } from "./Catalog";
 import { referenceFor, referencesFor } from "./catalogReference";
 import { finishLabels } from "./catalogFinishes";
 import type { PhotoChoice, ReviewGarment } from "./photoReview";
+import type { Kind } from "./garments";
 import s from "./Studio.module.css";
 
 export function PhotoReviewPicture({
   item,
   review,
   onChoice,
+  onConfirmKind,
 }: {
   item: ReviewGarment;
   review: NonNullable<ReviewGarment["review"]>;
   onChoice: (choice: PhotoChoice, base?: number) => void;
+  onConfirmKind: (kind: Kind, base: number) => void;
 }) {
   const matches = referencesFor(item);
   const reference = referenceFor(item, matches);
@@ -73,8 +76,8 @@ export function PhotoReviewPicture({
               type="button"
               key={match.base}
               aria-label={`Elegir referencia ${index + 1} de ${alternatives.length}`}
-              aria-description={finishLabels.get(match.base)}
-              title={finishLabels.get(match.base)}
+              aria-description={finishLabels.get(match.base) ?? match.kind}
+              title={finishLabels.get(match.base) ?? match.kind}
               aria-pressed={
                 selected === "reference" && match.base === reference?.base
               }
@@ -91,8 +94,28 @@ export function PhotoReviewPicture({
           ))}
         </div>
       )}
+      {selected === "reference" && availableReference?.approximate && (
+        <div className={s.finish} aria-live="polite">
+          <p>
+            Referencia aproximada · {availableReference.kind}
+            {!item.color && " · Color por confirmar"}
+          </p>
+          {item.kind !== availableReference.kind && (
+            <button
+              type="button"
+              className={s.trySample}
+              onClick={() =>
+                onConfirmKind(availableReference.kind, availableReference.base)
+              }
+            >
+              Usar categoría «{availableReference.kind}»
+            </button>
+          )}
+        </div>
+      )}
       {selected === "reference" &&
         availableReference &&
+        !availableReference.approximate &&
         finishLabels.has(availableReference.base) && (
           <p className={s.finish} aria-live="polite">
             {finishLabels.get(availableReference.base)}
