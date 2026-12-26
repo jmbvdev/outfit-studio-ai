@@ -1,3 +1,4 @@
+import { GuidedPhoto } from "./GuidedPhoto";
 import { PhotoCrop } from "./PhotoCrop";
 import { PhotoEntry } from "./PhotoEntry";
 import { GarmentFields } from "./GarmentFields";
@@ -77,11 +78,20 @@ export function Closet({
   const [color, setColor] = useState<Color | "">("");
   const [filters, setFilters] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [cropping, setCropping] = useState<string>();
+  const [cropping, setCropping] = useState<{
+    id: string;
+    mode: "frame" | "points";
+  }>();
   const cropButton = useRef<HTMLButtonElement>(null);
+  const pointsButton = useRef<HTMLButtonElement>(null);
   function closeCrop() {
     setCropping(undefined);
-    requestAnimationFrame(() => cropButton.current?.focus());
+    requestAnimationFrame(() =>
+      (cropping?.mode === "points"
+        ? pointsButton
+        : cropButton
+      ).current?.focus(),
+    );
   }
   const editing =
     draft.length === 1 && data.garments.some((item) => item.id === draft[0].id);
@@ -480,28 +490,57 @@ export function Closet({
           >
             {draft.map((item) => (
               <fieldset key={item.id}>
-                {item.photo &&
-                  (cropping === item.id ? (
-                    <PhotoCrop
-                      source={item.photo}
-                      onCancel={closeCrop}
-                      onApply={(photo) => {
-                        change(item.id, { photo });
-                        closeCrop();
-                      }}
-                    />
-                  ) : (
-                    <button
-                      type="button"
-                      className={s.trySample}
-                      ref={cropButton}
-                      onClick={() => setCropping(item.id)}
-                    >
-                      Recortar foto de la prenda
-                    </button>
-                  ))}
                 <legend>Original · {item.original}</legend>
-                {item.photo && (
+                {item.photo &&
+                  (cropping?.id === item.id ? (
+                    cropping.mode === "frame" ? (
+                      <PhotoCrop
+                        source={item.photo}
+                        onCancel={closeCrop}
+                        onApply={(photo) => {
+                          change(item.id, { photo });
+                          closeCrop();
+                        }}
+                      />
+                    ) : (
+                      <GuidedPhoto
+                        source={item.photo}
+                        onCancel={closeCrop}
+                        onApply={(photo) => {
+                          change(item.id, { photo });
+                          closeCrop();
+                        }}
+                      />
+                    )
+                  ) : (
+                    <div className={s.guidedEntry}>
+                      <button
+                        type="button"
+                        className={s.trySample}
+                        ref={cropButton}
+                        onClick={() =>
+                          setCropping({ id: item.id, mode: "frame" })
+                        }
+                      >
+                        Recortar foto de la prenda
+                      </button>
+                      <button
+                        type="button"
+                        className={s.trySample}
+                        ref={pointsButton}
+                        onClick={() =>
+                          setCropping({ id: item.id, mode: "points" })
+                        }
+                      >
+                        Aislar prenda por puntos
+                      </button>
+                      <p>
+                        La primera vez se descargan 44 MB para el recorte por
+                        puntos.
+                      </p>
+                    </div>
+                  ))}
+                {item.photo && cropping?.id !== item.id && (
                   <img
                     className={s.preview}
                     src={item.photo}
