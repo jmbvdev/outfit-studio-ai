@@ -1,0 +1,120 @@
+function canvas(width: number, height: number) {
+  const node = document.createElement("canvas");
+  node.width = width;
+  node.height = height;
+  const ctx = node.getContext("2d");
+  if (!ctx) throw new Error("Missing canvas");
+  return ctx;
+}
+
+export async function thumbnail(file: File) {
+  if (
+    file.size > 20 * 1024 * 1024 ||
+    !/^image\/(png|jpeg|webp)$/i.test(file.type)
+  )
+    throw new Error("Unsupported photo");
+  const image = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 960 / Math.max(image.width, image.height));
+    const ctx = canvas(
+      Math.max(1, Math.round(image.width * scale)),
+      Math.max(1, Math.round(image.height * scale)),
+    );
+    ctx.drawImage(image, 0, 0, ctx.canvas.width, ctx.canvas.height);
+    return ctx.canvas;
+  } finally {
+    image.close();
+  }
+}
+
+export function encodePhoto(source: HTMLCanvasElement) {
+  const url = source.toDataURL("image/webp", 0.86);
+  if (!url.startsWith("data:image/webp;") && !url.startsWith("data:image/png;"))
+    throw new Error();
+  return url;
+}
+
+function segments(input: Float32Array, signal: AbortSignal) {
+  const worker = new Worker(new URL("./cutout.worker.ts", import.meta.url), {
+    type: "module",
+  });
+  return new Promise<Float32Array>((resolve, reject) => {
+    const finish = () => reject(new Error("Cutout unavailable"));
+    const timeout = setTimeout(finish, 60000);
+    signal.addEventListener("abort", finish, { once: true });
+    worker.onerror = (e) => {
+      console.warn(e.message);
+      finish();
+    };
+    worker.onmessage = ({ data }) => {
+      if (typeof data === "string") {
+        console.warn(data);
+        finish();
+      } else resolve(data);
+    };
+    worker.postMessage(input, [input.buffer]);
+    worker.addEventListener("message", () => clearTimeout(timeout), {
+      once: true,
+    });
+  }).finally(() => worker.terminate());
+}
+
+export async function cutout(source: HTMLCanvasElement, signal: AbortSignal) {
+  const small = canvas(320, 320);
+  small.fillStyle = "white";
+  small.fillRect(0, 0, 320, 320);
+  small.drawImage(source, 0, 0, 320, 320);
+  const pixels = small.getImageData(0, 0, 320, 320);
+  const count = 320 * 320;
+  const input = new Float32Array(count * 3);
+  const mean = [0.485, 0.456, 0.406],
+    std = [0.229, 0.224, 0.225];
+  let peak = 1;
+  for (let i = 0; i < count; i++)
+    peak = Math.max(
+      peak,
+      pixels.data[4 * i],
+      pixels.data[4 * i + 1],
+      pixels.data[4 * i + 2],
+    );
+  for (let i = 0; i < count; i++)
+    for (let c = 0; c < 3; c++)
+      input[c * count + i] = (pixels.data[4 * i + c] / peak - mean[c]) / std[c];
+  const mask = await segments(input, signal);
+  let min = 1,
+    max = 0;
+  for (const value of mask) {
+    min = Math.min(min, value);
+    max = Math.max(max, value);
+  }
+  if (!(max - min > 0.1)) throw new Error("Uncertain mask");
+  let left = 320,
+    top = 320,
+    right = 0,
+    bottom = 0;
+  for (let i = 0; i < count; i++) {
+    const a = (mask[i] - min) / (max - min);
+    pixels.data[i * 4 + 3] = (255 * (a - 0.04)) / 0.92;
+    if (a > 0.15) {
+      const x = i % 320,
+        y = Math.floor(i / 320);
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x);
+      bottom = Math.max(bottom, y);
+    }
+  }
+  if (right - left < 10 || bottom - top < 10) throw new Error("Empty mask");
+  small.putImageData(pixels, 0, 0);
+  const sx = source.width / 320,
+    sy = source.height / 320;
+  const ctx = canvas(
+    Math.ceil((right - left + 7) * sx),
+    Math.ceil((bottom - top + 7) * sy),
+  );
+  ctx.translate((3 - left) * sx, (3 - top) * sy);
+  ctx.drawImage(source, 0, 0);
+  ctx.globalCompositeOperation = "destination-in";
+  ctx.drawImage(small.canvas, 0, 0, source.width, source.height);
+  return encodePhoto(ctx.canvas);
+}

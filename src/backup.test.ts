@@ -42,3 +42,21 @@ it("keeps legacy labels, new shades and outfit references on restore", () => {
     ).toThrow();
   }
 });
+
+it("rejects remote photo URLs and invalid preference metadata", () => {
+  for (const patch of [
+    { photo: "https://example.com/picture.png" },
+    { photo: "data:image/svg+xml;base64,abc" },
+    { gender: "invalid" },
+    { style: "constructor" },
+    { season: 1 },
+  ]) {
+    const invalid = {
+      ...data,
+      garments: [{ ...garments[0], ...patch }, garments[1]],
+    };
+    expect(() =>
+      parseBackup(JSON.stringify({ version: 1, ...invalid })),
+    ).toThrow();
+  }
+});

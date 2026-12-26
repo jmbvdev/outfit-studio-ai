@@ -19,6 +19,12 @@ function filled(value: unknown): value is string {
 function garment(value: unknown): value is Garment {
   return (
     record(value) &&
+    (value.photo === undefined ||
+      (typeof value.photo === "string" &&
+        value.photo.length < 6000000 &&
+        /^data:image\/(?:webp;base64,UklGR|png;base64,iVBORw0KGgo)[A-Za-z0-9+/]+={0,2}$/.test(
+          value.photo,
+        ))) &&
     filled(value.id) &&
     filled(value.original) &&
     filled(value.name) &&

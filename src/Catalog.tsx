@@ -37,6 +37,8 @@ const catalog: Partial<Record<Kind, Images>> = {
   "Zapatillas de running": { Negro: "trainers" },
 };
 export function Photo({ item }: { item: Garment }) {
+  if (item.photo)
+    return <img loading="lazy" decoding="async" src={item.photo} alt="" />;
   const images: Images = catalog[item.kind] ?? {};
   const exact = item.color && images[item.color];
   const id = silhouette(item);
