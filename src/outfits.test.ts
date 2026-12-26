@@ -101,3 +101,69 @@ it("applies broad and exact exclusions to both colors and swaps", () => {
   expect(suggest(closet, interpret("sin azul ni verde")).error).toBeTruthy();
   expect(suggest(closet, interpret("sin celeste")).items?.[0]).toBe(closet[1]);
 });
+
+const seasonal = [
+  "Sudadera gris",
+  "Camisa blanca de lino",
+  "Jersey de lana",
+  "Shorts beige",
+  "Chinos azul marino",
+  "Sandalias",
+  "Botas",
+  "Mocasines",
+  "Plumífero verde oliva",
+  "Gabardina",
+  "Chubasquero",
+  "Zapatillas",
+].map(parseGarment);
+it.each([
+  ["una tarde soleada", ["Sol"], ["Camisa", "Shorts", "Sandalias"]],
+  ["un día de invierno", ["Frío"], ["Jersey", "Chino", "Botas", "Plumífero"]],
+  ["un dia de inveierno", ["Frío"], ["Jersey", "Chino", "Botas", "Plumífero"]],
+  [
+    "cena con compañeros del trabajo",
+    ["Cena de trabajo"],
+    ["Camisa", "Chino", "Mocasines"],
+  ],
+  [
+    "una tarde soleada de invierno",
+    ["Sol", "Frío"],
+    ["Jersey", "Chino", "Botas", "Plumífero"],
+  ],
+  [
+    "una cena de empresa con lluvia",
+    ["Cena de trabajo", "Lluvia"],
+    ["Camisa", "Chino", "Botas", "Chubasquero"],
+  ],
+] as const)("ranks the wardrobe for %s", (text, contexts, expected) => {
+  const request = interpret(text);
+  expect(request.unknown).toEqual([]);
+  expect(new Set(request.contexts)).toEqual(new Set(contexts));
+  expect(suggest(seasonal, request).items?.map((item) => item.kind)).toEqual(
+    expected,
+  );
+});
+
+it("keeps context soft even if every candidate scores below zero", () => {
+  const clothes = ["Camiseta de tirantes", "Shorts", "Sandalias"].map(
+    parseGarment,
+  );
+  expect(suggest(clothes, interpret("día de invierno")).items).toEqual(clothes);
+  expect(
+    suggest(
+      seasonal,
+      interpret("invierno con sandalias sin abrigo"),
+    ).items?.map((g) => g.kind),
+  ).toEqual(["Jersey", "Chino", "Sandalias"]);
+  expect(
+    suggest(seasonal, interpret("cena con compañeros de trabajo sin mocasines"))
+      .items,
+  ).not.toContain(seasonal[7]);
+});
+it("keeps garment phrases separate from the weather", () => {
+  expect(interpret("con mis gafas de sol").contexts).toEqual([]);
+  expect(interpret("vestido de fiesta").contexts).toEqual([]);
+  expect(interpret("una cena de trabajo en tonos tierra").contexts).toContain(
+    "Tonos tierra",
+  );
+});

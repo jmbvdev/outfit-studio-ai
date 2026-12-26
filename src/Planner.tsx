@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { ColorOptions } from "./ColorOptions";
 import { KindOptions } from "./KindOptions";
+import { situationNames, situations, type Situation } from "./situations";
 import { details } from "./details";
 import type { ScreenProps } from "./Closet";
 import { Photo } from "./Catalog";
@@ -71,6 +72,44 @@ function Filters({
           ))}
         </select>
       </label>
+      <label className={s.row}>
+        Situación
+        <select
+          value=""
+          onChange={(event) =>
+            change({
+              ...request,
+              contexts: [...request.contexts, event.target.value as Situation],
+            })
+          }
+        >
+          <option value="" disabled>
+            Añadir situación
+          </option>
+          {situationNames.map((context) => (
+            <option key={context} disabled={request.contexts.includes(context)}>
+              {context}
+            </option>
+          ))}
+        </select>
+      </label>
+      {request.contexts.map((context) => (
+        <div className={s.row} key={context}>
+          <span>{situations[context]}</span>
+          <button
+            type="button"
+            aria-label={"Quitar " + context}
+            onClick={() =>
+              change({
+                ...request,
+                contexts: request.contexts.filter((c) => c !== context),
+              })
+            }
+          >
+            <X size={18} />
+          </button>
+        </div>
+      ))}
       {rules.map((rule, index) => (
         <div className={s.rule} key={index}>
           <select
@@ -352,6 +391,20 @@ export function Planner({
             <X />
           </button>
         ))}
+        {request.contexts.map((context) => (
+          <button
+            key={context}
+            aria-label={"Quitar " + context}
+            onClick={() =>
+              change({
+                ...request,
+                contexts: request.contexts.filter((c) => c !== context),
+              })
+            }
+          >
+            {context} <X />
+          </button>
+        ))}
         {request.style && (
           <button onClick={() => change({ ...request, style: "" })}>
             {request.style}
@@ -372,6 +425,9 @@ export function Planner({
       {items ? (
         <>
           <Composition items={items} swap={setSwapping} />
+          <p className={s.summary}>
+            {items.map((item) => item.name).join(" · ")}
+          </p>
           <button className={s.primary} onClick={() => setSaving(true)}>
             Guardar conjunto
           </button>

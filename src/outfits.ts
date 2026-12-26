@@ -8,6 +8,12 @@ import {
   type Slot,
 } from "./garments";
 
+import {
+  contextScore,
+  detectSituations,
+  wantsLayer,
+  type Situation,
+} from "./situations";
 import { matchesColor } from "./colors";
 import { matchesKind } from "./vocabulary";
 
@@ -41,10 +47,15 @@ const styles = {
 } satisfies Record<string, Kind[]>;
 export type Style = keyof typeof styles | "";
 export const styleNames = Object.keys(styles) as Style[];
-export type Request = { rules: Rule[]; style: Style; unknown: string[] };
+export type Request = {
+  rules: Rule[];
+  style: Style;
+  contexts: Situation[];
+  unknown: string[];
+};
 
 const fillers = new Set(
-  "algo color colores tono tonos prenda prendas un una unos unas para ir a la el las los con de del mi mis quiero usar llevar poner ponerme necesito que sea y en combina combinar ponerle llevarme look conjunto ropa outfit por favor me gustaria hoy manana".split(
+  "dia tarde noche hace hara hay mucho mucha muy bastante esta este fin semana salir fuera al aire libre companeros companeras companera companero amigos amigas pasar tiempo clima cuando algo color colores tono tonos prenda prendas un una unos unas para ir a la el las los con de del mi mis quiero usar llevar poner ponerme necesito que sea y en combina combinar ponerle llevarme look conjunto ropa outfit por favor me gustaria hoy manana".split(
     " ",
   ),
 );
@@ -54,8 +65,17 @@ export function interpret(text: string): Request {
   let exclude = false;
   let pending: Rule | undefined;
   let style: Style = "";
-  let occasion: Style = "";
-  for (const { word, kind, color, detail } of tokenize(text)) {
+  const tokens = tokenize(text);
+  const { contexts, consumed } = detectSituations(
+    tokens.map((token) =>
+      token.kind || token.detail || token.color ? "" : token.word,
+    ),
+  );
+  for (const [i, { word, kind, color, detail }] of tokens.entries()) {
+    if (consumed.has(i)) {
+      pending = undefined;
+      continue;
+    }
     if (
       [
         "sin",
@@ -85,11 +105,9 @@ export function interpret(text: string): Request {
     else if (["formal", "elegante"].includes(word)) style = "Formal";
     else if (["deportivo", "deporte", "gimnasio"].includes(word))
       style = "Deportivo";
-    else if (["cena", "cenar", "oficina", "trabajo", "boda"].includes(word))
-      occasion = "Formal";
     else if (!fillers.has(word)) unknown.push(word);
   }
-  return { rules, style: style || occasion, unknown };
+  return { rules, style, contexts, unknown };
 }
 
 function matches(item: Garment, rule: Rule) {
@@ -133,7 +151,10 @@ const slotNames: Record<Slot, string> = {
   outer: "una prenda de abrigo",
   unknown: "una categoría válida",
 };
-export function suggest(garments: Garment[], { rules, style }: Request) {
+export function suggest(
+  garments: Garment[],
+  { rules, style, contexts }: Request,
+) {
   const required = rules.filter((r) => !r.exclude);
   const allowed = garments.filter(
     (item) =>
@@ -159,17 +180,40 @@ export function suggest(garments: Garment[], { rules, style }: Request) {
     ["dress", "shoes"],
   ];
   const extras: Slot[] = ["outer", "extra"];
+  const weights = new Map(
+    allowed.map((item) => [item, contextScore(item, contexts)]),
+  );
+  const addLayer =
+    wantsLayer(contexts) &&
+    !slots.includes("outer") &&
+    !rules.some(
+      (rule) =>
+        rule.exclude &&
+        rule.kind === "Abrigo" &&
+        !rule.color &&
+        !rule.details?.length,
+    );
   const layouts = options
     .map((base) => [...base, ...extras.filter((slot) => slots.includes(slot))])
     .filter((layout) => slots.every((slot) => layout.includes(slot)));
+  if (
+    addLayer &&
+    allowed.some(
+      (item) => kinds[item.kind][0] === "outer" && weights.get(item)! > 0,
+    )
+  ) {
+    for (const layout of layouts) layout.push("outer");
+  }
   const favorites: Kind[] = style ? styles[style] : [];
   const score = (item: Garment) =>
-    Number(
-      (style === "Formal" && item.kind === "Pantalón") ||
-        favorites.some((kind) => matchesKind(item.kind, kind)),
-    );
+    weights.get(item)! +
+    5 *
+      Number(
+        (style === "Formal" && item.kind === "Pantalón") ||
+          favorites.some((kind) => matchesKind(item.kind, kind)),
+      );
   let best: Garment[] = [];
-  let bestScore = -1;
+  let bestScore = -Infinity;
   let gap = "";
   for (const layout of layouts) {
     const groups = layout.map((slot) =>
@@ -199,7 +243,7 @@ export function suggest(garments: Garment[], { rules, style }: Request) {
           );
           const key = remaining.map(describe).join("|");
           const points = state.points + score(item);
-          if (points > (next.get(key)?.points ?? -1))
+          if (points > (next.get(key)?.points ?? -Infinity))
             next.set(key, { items: [...state.items, item], remaining, points });
         }
       }
