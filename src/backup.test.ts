@@ -1,3 +1,5 @@
+import { interpret } from "./outfits";
+import { makeSavedOutfit } from "./savedOutfits";
 import { it, expect } from "vitest";
 import { parseGarment } from "./garments";
 import { serialize, parseBackup } from "./backup";
@@ -111,4 +113,34 @@ it("rejects malformed, oversized or photographed pending items and dangling owne
       JSON.stringify({ version: 1, garments: [owned], outfits: [partial] }),
     ),
   ).toThrow();
+});
+
+it("preserves valid saved criteria for pending swaps and rejects invalid ones", () => {
+  const owned = garments[0];
+  const planned = makeSavedOutfit(
+    "criteria",
+    "Cena",
+    [
+      { item: owned, owned: true },
+      { item: parseGarment("mocasines negros"), owned: false },
+    ],
+    interpret("formal para una cena de trabajo sin zapatillas"),
+  );
+  const copy = { garments: [owned], outfits: [planned] };
+  expect(parseBackup(serialize(copy))).toEqual(copy);
+  for (const patch of [
+    { style: "invalid" },
+    { contexts: ["invalid"] },
+    { rules: [{ exclude: false, kind: "unknown" }] },
+    { rules: [{ exclude: true, details: [3] }] },
+    { gender: "invalid" },
+  ]) {
+    const invalid = {
+      ...copy,
+      outfits: [{ ...planned, criteria: { ...planned.criteria, ...patch } }],
+    };
+    expect(() =>
+      parseBackup(JSON.stringify({ version: 2, ...invalid })),
+    ).toThrow();
+  }
 });

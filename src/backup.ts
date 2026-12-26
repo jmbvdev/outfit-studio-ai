@@ -1,4 +1,5 @@
 import { genders } from "./preferences";
+import { situationNames } from "./situations";
 import { styleCues, seasons } from "./garments";
 import { kinds, colors, type Garment } from "./garments";
 import type { Wardrobe, Outfit } from "./storage";
@@ -60,7 +61,9 @@ function outfit(value: unknown): value is Outfit {
     value.garmentIds.length <= 5 &&
     value.garmentIds.every(filled) &&
     new Set(value.garmentIds).size === value.garmentIds.length &&
-    pendingValid(value.pending, value.garmentIds)
+    pendingValid(value.pending, value.garmentIds) &&
+    (value.criteria === undefined ||
+      (value.pending !== undefined && savedCriteria(value.criteria)))
   );
 }
 function pendingValid(pending: unknown, garmentIds: string[]) {
@@ -79,6 +82,35 @@ function pendingValid(pending: unknown, garmentIds: string[]) {
     ids.add(item.id);
   }
   return true;
+}
+function savedCriteria(value: unknown) {
+  return (
+    record(value) &&
+    typeof value.style === "string" &&
+    (value.style === "" || Object.hasOwn(styleCues, value.style)) &&
+    (value.gender === undefined ||
+      value.gender === "" ||
+      genders.some((gender) => gender === value.gender)) &&
+    Array.isArray(value.contexts) &&
+    value.contexts.every((context) =>
+      situationNames.some((name) => name === context),
+    ) &&
+    Array.isArray(value.rules) &&
+    value.rules.every(
+      (rule) =>
+        record(rule) &&
+        typeof rule.exclude === "boolean" &&
+        (rule.kind === undefined ||
+          (filled(rule.kind) && Object.hasOwn(kinds, rule.kind))) &&
+        (rule.color === undefined ||
+          (filled(rule.color) && Object.hasOwn(colors, rule.color))) &&
+        (rule.details === undefined ||
+          (Array.isArray(rule.details) && rule.details.every(filled))) &&
+        (rule.kind ||
+          rule.color ||
+          (Array.isArray(rule.details) && rule.details.length)),
+    )
+  );
 }
 export function parseBackup(text: string): Wardrobe {
   const value: unknown = JSON.parse(text);

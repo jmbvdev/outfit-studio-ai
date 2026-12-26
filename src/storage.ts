@@ -1,12 +1,18 @@
 import { openDB } from "idb";
 import type { Garment } from "./garments";
+import type { Request } from "./outfits";
 import { learn, seedLearning, type Feedback, type Learning } from "./learning";
 export type PendingGarment = Omit<Garment, "photo"> & { photo?: never };
+export type OutfitCriteria = Pick<
+  Request,
+  "rules" | "contexts" | "style" | "gender"
+>;
 export type Outfit = {
   id: string;
   name: string;
   garmentIds: string[];
   pending?: PendingGarment[];
+  criteria?: OutfitCriteria;
 };
 export type Wardrobe = { garments: Garment[]; outfits: Outfit[] };
 type RecordData = { revision: number; data: Wardrobe };

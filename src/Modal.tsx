@@ -19,7 +19,14 @@ export function Modal({
 }) {
   const heading = useId();
   return (
-    <dialog ref={open} aria-labelledby={heading} onCancel={close}>
+    <dialog
+      ref={open}
+      aria-labelledby={heading}
+      onCancel={(event) => {
+        event.preventDefault();
+        close();
+      }}
+    >
       <div className={s.row}>
         <h2 id={heading}>{title}</h2>
         <button type="button" aria-label="Cerrar" onClick={close}>
