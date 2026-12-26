@@ -1,5 +1,8 @@
 import {
+  addablePieces,
+  addSavedPiece,
   makeSavedOutfit,
+  removeSavedPiece,
   ownedAlternatives,
   pendingAlternatives,
   replaceOwnedPiece,
@@ -35,7 +38,7 @@ import { situationNames, situations, type Situation } from "./situations";
 import { details } from "./details";
 import type { ScreenProps } from "./Closet";
 import { Photo } from "./Catalog";
-import { kinds, type Garment } from "./garments";
+import { kinds, searchWardrobe, type Garment } from "./garments";
 import {
   interpret,
   suggest,
@@ -260,9 +263,11 @@ function Filters({
 function OutfitPieces({
   pieces,
   onChangePiece,
+  onRemovePiece,
 }: {
   pieces: OutfitPiece[];
   onChangePiece?: (item: OutfitPiece) => void;
+  onRemovePiece?: (item: OutfitPiece) => void;
 }) {
   const ordered = [
     ...pieces.filter((piece) => piece.owned),
@@ -282,15 +287,30 @@ function OutfitPieces({
           <div className={s.ideaCaption}>
             <span>{owned ? "En tu armario" : "Te falta"}</span>
             <strong>{item.name}</strong>
-            {onChangePiece && (
-              <button
-                type="button"
-                className={s.trySample}
-                aria-label={"Cambiar " + item.name}
-                onClick={() => onChangePiece({ item, owned })}
-              >
-                Cambiar
-              </button>
+            {(onChangePiece || onRemovePiece) && (
+              <div className={s.pieceActions}>
+                {onChangePiece && (
+                  <button
+                    type="button"
+                    className={s.trySample}
+                    aria-label={"Cambiar " + item.name}
+                    onClick={() => onChangePiece({ item, owned })}
+                  >
+                    Cambiar
+                  </button>
+                )}
+                {onRemovePiece && (
+                  <button
+                    type="button"
+                    className={s.trySample}
+                    aria-label={"Quitar " + item.name + " del conjunto"}
+                    disabled={pieces.length <= 1}
+                    onClick={() => onRemovePiece({ item, owned })}
+                  >
+                    Quitar
+                  </button>
+                )}
+              </div>
             )}
           </div>
         </li>
@@ -336,25 +356,42 @@ function SwapOptions({
   apply,
   close,
   emptyMessage,
+  addMode = false,
 }: {
   options: Garment[];
   apply: (item: Garment) => void;
   close?: () => void;
   emptyMessage: string;
+  addMode?: boolean;
 }) {
   const [selectedId, select] = useState(options[0]?.id);
-  const selected = options.find((option) => option.id === selectedId);
+  const [query, setQuery] = useState("");
+  const filtered =
+    addMode && query.trim() ? options.filter(searchWardrobe(query)) : options;
+  const selected =
+    filtered.find((option) => option.id === selectedId) ?? filtered[0];
   return (
     <>
-      {options.length ? (
+      {addMode && options.length > 0 && (
+        <label>
+          Buscar en mi armario
+          <input
+            type="search"
+            autoFocus
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
+      )}
+      {filtered.length ? (
         <div className={s.options}>
-          {options.map((option, index) => (
+          {filtered.map((option, index) => (
             <button
               type="button"
               key={option.id}
               className={s.card}
               aria-pressed={option === selected}
-              autoFocus={index === 0}
+              autoFocus={!addMode && index === 0}
               onClick={() => select(option.id)}
             >
               <div className={s.picture}>
@@ -366,7 +403,11 @@ function SwapOptions({
           ))}
         </div>
       ) : (
-        <p>{emptyMessage}</p>
+        <p>
+          {options.length
+            ? "No hay prendas que coincidan con la búsqueda."
+            : emptyMessage}
+        </p>
       )}
       {(selected || close) && (
         <div className={s.footer}>
@@ -381,7 +422,7 @@ function SwapOptions({
               className={s.primary}
               onClick={() => apply(selected)}
             >
-              Usar {selected.name.toLowerCase()}
+              {addMode ? "Añadir" : "Usar"} {selected.name.toLowerCase()}
             </button>
           )}
         </div>
@@ -898,7 +939,7 @@ export function Saved({ data, update, navigate }: Props) {
               <article key={outfit.id}>
                 <button className={s.card} onClick={() => setOpenId(outfit.id)}>
                   <div className={s.thumbs}>
-                    {pieces.map(({ item, owned }) => (
+                    {pieces.slice(0, 5).map(({ item, owned }) => (
                       <Photo
                         key={(owned ? "owned-" : "pending-") + item.id}
                         item={item}
@@ -907,6 +948,11 @@ export function Saved({ data, update, navigate }: Props) {
                   </div>
                   <span>
                     {outfit.name}
+                    {pieces.length > 5 && !missing && (
+                      <small className={s.savedCounts}>
+                        {pieces.length} prendas
+                      </small>
+                    )}
                     {missing > 0 && (
                       <small className={s.savedCounts}>
                         {pieces.length - missing} en tu armario · {missing}{" "}
@@ -958,19 +1004,22 @@ function SavedOutfitDetail({
   save: (next: Outfit) => Promise<boolean>;
 }) {
   const [draft, setDraft] = useState<Outfit>();
-  const [swapping, setSwapping] = useState<OutfitPiece>();
+  const [picker, setPicker] = useState<
+    { type: "add" } | { type: "swap"; piece: OutfitPiece }
+  >();
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const editButton = useRef<HTMLButtonElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
   const displayed = draft ?? outfit;
   const pieces = savedPieces(displayed, wardrobe);
   const target =
-    draft && swapping
+    draft && picker?.type === "swap"
       ? pieces.find(
           (piece) =>
-            piece.item.id === swapping.item.id &&
-            piece.owned === swapping.owned,
+            piece.item.id === picker.piece.item.id &&
+            piece.owned === picker.piece.owned,
         )
       : undefined;
   const changed =
@@ -979,7 +1028,16 @@ function SavedOutfitDetail({
       draft.garmentIds !== outfit.garmentIds ||
       draft.pending !== outfit.pending);
 
+  function backToEditor(preferSave = false) {
+    setPicker(undefined);
+    requestAnimationFrame(() => {
+      if (preferSave && saveButton.current && !saveButton.current.disabled)
+        saveButton.current.focus();
+      else addButton.current?.focus();
+    });
+  }
   function finishEditing() {
+    setPicker(undefined);
     setDraft(undefined);
     requestAnimationFrame(() => editButton.current?.focus());
   }
@@ -999,8 +1057,8 @@ function SavedOutfitDetail({
 
   function exit() {
     if (saving) return;
-    if (target) {
-      setSwapping(undefined);
+    if (picker) {
+      backToEditor();
       return;
     }
     if (draft) {
@@ -1013,17 +1071,33 @@ function SavedOutfitDetail({
   return (
     <Modal
       title={
-        target
-          ? target.owned
-            ? "Cambiar prenda del armario"
-            : "Cambiar prenda pendiente"
-          : draft
-            ? "Editar conjunto"
-            : outfit.name
+        picker?.type === "add"
+          ? "Añadir prenda al conjunto"
+          : target
+            ? target.owned
+              ? "Cambiar prenda del armario"
+              : "Cambiar prenda pendiente"
+            : draft
+              ? "Editar conjunto"
+              : outfit.name
       }
       close={exit}
     >
-      {target && draft ? (
+      {draft && picker?.type === "add" ? (
+        <div className={s.list}>
+          <SwapOptions
+            addMode
+            key="add-piece"
+            options={addablePieces(draft, wardrobe)}
+            emptyMessage="No hay más prendas de tu armario que cumplan los filtros del conjunto."
+            close={() => backToEditor()}
+            apply={(item) => {
+              setDraft(addSavedPiece(draft, wardrobe, item.id));
+              backToEditor(true);
+            }}
+          />
+        </div>
+      ) : target && draft ? (
         <div className={s.list}>
           <p>
             Reemplaza «{target.item.name}» por{" "}
@@ -1044,10 +1118,7 @@ function SavedOutfitDetail({
                 ? "No hay otra prenda de este tipo en tu armario que cumpla los filtros."
                 : "El catálogo no tiene otra sugerencia que encaje con el conjunto y sus filtros."
             }
-            close={() => {
-              setSwapping(undefined);
-              requestAnimationFrame(() => saveButton.current?.focus());
-            }}
+            close={() => backToEditor()}
             apply={(replacement) => {
               setDraft(
                 target.owned
@@ -1059,8 +1130,7 @@ function SavedOutfitDetail({
                     )
                   : replacePendingPiece(draft, target.item.id, replacement),
               );
-              setSwapping(undefined);
-              requestAnimationFrame(() => saveButton.current?.focus());
+              backToEditor(true);
             }}
           />
         </div>
@@ -1085,8 +1155,36 @@ function SavedOutfitDetail({
           </label>
           <OutfitPieces
             pieces={pieces}
-            onChangePiece={saving ? undefined : setSwapping}
+            onChangePiece={
+              saving ? undefined : (piece) => setPicker({ type: "swap", piece })
+            }
+            onRemovePiece={
+              saving
+                ? undefined
+                : (piece) => {
+                    setDraft(removeSavedPiece(draft, wardrobe, piece));
+                    requestAnimationFrame(() => saveButton.current?.focus());
+                  }
+            }
           />
+          {(draft.criteria?.rules.length ?? 0) <
+            (outfit.criteria?.rules.length ?? 0) && (
+            <p role="status">
+              Se actualizarán los filtros de las prendas quitadas.
+            </p>
+          )}
+          {pieces.length === 1 && (
+            <p>Deja al menos una prenda en el conjunto.</p>
+          )}
+          <button
+            type="button"
+            className={s.trySample}
+            ref={addButton}
+            disabled={saving}
+            onClick={() => setPicker({ type: "add" })}
+          >
+            <Plus /> Añadir prenda
+          </button>
           <div className={s.footer}>
             <button type="button" disabled={saving} onClick={finishEditing}>
               Cancelar

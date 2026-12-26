@@ -1349,3 +1349,9 @@ fieldset select,
 .savedDetail {
   padding: 4px 0 20px;
 }
+
+.pieceActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}

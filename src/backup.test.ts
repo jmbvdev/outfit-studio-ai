@@ -79,7 +79,7 @@ it("round-trips an outfit with pending pieces without adding them to the wardrob
   expect(JSON.parse(serialize(data)).version).toBe(1);
 });
 
-it("rejects malformed, oversized or photographed pending items and dangling owned references", () => {
+it("rejects malformed or photographed pending items and dangling owned references", () => {
   const owned = garments[0];
   const suggestion = parseGarment("mocasines negros");
   const partial = { ...outfit, garmentIds: [owned.id], pending: [suggestion] };
@@ -93,14 +93,7 @@ it("rejects malformed, oversized or photographed pending items and dangling owne
       pending: [{ ...suggestion, photo: "data:image/webp;base64,UklGRg==" }],
     },
     { ...partial, garmentIds: ["missing-id"] },
-    { ...partial, garmentIds: [] },
-    {
-      ...partial,
-      pending: Array.from({ length: 5 }, (_, i) => ({
-        ...suggestion,
-        id: "suggestion-" + i,
-      })),
-    },
+    { ...outfit, garmentIds: [] },
   ];
   for (const invalid of bad)
     expect(() =>
@@ -157,4 +150,40 @@ it("round-trips saved criteria in a fully owned outfit using version 2", () => {
   expect(JSON.parse(contents).version).toBe(2);
   expect(parseBackup(contents)).toEqual(copy);
   expect(() => parseBackup(JSON.stringify({ version: 1, ...copy }))).toThrow();
+});
+
+it("round-trips an outfit with a single owned piece, or only pending pieces", () => {
+  const owned = garments[0];
+  const single = { ...outfit, garmentIds: [owned.id] };
+  const pendingOnly = {
+    ...outfit,
+    garmentIds: [],
+    pending: [{ ...parseGarment("Mocasines negros"), photo: undefined }],
+  };
+  const copy = {
+    garments: [owned],
+    outfits: [single, { ...pendingOnly, id: "pending" }],
+  };
+  expect(JSON.parse(serialize(copy)).version).toBe(2);
+  expect(parseBackup(serialize(copy))).toEqual(copy);
+  expect(() =>
+    parseBackup(
+      JSON.stringify({ version: 1, garments: [owned], outfits: [single] }),
+    ),
+  ).toThrow();
+});
+
+it("round-trips larger manually edited outfits", () => {
+  const all = [
+    ...garments,
+    ...["abrigo camel", "bolso negro", "pañuelo azul", "gafas negras"].map(
+      parseGarment,
+    ),
+  ];
+  const edited = {
+    garments: all,
+    outfits: [{ ...outfit, garmentIds: all.map((item) => item.id) }],
+  };
+  expect(JSON.parse(serialize(edited)).version).toBe(2);
+  expect(parseBackup(serialize(edited))).toEqual(edited);
 });
