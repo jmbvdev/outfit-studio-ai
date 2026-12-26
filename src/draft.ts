@@ -17,6 +17,17 @@ export type Draft = {
 };
 
 const key = "vesti.planner.v1";
+const sampleKey = "vesti.sample.v1";
+
+export function sampleActive() {
+  try {
+    return (
+      JSON.parse(sessionStorage.getItem(sampleKey) ?? "null")?.demo === true
+    );
+  } catch {
+    return false;
+  }
+}
 
 export function newDraft(demo = false): Draft {
   const text = demo ? "Para cenar con mi camisa blanca y sin zapatillas" : "";
@@ -36,7 +47,9 @@ function validRule(rule: Rule) {
 
 export function readDraft(demo: boolean): Draft {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(key) ?? "null");
+    const saved = JSON.parse(
+      sessionStorage.getItem(demo ? sampleKey : key) ?? "null",
+    );
     if (saved?.demo !== demo) return newDraft(demo);
     const draft: Draft = saved.draft;
     const { request } = draft;
@@ -72,7 +85,11 @@ export function readDraft(demo: boolean): Draft {
 
 export function writeDraft(draft: Draft, demo: boolean) {
   try {
-    sessionStorage.setItem(key, JSON.stringify({ draft, demo }));
+    sessionStorage.setItem(
+      demo ? sampleKey : key,
+      JSON.stringify({ draft, demo }),
+    );
+    if (!demo && sampleActive()) sessionStorage.removeItem(sampleKey);
     return true;
   } catch {
     return false;

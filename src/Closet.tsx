@@ -28,6 +28,7 @@ type Props = ScreenProps & {
   preferences: Gender[];
   prefer: (next: Gender[]) => void;
   demo: boolean;
+  toggleDemo: () => void;
   adding: boolean;
   setAdding: (show: boolean) => void;
   search: boolean;
@@ -45,6 +46,7 @@ export function Closet({
   data,
   update,
   demo,
+  toggleDemo,
   preferences,
   prefer,
   adding,
@@ -122,8 +124,9 @@ export function Closet({
   return (
     <section className={s.closet}>
       <div className={s.heading}>
-        <h1>Mi armario</h1>
-        {demo && <span className={s.sample}>Ejemplo</span>}
+        <h1 className={demo ? s.sample : undefined}>
+          {demo ? "Armario de ejemplo" : "Mi armario"}
+        </h1>
         <label className={s.search} data-show={search || !!query}>
           <Search />
           <input
@@ -217,19 +220,25 @@ export function Closet({
               <button onClick={resetFilters}>Quitar filtros</button>
             </>
           ) : (
-            <button className={s.primary} onClick={() => setAdding(true)}>
-              <Plus />
-              Añadir prendas
-            </button>
+            <>
+              <p>Tu armario está vacío.</p>
+              <p>Describe tus prendas con texto o sube una foto.</p>{" "}
+              <button className={s.primary} onClick={() => setAdding(true)}>
+                <Plus />
+                Añadir prendas
+              </button>
+              {!data.outfits.length && (
+                <button className={s.trySample} onClick={toggleDemo}>
+                  Probar con prendas de ejemplo
+                </button>
+              )}
+            </>
           )}
         </div>
       )}
       {demo && (
         <div className={s.notice}>
-          Armario de ejemplo ·{" "}
-          <button onClick={() => update({ garments: [], outfits: [] })}>
-            Empezar vacío
-          </button>
+          <button onClick={toggleDemo}>Volver a mi armario</button>
         </div>
       )}
       <button className={s.link} onClick={() => setSettings(true)}>
@@ -280,6 +289,10 @@ export function Closet({
             setAdding(false);
           }}
         >
+          <p>
+            Describe varias prendas, una por línea, o sube una foto de una
+            prenda.
+          </p>
           <div className={s.methods}>
             <button
               aria-pressed={!photograph}
