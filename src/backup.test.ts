@@ -13,6 +13,35 @@ const data = { garments, outfits: [outfit] };
 it("round-trips the wardrobe and outfit references", () => {
   expect(parseBackup(serialize(data))).toEqual(data);
 });
+
+it("round-trips comparison metadata even if the original was deleted", () => {
+  const variant = {
+    ...outfit,
+    id: "variant",
+    variantOf: outfit.id,
+    pieceSlots: { [garments[0].id]: "earlier-piece" },
+  };
+  const backup = { garments, outfits: [variant] };
+  expect(JSON.parse(serialize(backup)).version).toBe(2);
+  expect(parseBackup(serialize(backup))).toEqual(backup);
+});
+
+it.each([
+  { variantOf: 12 },
+  { variantOf: outfit.id },
+  { pieceSlots: { unknown: "earlier-piece" } },
+  { pieceSlots: { [garments[0].id]: garments[1].id } },
+])("rejects malformed comparison metadata: %j", (metadata) => {
+  const backup = {
+    version: 2,
+    garments,
+    outfits: [{ ...outfit, ...metadata }],
+  };
+  expect(() => parseBackup(JSON.stringify(backup))).toThrow(
+    "Invalid backup format",
+  );
+});
+
 it.each([
   "broken",
   JSON.stringify(data),
