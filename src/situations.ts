@@ -5,7 +5,7 @@ import { kinds, matchesKind, type Kind } from "./vocabulary";
 export const situations = {
   Sol: "Con sol, doy prioridad a colores claros y tejidos ligeros si no hace frío.",
   Calor: "Para el calor, busco tejidos ligeros y prendas frescas.",
-  Frío: "Para el frío, priorizo prendas cálidas, calzado cerrado y una capa de abrigo si la tienes.",
+  Frío: "Para el frío, priorizo prendas cálidas y calzado cerrado. Solo añado una capa si el tipo o el tejido indican que abriga.",
   Lluvia: "Para la lluvia, busco calzado cerrado y una capa exterior.",
   Entretiempo: "Para entretiempo, priorizo capas ligeras.",
   "Cena de trabajo":

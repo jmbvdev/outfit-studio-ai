@@ -154,6 +154,33 @@ const slotNames: Record<Slot, string> = {
   outer: "una prenda de abrigo",
   unknown: "una categoría válida",
 };
+function skipsCoat(rules: Rule[]) {
+  return rules.some(
+    (rule) =>
+      rule.exclude &&
+      rule.kind === "Abrigo" &&
+      !rule.color &&
+      !rule.details?.length,
+  );
+}
+
+export function optionalJacket(
+  garments: Garment[],
+  items: Garment[],
+  { contexts, rules }: Request,
+) {
+  if (
+    !contexts.includes("Frío") ||
+    skipsCoat(rules) ||
+    items.some((item) => kinds[item.kind][0] === "outer")
+  )
+    return;
+  return garments.find(
+    (item) =>
+      kinds[item.kind][0] === "outer" && accepts([...items, item], rules),
+  );
+}
+
 export function suggest(
   garments: Garment[],
   { rules, style, contexts }: Request,
@@ -187,15 +214,7 @@ export function suggest(
     allowed.map((item) => [item, contextScore(item, contexts)]),
   );
   const addLayer =
-    wantsLayer(contexts) &&
-    !slots.includes("outer") &&
-    !rules.some(
-      (rule) =>
-        rule.exclude &&
-        rule.kind === "Abrigo" &&
-        !rule.color &&
-        !rule.details?.length,
-    );
+    wantsLayer(contexts) && !slots.includes("outer") && !skipsCoat(rules);
   const layouts = options
     .map((base) => [...base, ...extras.filter((slot) => slots.includes(slot))])
     .filter((layout) => slots.every((slot) => layout.includes(slot)));

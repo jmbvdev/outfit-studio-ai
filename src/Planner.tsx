@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Bookmark,
   Trash2,
@@ -21,6 +21,7 @@ import { kinds, type Garment } from "./garments";
 import {
   interpret,
   suggest,
+  optionalJacket,
   swapOptions,
   describe,
   styleNames,
@@ -326,7 +327,17 @@ export function Planner({
   const result =
     applied && !chosen ? suggest(data.garments, request) : undefined;
   const items = chosen ?? result?.items;
+  const feedback = useRef<HTMLParagraphElement>(null);
+  const jacket = items && optionalJacket(data.garments, items, request);
+  function choose(next: Garment[]) {
+    setDraft({
+      ...draft,
+      chosen: next.map((item) => ({ id: item.id, slot: kinds[item.kind][0] })),
+    });
+    requestAnimationFrame(() => feedback.current?.focus());
+  }
   function change(next: Request, apply = false) {
+    if (apply) requestAnimationFrame(() => feedback.current?.focus());
     setDraft({ ...draft, request: next, applied: apply, chosen: undefined });
   }
   async function save() {
@@ -387,7 +398,12 @@ export function Planner({
           <button
             key={index}
             onClick={() => remove(index)}
-            aria-label={"Quitar " + describe(rule)}
+            aria-label={
+              "Quitar filtro " +
+              (rule.exclude
+                ? "Sin " + describe(rule).toLowerCase()
+                : describe(rule))
+            }
           >
             {rule.exclude
               ? "Sin " + describe(rule).toLowerCase()
@@ -410,7 +426,10 @@ export function Planner({
           </button>
         ))}
         {request.style && (
-          <button onClick={() => change({ ...request, style: "" })}>
+          <button
+            aria-label={"Quitar estilo " + request.style}
+            onClick={() => change({ ...request, style: "" })}
+          >
             {request.style}
             <X />
           </button>
@@ -435,13 +454,31 @@ export function Planner({
           filtros.
         </p>
       )}
-      {result?.error && <p role="alert">{result.error}</p>}
+      {result?.error && (
+        <p ref={feedback} tabIndex={-1} role="alert">
+          {result.error}
+        </p>
+      )}
       {items ? (
         <>
           <Composition items={items} swap={setSwapping} />
-          <p className={s.summary}>
+          <p
+            ref={feedback}
+            tabIndex={-1}
+            role="status"
+            aria-atomic="true"
+            className={s.summary}
+          >
             {items.map((item) => item.name).join(" · ")}
           </p>
+          {jacket && (
+            <div className={s.layer}>
+              <span>No sé cuánto abriga esta prenda.</span>
+              <button type="button" onClick={() => choose([...items, jacket])}>
+                Añadir {jacket.name}
+              </button>
+            </div>
+          )}
           <button className={s.primary} onClick={() => setSaving(true)}>
             Guardar conjunto
           </button>
@@ -490,13 +527,7 @@ export function Planner({
             const next = items.map((item) =>
               item.id === swapping.id ? replacement : item,
             );
-            setDraft({
-              ...draft,
-              chosen: next.map((item) => ({
-                id: item.id,
-                slot: kinds[item.kind][0],
-              })),
-            });
+            choose(next);
             setSwapping(undefined);
           }}
         />
