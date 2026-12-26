@@ -26,3 +26,19 @@ it.each([
 ])("rejects malformed or inconsistent input %#", (text) => {
   expect(() => parseBackup(text)).toThrow();
 });
+
+it("keeps legacy labels, new shades and outfit references on restore", () => {
+  const twoTone = parseGarment("falda midi blanca y azul marino");
+  const mixed = { ...data, garments: [...garments, twoTone] };
+  expect(parseBackup(serialize(mixed))).toEqual(mixed);
+  for (const invalid of ["constructor", "Blanco", null, 3]) {
+    expect(() =>
+      parseBackup(
+        serialize(mixed).replace(
+          '"secondaryColor": "Azul marino"',
+          '"secondaryColor": ' + JSON.stringify(invalid),
+        ),
+      ),
+    ).toThrow();
+  }
+});

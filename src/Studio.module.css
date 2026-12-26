@@ -510,6 +510,7 @@ fieldset label,
   min-width: 0;
 }
 fieldset label:first-of-type,
+fieldset .secondary,
 fieldset label:last-of-type,
 fieldset span {
   grid-column: 1/-1;

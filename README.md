@@ -24,6 +24,8 @@ Search by synonym, material or cut. For example, enter **Bambas blancas** and se
 
 Existing items keep their original categories and manual corrections. To apply the latest vocabulary to an old entry, open it and choose **Volver a interpretar el nombre**. Review the fields before saving.
 
+Color families work in the wardrobe and outfit filters. “Algo azul” includes sky blue and navy, while “azul marino” selects navy alone. For **Camisa de rayas blancas y azul marino**, check both colors in the review form. Either color can exclude the shirt, even during swaps. The thumbnail uses the primary shade.
+
 ## Development
 
 The app uses React, TypeScript, Vite, CSS Modules and IndexedDB. Run `npm run lint`, `npm run typecheck` and `npm test` before committing. `npm run build` writes the static site to `dist/`.
