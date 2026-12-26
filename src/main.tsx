@@ -1,4 +1,9 @@
-import { readPreferences, storePreferences, type Gender } from "./preferences";
+import {
+  normalizePreferences,
+  readPreferences,
+  storePreferences,
+  type Gender,
+} from "./preferences";
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Shirt, Sparkle, Bookmark, Plus, Search } from "lucide-react";
@@ -36,7 +41,8 @@ const screens = [
 const restoredPage = resumePage();
 function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
   const [preferences, setPreferences] = useState(readPreferences);
-  function prefer(next: Gender[]) {
+  function prefer(values: Gender[]) {
+    const next = normalizePreferences(values);
     setPreferences(next);
     if (!storePreferences(next))
       window.alert(

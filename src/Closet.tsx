@@ -11,7 +11,7 @@ import {
   reviewPhotoIntake,
   type ReviewGarment,
 } from "./photoReview";
-import { GarmentFields } from "./GarmentFields";
+import { GarmentClassification, GarmentFields } from "./GarmentFields";
 import { genders, type Gender } from "./preferences";
 import {
   useDeferredValue,
@@ -407,8 +407,9 @@ export function Closet({
         <Modal title="Preferencias de moda" close={() => setSettings(false)}>
           <div className={s.list}>
             <p>
-              Prioriza estas prendas al crear conjuntos. Tu armario seguirá
-              mostrando todas.
+              Elige qué prendas priorizar al crear conjuntos. Con «Todas» se
+              incluyen por igual las prendas sin clasificar. Puedes asignar el
+              género en cada ficha.
             </p>
             <label className={s.row}>
               Todas
@@ -484,12 +485,7 @@ export function Closet({
           </div>
           {photograph ? (
             <PhotoEntry
-              initialGender={
-                preferences.length === 1 ? preferences[0] : undefined
-              }
-              accept={(intake, gender) =>
-                setDraft(reviewPhotoIntake(intake, gender))
-              }
+              accept={(intake) => setDraft(reviewPhotoIntake(intake))}
             />
           ) : (
             <form
@@ -501,17 +497,7 @@ export function Closet({
                   text
                     .split("\n")
                     .filter((line) => line.trim())
-                    .map((line) => {
-                      const garment = parseGarment(line);
-                      return {
-                        ...garment,
-                        gender:
-                          garment.gender ??
-                          (preferences.length === 1
-                            ? preferences[0]
-                            : undefined),
-                      };
-                    }),
+                    .map(parseGarment),
                 );
               }}
             >
@@ -597,6 +583,12 @@ export function Closet({
             {draft.map((item) => {
               const review = item.review;
               const source = item.photo ?? review?.original;
+              const classification = (
+                <GarmentClassification
+                  item={item}
+                  change={(patch) => change(item.id, patch)}
+                />
+              );
               const detailField = (
                 <label>
                   Detalles
@@ -633,6 +625,7 @@ export function Closet({
                       Guardar {item.name || "esta ficha"}
                     </label>
                   )}
+                  {review && classification}
                   {review && cropping?.id !== item.id && (
                     <PhotoReviewPicture
                       item={item}
@@ -649,7 +642,11 @@ export function Closet({
                             !item.name.trim() || item.name === item.original
                               ? kind
                               : item.name,
-                          review: { ...review, chosenBase },
+                          review: {
+                            ...review,
+                            chosenBase,
+                            detectedKind: undefined,
+                          },
                         })
                       }
                       onChoice={(choice, chosenBase = review.chosenBase) =>
@@ -789,19 +786,7 @@ export function Closet({
                       }
                     />
                   </label>
-                  <label>
-                    Categoría
-                    <select
-                      value={item.kind}
-                      onChange={(e) =>
-                        change(item.id, {
-                          kind: e.target.value as Garment["kind"],
-                        })
-                      }
-                    >
-                      <KindOptions allowUnknown />
-                    </select>
-                  </label>
+                  {!review && classification}
                   <label>
                     Color
                     <select
@@ -895,11 +880,7 @@ export function Closet({
                 type="button"
                 className={s.trySample}
                 onClick={() => {
-                  const item = photoReview(
-                    photoReviewSource.original,
-                    undefined,
-                    photoReviewSource.initialGender,
-                  );
+                  const item = photoReview(photoReviewSource.original);
                   setDraft((items) => [...items, item]);
                   requestAnimationFrame(() =>
                     document.getElementById("review-name-" + item.id)?.focus(),

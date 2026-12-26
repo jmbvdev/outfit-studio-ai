@@ -1,6 +1,10 @@
-import { details } from "./details";
+import { needsCategoryConfirmation } from "./catalogReference";
 import { genders, type Gender } from "./preferences";
-import { seasons, styleCues, type Garment } from "./garments";
+import type { ReviewGarment } from "./photoReview";
+import { KindOptions } from "./KindOptions";
+import s from "./Studio.module.css";
+import { details } from "./details";
+import { seasons, styleCues, type Garment, type Kind } from "./garments";
 
 export function GarmentFields({
   item,
@@ -15,20 +19,6 @@ export function GarmentFields({
     .filter(Boolean);
   return (
     <>
-      <label>
-        Género de la prenda
-        <select
-          value={item.gender ?? ""}
-          onChange={(e) =>
-            change({ gender: (e.target.value as Gender) || undefined })
-          }
-        >
-          <option value="">Sin clasificar</option>
-          {genders.map((v) => (
-            <option key={v}>{v}</option>
-          ))}
-        </select>
-      </label>
       <label>
         Estilo
         <select
@@ -80,6 +70,81 @@ export function GarmentFields({
           </label>
         );
       })}
+    </>
+  );
+}
+
+export function GarmentClassification({
+  item,
+  change,
+}: {
+  item: ReviewGarment;
+  change: (patch: Partial<ReviewGarment>) => void;
+}) {
+  const { review } = item;
+  const confirmCategory = needsCategoryConfirmation(item);
+  return (
+    <>
+      <label>
+        Categoría
+        <select
+          value={confirmCategory ? "" : item.kind}
+          required={confirmCategory && review?.selected}
+          aria-describedby={confirmCategory ? "category-" + item.id : undefined}
+          onChange={(event) => {
+            const kind = event.target.value as Kind;
+            change({
+              kind,
+              ...(review && {
+                name:
+                  (item.name === item.original || item.name === item.kind) &&
+                  kind !== "Otra"
+                    ? kind
+                    : item.name,
+                review: {
+                  ...review,
+                  detectedKind: undefined,
+                  chosenBase: undefined,
+                },
+              }),
+            });
+          }}
+        >
+          {confirmCategory && (
+            <option value="" disabled>
+              Confirmar
+            </option>
+          )}
+          <KindOptions allowUnknown />
+        </select>
+      </label>
+      <label>
+        Género de la prenda
+        <select
+          value={item.gender ?? ""}
+          onChange={(event) =>
+            change({ gender: (event.target.value as Gender) || undefined })
+          }
+        >
+          <option value="">Sin clasificar</option>
+          {genders.map((value) => (
+            <option key={value}>{value}</option>
+          ))}
+        </select>
+      </label>
+      {confirmCategory && (
+        <p className={s.reviewNote} role="status" id={"category-" + item.id}>
+          La foto sugiere «{item.kind}». Elige esa categoría u otra para ver las
+          referencias y guardar la ficha.
+        </p>
+      )}
+      {review && !confirmCategory && (
+        <p className={s.reviewNote}>
+          {item.gender === "Unisex"
+            ? "Unisex prioriza cortes neutros cuando están disponibles."
+            : "El género es opcional y orienta las referencias del catálogo."}
+        </p>
+      )}
     </>
   );
 }

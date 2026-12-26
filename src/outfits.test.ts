@@ -231,6 +231,20 @@ it("understands mixed language, gender preferences and temperature cues", () => 
     clothes[5],
   ]);
 });
+it("ranks unclassified garments equally when every collection is selected", () => {
+  const closet = [
+    "camisa blanca",
+    "camisa blanca de hombre",
+    "jeans",
+    "botas",
+  ].map(parseGarment);
+  const request = interpret("casual");
+  expect(
+    suggest(closet, request, ["Masculina", "Femenina", "Unisex"]).items,
+  ).toEqual(suggest(closet, request, []).items);
+  expect(suggest(closet, request, ["Masculina"]).items?.[0]).toBe(closet[1]);
+});
+
 it("respects explicit restrictions before collection preferences", () => {
   const closet = [
     "camisa de hombre blanca",

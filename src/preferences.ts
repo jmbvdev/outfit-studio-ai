@@ -11,10 +11,14 @@ export function genderOf(words: string) {
   return matches.length === 1 ? matches[0] : undefined;
 }
 const key = "vesti.collections";
+export function normalizePreferences(values: readonly unknown[]): Gender[] {
+  const selected = genders.filter((g) => values.includes(g));
+  return selected.length === genders.length ? [] : selected;
+}
 export function readPreferences(): Gender[] {
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? "[]");
-    if (Array.isArray(saved)) return genders.filter((g) => saved.includes(g));
+    if (Array.isArray(saved)) return normalizePreferences(saved);
   } catch {
     return [];
   }

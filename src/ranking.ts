@@ -3,7 +3,7 @@ import { colors, colorNames, type Color } from "./colors";
 import { details } from "./details";
 import { tokenize, type Garment, type Kind } from "./garments";
 import type { Request } from "./outfits";
-import type { Gender } from "./preferences";
+import { normalizePreferences, type Gender } from "./preferences";
 import { contextScore } from "./situations";
 import { kinds, matchesKind } from "./vocabulary";
 
@@ -125,6 +125,7 @@ export function createRanker(
   learning?: Learning,
 ) {
   const { style, contexts, gender } = request;
+  const collections = normalizePreferences(preferences);
   const scores = new Map(
     garments.map((item) => {
       const look = profile(item);
@@ -132,7 +133,7 @@ export function createRanker(
         item.gender &&
         (gender
           ? item.gender === gender
-          : gender !== "" && preferences.includes(item.gender));
+          : gender !== "" && collections.includes(item.gender));
       const simple =
         style === "Minimalista"
           ? (look.printed ? -2 : 0) +
