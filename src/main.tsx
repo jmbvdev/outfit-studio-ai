@@ -5,7 +5,14 @@ import { Shirt, Sparkle, Bookmark, Plus, Search } from "lucide-react";
 import { Planner, Saved } from "./Planner";
 import "@fontsource-variable/dm-sans";
 import "@fontsource/instrument-serif/latin-400.css";
-import { changeLearning, load, save, type Wardrobe } from "./storage";
+import {
+  changeLearning,
+  load,
+  save,
+  savingWardrobe,
+  type Wardrobe,
+} from "./storage";
+import { resumePage, watchUpdates } from "./updates";
 import { learn, type Feedback } from "./learning";
 import { LearningSettings } from "./LearningSettings";
 import { Closet } from "./Closet";
@@ -26,6 +33,7 @@ const screens = [
   ["Crear", Sparkle],
   ["Guardados", Bookmark],
 ] as const;
+const restoredPage = resumePage();
 function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
   const [preferences, setPreferences] = useState(readPreferences);
   function prefer(next: Gender[]) {
@@ -37,7 +45,11 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
   }
   const [record, setRecord] = useState(initial);
   const [learningWarning, setLearningWarning] = useState(false);
-  const [page, setPage] = useState("Armario");
+  const [page, setPage] = useState(
+    initial.data.garments.length || initial.data.outfits.length
+      ? (restoredPage ?? "Armario")
+      : "Armario",
+  );
   const [adding, setAdding] = useState(false);
   const [search, setSearch] = useState(false);
   const [query, setQuery] = useState("");
@@ -198,7 +210,13 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
           )}
         </div>
       </header>
-      <main className={s.wrap} id="contenido" tabIndex={-1}>
+      <main
+        className={s.wrap}
+        id="contenido"
+        tabIndex={-1}
+        data-screen={page}
+        data-update-blocked={draftWarning || adding || undefined}
+      >
         {demo && (
           <div className={s.demoBar}>
             <p>Estás probando con prendas de ejemplo.</p>
@@ -276,6 +294,7 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
   );
 }
 const root = createRoot(document.getElementById("root")!);
+if (import.meta.env.PROD) watchUpdates(savingWardrobe);
 root.render(
   <p role="status" className={s.busyStatus}>
     <span className={s.spinner} aria-hidden="true" />

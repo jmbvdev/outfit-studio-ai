@@ -25,6 +25,20 @@ const db = openDB("outfit-studio", 1, {
     database.createObjectStore("wardrobe");
   },
 });
+let writes = 0;
+export function savingWardrobe() {
+  return writes > 0;
+}
+
+function writeTransaction(database: Awaited<typeof db>) {
+  const tx = database.transaction("wardrobe", "readwrite");
+  writes++;
+  const finish = () => {
+    writes--;
+  };
+  void tx.done.then(finish, finish);
+  return tx;
+}
 export async function load() {
   const tx = (await db).transaction("wardrobe");
   const [record, profile]: [RecordData | undefined, Learning | undefined] =
@@ -44,7 +58,7 @@ export async function save(
   data: Wardrobe,
   feedback?: Feedback,
 ) {
-  const tx = (await db).transaction("wardrobe", "readwrite");
+  const tx = writeTransaction(await db);
   const current: RecordData | undefined = await tx.store.get("current");
   if ((current?.revision ?? 0) !== revision)
     throw new Error(
@@ -62,7 +76,7 @@ export async function save(
 }
 
 export async function changeLearning(change: (current: Learning) => Learning) {
-  const tx = (await db).transaction("wardrobe", "readwrite");
+  const tx = writeTransaction(await db);
   const stored: Learning | undefined = await tx.store.get(learningKey);
   const record: RecordData | undefined = stored
     ? undefined
