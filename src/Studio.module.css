@@ -365,6 +365,12 @@ textarea::placeholder {
   margin-bottom: 12px;
   overflow-wrap: anywhere;
 }
+.panel .summary {
+  text-align: center;
+  font-size: 14px;
+  margin: 0 0 14px;
+  overflow-wrap: anywhere;
+}
 .composition {
   position: relative;
   max-width: 100%;

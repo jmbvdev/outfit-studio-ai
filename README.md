@@ -34,7 +34,9 @@ The app uses React, TypeScript, Vite, CSS Modules and IndexedDB. Run `npm run li
 
 Open **Crear** on mobile or use the right pane on desktop. In **Crear conjunto**, try “algo casual para cenar con mi camisa blanca y sin zapatillas”. Review the chips, adjust filters with the sliders and send the request. The white shirt is required and sneakers are excluded, even when you swap shoes. Try changing the jeans to the beige trousers. Give the outfit a name and reopen it in **Guardados**.
 
-The parser recognizes a limited Spanish vocabulary. It flags unfamiliar words for review. A complete outfit needs shoes and either a top and bottom or a dress or jumpsuit. Outerwear and accessories are added on request. The planner ranks eligible combinations by how many of their pieces match the preferred style, as a fraction of the outfit.
+Try “una tarde soleada”, “un día de invierno” or “cena con compañeros del trabajo sin zapatillas”. The planner infers situations from the request. It never uses location or a weather service. Remove a chip to ignore a situation or open **Editar filtros** to see how each one affects the ranking. A sunny winter day still favors warm clothes. A work dinner favors smart casual pieces. For cold, rain or changeable weather, the planner can add a suitable outer layer when available.
+
+The parser recognizes a limited Spanish vocabulary. It flags unfamiliar words for review. A complete outfit needs shoes and either a top and bottom or a dress or jumpsuit. Explicit filters apply before ranking and remain active during swaps. The planner compares average style and situation scores across eligible outfits. A less suitable wardrobe can still produce a suggestion.
 
 Tap a garment to edit or delete it. The bundled WebP cutouts represent typical garments. When an exact color is missing, the app tints the matching silhouette. A tag stands in for an unknown shape.
 
