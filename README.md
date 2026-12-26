@@ -4,7 +4,7 @@ vesti.ai is a wardrobe planner with text entry and a local clothing catalog. The
 
 ## Run locally
 
-Use Node.js 22.12+ and npm. Run `npm ci` and `npm run dev`, then open the local address Vite prints.
+Use Node.js 22.12+ on the 22.x line, Node.js 24 LTS or Node.js 26 and npm. Run `npm ci` and `npm run dev`, then open the local address Vite prints.
 
 The first visit opens a sample wardrobe. Choose **Empezar vacío** below the gallery to clear the sample, or add your own items to replace it. Saving a sample outfit keeps the clothes as well.
 
