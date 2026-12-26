@@ -13,6 +13,7 @@ export type Garment = {
   color: Color | "";
   secondaryColor?: Color;
   details: string;
+  photo?: string;
   gender?: Gender;
   style?: string;
   season?: string;

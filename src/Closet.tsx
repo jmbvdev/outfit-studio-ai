@@ -1,3 +1,4 @@
+import { PhotoEntry } from "./PhotoEntry";
 import { GarmentFields } from "./GarmentFields";
 import { genders, type Gender } from "./preferences";
 import { useState } from "react";
@@ -50,6 +51,7 @@ export function Closet({
   setAdding,
   search,
 }: Props) {
+  const [photograph, setPhotograph] = useState(false);
   const [text, setText] = useState("");
   const [draft, setDraft] = useState<Garment[]>([]);
   const [gender, setGender] = useState("");
@@ -92,6 +94,7 @@ export function Closet({
       setDraft([]);
       setAdding(false);
       if (!editing) {
+        setPhotograph(false);
         setText("");
         resetFilters();
       }
@@ -270,45 +273,94 @@ export function Closet({
         </Modal>
       )}
       {adding && !draft.length && (
-        <Modal title="Añadir prendas" close={() => setAdding(false)}>
-          <form
-            className={s.list}
-            onSubmit={(event) => {
-              event.preventDefault();
-              setDraft(
-                text
-                  .split("\n")
-                  .filter((line) => line.trim())
-                  .map((line) => {
-                    const garment = parseGarment(line);
-                    return {
-                      ...garment,
-                      gender:
-                        garment.gender ??
-                        (preferences.length === 1 ? preferences[0] : undefined),
-                    };
-                  }),
-              );
-            }}
-          >
-            <label>
-              Escribe una prenda por línea
-              <textarea
-                rows={6}
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-                placeholder={
-                  "Camisa blanca de lino\nVaqueros azules\nMocasines negros"
-                }
-              />
-            </label>
-            {demo && (
-              <p>Al guardar, tus prendas sustituirán al armario de ejemplo.</p>
-            )}
-            <button className={s.primary} disabled={!text.trim()}>
-              Revisar prendas
+        <Modal
+          title="Añadir prendas"
+          close={() => {
+            setPhotograph(false);
+            setAdding(false);
+          }}
+        >
+          <div className={s.methods}>
+            <button
+              aria-pressed={!photograph}
+              onClick={() => setPhotograph(false)}
+            >
+              Describir con texto
             </button>
-          </form>
+            <button
+              aria-pressed={photograph}
+              onClick={() => setPhotograph(true)}
+            >
+              Subir fotografía
+            </button>
+          </div>
+          {photograph ? (
+            <>
+              {demo && (
+                <p>
+                  Al guardar, tus prendas sustituirán al armario de ejemplo.
+                </p>
+              )}
+              <PhotoEntry
+                accept={(photo, name) => {
+                  const item = parseGarment(name);
+                  setDraft([
+                    {
+                      ...item,
+                      photo,
+                      original: name || "Fotografía",
+                      gender:
+                        item.gender ??
+                        (preferences.length === 1 ? preferences[0] : undefined),
+                    },
+                  ]);
+                }}
+              />
+            </>
+          ) : (
+            <form
+              className={s.list}
+              onSubmit={(event) => {
+                event.preventDefault();
+                setDraft(
+                  text
+                    .split("\n")
+                    .filter((line) => line.trim())
+                    .map((line) => {
+                      const garment = parseGarment(line);
+                      return {
+                        ...garment,
+                        gender:
+                          garment.gender ??
+                          (preferences.length === 1
+                            ? preferences[0]
+                            : undefined),
+                      };
+                    }),
+                );
+              }}
+            >
+              <label>
+                Escribe una prenda por línea
+                <textarea
+                  rows={6}
+                  value={text}
+                  onChange={(event) => setText(event.target.value)}
+                  placeholder={
+                    "Camisa blanca de lino\nVaqueros azules\nMocasines negros"
+                  }
+                />
+              </label>
+              {demo && (
+                <p>
+                  Al guardar, tus prendas sustituirán al armario de ejemplo.
+                </p>
+              )}
+              <button className={s.primary} disabled={!text.trim()}>
+                Revisar prendas
+              </button>
+            </form>
+          )}
         </Modal>
       )}
       {draft.length > 0 && (
@@ -325,6 +377,13 @@ export function Closet({
             {draft.map((item) => (
               <fieldset key={item.id}>
                 <legend>Original · {item.original}</legend>
+                {item.photo && (
+                  <img
+                    className={s.preview}
+                    src={item.photo}
+                    alt="Fotografía de la prenda"
+                  />
+                )}
                 <label>
                   Nombre
                   <input
@@ -396,7 +455,7 @@ export function Closet({
                     }
                   />
                 </label>
-                {editing && (
+                {(editing || item.photo) && (
                   <button
                     type="button"
                     className={s.link}

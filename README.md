@@ -1,6 +1,6 @@
 # vesti.ai
 
-vesti.ai is a wardrobe planner with text entry and a local clothing catalog. The interface is in Spanish and your wardrobe lives in this browser.
+vesti.ai is a wardrobe planner with text entry, optional photographs and a local clothing catalog. The interface is in Spanish and your wardrobe lives in this browser.
 
 ## Run locally
 
@@ -51,6 +51,12 @@ Under **Preferencias de moda**, select one or more collections to prioritize. A 
 ## Drafts
 
 The current request, filter corrections, swaps and unsaved name survive navigation and reloads in the same tab using session storage. Saving the outfit or replacing the wardrobe clears the draft. Only saved outfits are included in backups. If you remove **Sol** from “una tarde soleada”, changing the punctuation keeps it off. Change “soleada” to “con sol” or choose **Volver a interpretar el texto** to restore it.
+
+## Photos
+
+Choose **Añadir prendas → Subir fotografía**. Select one JPEG, PNG or WebP up to 20 MB or use the camera on supported devices. The first cutout loads about 16 MB of assets before compression. The image stays in the browser. Review the edges or keep the original background. The optional description supplies category suggestions. Without it, fill in the name and category yourself.
+
+A worker runs the small [U²-Net model](https://github.com/xuebinqin/U-2-Net) through ONNX Runtime Web. The [ONNX weights](https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx) come from rembg. The model and runtime licenses are in public/models. Fine straps, low contrast and cluttered scenes can produce imperfect masks. The selected image is resized and stored in IndexedDB and travels with JSON backups. Large collections can exhaust browser storage. Keep backups private.
 
 ## Backups
 

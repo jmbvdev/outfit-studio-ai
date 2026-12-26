@@ -25,7 +25,16 @@ export function Backup({ data, update }: ScreenProps) {
     setBusy(true);
     setError(false);
     try {
-      setPreview(parseBackup(await file.text()));
+      const backup = parseBackup(await file.text());
+      for (const garment of backup.garments) {
+        if (!garment.photo) continue;
+        const preview = new Image();
+        preview.src = garment.photo;
+        await preview.decode();
+        if (preview.naturalWidth > 1024 || preview.naturalHeight > 1024)
+          throw new Error("Invalid photo dimensions");
+      }
+      setPreview(backup);
     } catch {
       setError(true);
     } finally {
