@@ -7,6 +7,7 @@ import {
 } from "./garments";
 import { silhouette } from "./silhouettes";
 import catalogIndex from "./catalogIndex.json";
+import { finishes } from "./catalogFinishes";
 import { visualDistance } from "./visualMatch";
 
 // Only compare compatible cuts. The base numbers identify the actual WebP
@@ -74,7 +75,9 @@ const variants: Partial<Record<Kind, Variant[]>> = {
 function traits(text: string) {
   const words = normalize(text);
   const tags = new Set(
-    tokenize(words).flatMap((t) => (t.detail ? [t.detail] : [])),
+    tokenize(words.replace(/\b(textura lisa|tejido liso)\b/g, " ")).flatMap(
+      (t) => (t.detail ? [t.detail] : []),
+    ),
   );
   if (/\b(solapas?|lapels?)\b/.test(words)) tags.add("solapas");
   if (/\b(cuello camisero|shirt collar)\b/.test(words))
@@ -98,6 +101,13 @@ function traits(text: string) {
     tags.add("textura lisa");
   if (/\b(textura rugosa|afelpado|rugoso)\b/.test(words))
     tags.add("textura rugosa");
+  if (/\b(malla|mesh)\b/.test(words)) tags.add("malla");
+  if (/\b(metal pulido|polished metal)\b/.test(words)) tags.add("metal pulido");
+  if (/\b(metal cepillado|brushed metal)\b/.test(words))
+    tags.add("metal cepillado");
+  if (/\b(espiga|herringbone)\b/.test(words)) tags.add("espiga");
+  if (/\b(ribbed|rib knit)\b/.test(words)) tags.add("canalé");
+  if (/\b(quilted|acolchad[oa])\b/.test(words)) tags.add("acolchado");
   return tags;
 }
 
@@ -147,6 +157,9 @@ export function referencesFor(item: MatchItem): Match[] {
   }
 
   const ref: CatalogReference = { kind: item.kind, color: item.color };
+  // Smooth cloth alone is not evidence for a high-neck pullover. Without
+  // a collar cue, let the measured grain and silhouette decide.
+  if (!weights.has("cuello alto")) weights.delete("textura lisa");
   if (unavailablePrints.some((pattern) => weights.has(pattern))) return [];
   if (weights.has("rayas")) {
     const source = [item.details, item.name, hints].find((t) =>
@@ -164,27 +177,70 @@ export function referencesFor(item: MatchItem): Match[] {
   const candidates = new Map<number, string[]>([[standard, []]]);
   for (const [id, ...features] of variants[item.kind] ?? [])
     candidates.set(id, features);
-  const signature = item.review?.signature;
-  const ranked = Array.from(candidates, ([id, features]) => {
-    // Break ties in favor of a visible fastening. We can tint the pattern
-    // after choosing a cut, but cannot turn buttons into a zipper.
-    const score = features.reduce(
-      (sum, feature) =>
-        sum +
-        (weights.get(feature) ?? 0) * (groups[0].includes(feature) ? 1.1 : 1),
-      0,
-    );
-    const sample = catalogIndex[id];
-    const distance =
-      signature && sample?.length ? visualDistance(signature, sample) : 0;
-    const paddingPenalty =
-      features.includes("acolchado") && !weights.has("acolchado") ? 1 : 0;
-    return { base: id, score: score - distance * 0.8 - paddingPenalty };
+  const primary = silhouette({
+    ...item,
+    gender: undefined,
+    name: "",
+    details: "",
   });
-  return ranked
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 3)
-    .map(({ base }) => ({ ...ref, base }));
+  if (primary !== undefined && !candidates.has(primary))
+    candidates.set(primary, []);
+  const signature = item.review?.signature;
+  const ranked = Array.from(candidates).flatMap(([source, traits]) => {
+    const options = new Map<number, string | undefined>([
+      [source, undefined],
+      ...(finishes.get(source) ?? []),
+    ]);
+    return Array.from(options, ([id, finish]) => {
+      const features = finish
+        ? [
+            ...traits.filter(
+              (tag) =>
+                ![
+                  "textura lisa",
+                  "textura rugosa",
+                  "polar",
+                  "denim",
+                  "cuero",
+                  "punto",
+                ].includes(tag),
+            ),
+            finish,
+          ]
+        : traits;
+      // Break ties in favor of a visible fastening. We can tint the pattern
+      // after choosing a cut, but cannot turn buttons into a zipper.
+      const score = features.reduce(
+        (sum, feature) =>
+          sum +
+          (weights.get(feature) ?? 0) * (groups[0].includes(feature) ? 1.1 : 1),
+        0,
+      );
+      const sample = catalogIndex[id];
+      const distance =
+        signature && sample?.length ? visualDistance(signature, sample) : 0;
+      const paddingPenalty =
+        features.includes("acolchado") && !weights.has("acolchado") ? 1 : 0;
+      // Let the original win close ties unless the texture is a clear match.
+      const finishPenalty = finish && !weights.has(finish) ? 0.18 : 0;
+      return {
+        base: id,
+        source,
+        score: score - distance * 0.8 - paddingPenalty - finishPenalty,
+      };
+    });
+  });
+  ranked.sort((a, b) => b.score - a.score);
+  // Keep the third slot open for another cut when there is one.
+  const shortlist = ranked.slice(0, 2);
+  const third =
+    ranked
+      .slice(2)
+      .find((candidate) =>
+        shortlist.some((match) => match.source !== candidate.source),
+      ) ?? ranked[2];
+  if (third) shortlist.push(third);
+  return shortlist.map(({ base }) => ({ ...ref, base }));
 }
 
 export function referenceFor(item: MatchItem, matches = referencesFor(item)) {

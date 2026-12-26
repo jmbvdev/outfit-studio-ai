@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ReferenceImage } from "./Catalog";
 import { referenceFor, referencesFor } from "./catalogReference";
+import { finishLabels } from "./catalogFinishes";
 import type { PhotoChoice, ReviewGarment } from "./photoReview";
 import s from "./Studio.module.css";
 
@@ -72,6 +73,8 @@ export function PhotoReviewPicture({
               type="button"
               key={match.base}
               aria-label={`Elegir referencia ${index + 1} de ${alternatives.length}`}
+              aria-description={finishLabels.get(match.base)}
+              title={finishLabels.get(match.base)}
               aria-pressed={
                 selected === "reference" && match.base === reference?.base
               }
@@ -88,6 +91,13 @@ export function PhotoReviewPicture({
           ))}
         </div>
       )}
+      {selected === "reference" &&
+        availableReference &&
+        finishLabels.has(availableReference.base) && (
+          <p className={s.finish} aria-live="polite">
+            {finishLabels.get(availableReference.base)}
+          </p>
+        )}
       <div
         role="radiogroup"
         aria-label="Imagen para la ficha"

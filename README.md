@@ -46,7 +46,9 @@ Linked variants appear under their original in **Guardados**. Choose **Comparar*
 
 You can also choose **Comparar conjuntos** inside a saved outfit. New variants open their original by default, even if it has been renamed. From an original, the comparison opens its newest variant when available. Earlier copies without a saved link remain standalone. To compare one, choose the original manually. You can also choose a different reference when the original has been deleted. Manual comparisons pair different pieces only when there is one unmatched item from each outfit in the same category.
 
-Tap a garment to edit or delete it. The bundled WebP cutouts represent typical garments. Every recognized type has a local cutout. The browser blends a neutral texture with the chosen colors while retaining highlights and shadows. Shapes and fabrics are illustrative. A tag stands in for an unknown shape.
+Tap a garment to edit or delete it. The local catalog has 465 WebP assets. These include 27 color originals, 129 base images and 309 rendered finishes. The finishes reuse existing silhouettes and vary surface grain, weave and highlights. They are illustrative. A tag stands in for an unknown shape.
+
+Try “media cremallera, canalé” or “media cremallera, lana” on a jacket. Matching uses a small numeric index. Each card requests up to three reference files, and saving records the chosen asset ID. To reproduce the finishes offline, run `node scripts/renderFinishes.mjs` before rebuilding the index. The development scripts use Sharp 0.35.6. Keep existing IDs stable when expanding the catalog.
 
 Saved outfits refer to the current garments. Edits are reflected in saved outfits. Deleting a garment also removes outfits that use it, after confirmation.
 

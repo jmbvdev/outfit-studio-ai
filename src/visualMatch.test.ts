@@ -32,7 +32,7 @@ it("distinguishes a partial zip from a continuous center seam", () => {
   const half = signature((x, y) => (x === 48 && y < 32 ? 10 : 130));
   const full = signature((x) => (x === 48 ? 10 : 130));
   expect(visualDistance(half, half)).toBe(0);
-  expect(visualDistance(half, full)).toBeGreaterThan(0.5);
+  expect(visualDistance(full, half)).toBeGreaterThan(0.5);
   expect(visualDistance(half, index[128])).toBeLessThan(
     visualDistance(half, index[60]),
   );
@@ -73,3 +73,33 @@ it("uses the actual image to break a tie between high collars", () => {
     expect(referencesFor(item)[0].base).toBe(base);
   }
 });
+
+it("does not turn a smooth blazer into a half zip", () => {
+  const item = photoReview("original", {
+    name: "Chaqueta negra",
+    photo: "cutout",
+    suggestedDetails: ["textura lisa"],
+    signature: [81, 43, 75, 81, 87, 93, 71, 10, 6, 0],
+  });
+  expect(referencesFor(item)[0].base).toBe(47);
+});
+
+it.each([
+  ["canalé", 246],
+  ["lana", 247],
+  ["nailon", 248],
+] as const)(
+  "applies a %s finish to a half zip without changing the cut",
+  (finish, base) => {
+    const item = photoReview("original", {
+      name: "Chaqueta azul marino",
+      photo: "cutout",
+      suggestedDetails: ["textura lisa", "cuello alto"],
+      signature: index[128],
+    });
+    const details = "media cremallera, " + finish;
+    expect(completeReview({ ...item, details }).imageReference?.base).toBe(
+      base,
+    );
+  },
+);
