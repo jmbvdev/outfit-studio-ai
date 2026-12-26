@@ -296,6 +296,7 @@ export function Closet({
                   key={item.id}
                   className={s.card}
                   onClick={() => setDraft([item])}
+                  id={"garment-" + item.id}
                   aria-label={"Editar " + item.name}
                 >
                   <div className={s.picture}>
