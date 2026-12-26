@@ -45,11 +45,14 @@ export function photoReview(
 }
 
 // The same catalog cut is not evidence that the underlying photos match.
+export function selectedPhoto(item: ReviewGarment) {
+  return item.review?.choice === "original"
+    ? item.review.original
+    : (item.photo ?? item.review?.original);
+}
+
 export function samePhoto(item: ReviewGarment, garments: Garment[]) {
-  const photo =
-    item.review?.choice === "original"
-      ? item.review.original
-      : (item.photo ?? item.review?.original);
+  const photo = selectedPhoto(item);
   if (!photo) return;
   return garments.find(
     (other) =>
@@ -80,10 +83,7 @@ export function completeReview({ review, ...garment }: ReviewGarment): Garment {
     ...garment,
     size,
     composition,
-    photo:
-      review.choice === "original"
-        ? review.original
-        : (garment.photo ?? review.original),
+    photo: selectedPhoto({ ...garment, review }),
     imageReference: reference,
   };
 }

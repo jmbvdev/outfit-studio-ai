@@ -37,6 +37,8 @@ import { ColorOptions } from "./ColorOptions";
 import { KindOptions } from "./KindOptions";
 import { Photo } from "./Catalog";
 import { wardrobeDisplay } from "./wardrobeDisplay";
+import { DuplicateReview } from "./DuplicateReview";
+import { duplicateGroups, entryIssues, type GarmentMerge } from "./duplicates";
 import type { Wardrobe } from "./storage";
 import { Modal } from "./Modal";
 import s from "./Studio.module.css";
@@ -46,6 +48,7 @@ export type ScreenProps = {
   update: (next: Wardrobe) => Promise<boolean>;
 };
 type Props = ScreenProps & {
+  update: (next: Wardrobe, merge?: GarmentMerge) => Promise<boolean>;
   preferences: Gender[];
   prefer: (next: Gender[]) => void;
   demo: boolean;
@@ -91,6 +94,7 @@ export function Closet({
   const [color, setColor] = useState<Color | "">("");
   const [filters, setFilters] = useState(false);
   const [comparePhotos, setComparePhotos] = useState(false);
+  const [reviewDuplicates, setReviewDuplicates] = useState(false);
   const [busy, setBusy] = useState(false);
   const [cropping, setCropping] = useState<{
     id: string;
@@ -111,6 +115,14 @@ export function Closet({
   const selectedDrafts = draft.filter(
     (item) => item.review?.selected !== false,
   );
+  const issues = useMemo(
+    () => entryIssues(draft, data.garments),
+    [draft, data.garments],
+  );
+  const firstIssue = draft.find((item) => issues.has(item.id));
+  function focusIssue() {
+    if (firstIssue) document.getElementById("issue-" + firstIssue.id)?.focus();
+  }
   const searchTerm = useDeferredValue(query.trim());
   const searching = query.trim() !== searchTerm;
   const filtered = useMemo(() => {
@@ -130,6 +142,10 @@ export function Closet({
     [data.garments],
   );
   const canCompare = !demo && filtered.some((item) => shared.has(item.id));
+  const groupsToReview = useMemo(
+    () => (demo ? [] : duplicateGroups(data.garments)),
+    [data.garments, demo],
+  );
   function resetFilters() {
     setGender("");
     setQuery("");
@@ -175,6 +191,7 @@ export function Closet({
   }
   async function submit() {
     if (busy || cropping || !selectedDrafts.length) return;
+    if (firstIssue) return focusIssue();
     setBusy(true);
     const confirmed = selectedDrafts.map(completeReview);
     const garments = editing
@@ -354,20 +371,31 @@ export function Closet({
                     : " prendas encontradas")
                 : ""}
           </p>
-          {canCompare && (
+          {(canCompare || groupsToReview.length > 0) && (
             <div className={s.photoComparison}>
-              <span>
-                {comparePhotos
-                  ? "Tus fotos guardadas"
-                  : "Hay prendas con la misma referencia."}
-              </span>
-              <button
-                type="button"
-                className={s.trySample}
-                onClick={() => setComparePhotos(!comparePhotos)}
-              >
-                {comparePhotos ? "Ver referencias" : "Ver mis fotos"}
-              </button>
+              {groupsToReview.length ? (
+                <button
+                  className={s.trySample}
+                  onClick={() => setReviewDuplicates(true)}
+                >
+                  Revisar duplicados
+                </button>
+              ) : (
+                <span>
+                  {comparePhotos
+                    ? "Tus fotos guardadas"
+                    : "Hay prendas con la misma referencia."}
+                </span>
+              )}
+              {canCompare && (
+                <button
+                  type="button"
+                  className={s.trySample}
+                  onClick={() => setComparePhotos(!comparePhotos)}
+                >
+                  {comparePhotos ? "Ver referencias" : "Ver mis fotos"}
+                </button>
+              )}
             </div>
           )}
           <div className={s.gallery} aria-busy={searching}>
@@ -444,6 +472,15 @@ export function Closet({
             </button>
           )}
         </>
+      )}
+      {reviewDuplicates && (
+        <DuplicateReview
+          data={data}
+          groups={groupsToReview}
+          labels={labels}
+          update={update}
+          close={() => setReviewDuplicates(false)}
+        />
       )}
       {settings && (
         <Modal title="Preferencias de moda" close={() => setSettings(false)}>
@@ -595,15 +632,25 @@ export function Closet({
               >
                 Cancelar
               </button>
-              <button
-                type="submit"
-                form={garmentForm}
-                className={s.primary}
-                disabled={busy || selectedDrafts.length === 0}
-              >
-                {busy && <span className={s.spinner} aria-hidden="true" />}
-                {editing ? "Guardar cambios" : "Guardar prendas"}
-              </button>
+              {firstIssue ? (
+                <button
+                  type="button"
+                  className={s.primary}
+                  onClick={focusIssue}
+                >
+                  Revisar ficha
+                </button>
+              ) : (
+                <button
+                  type="submit"
+                  form={garmentForm}
+                  className={s.primary}
+                  disabled={busy || selectedDrafts.length === 0}
+                >
+                  {busy && <span className={s.spinner} aria-hidden="true" />}
+                  {editing ? "Guardar cambios" : "Guardar prendas"}
+                </button>
+              )}
             </>
           }
           close={() => {
@@ -690,13 +737,23 @@ export function Closet({
                       Guardar {item.name || "esta ficha"}
                     </label>
                   )}
-                  {existing && (
-                    <p className={s.reviewNote} role="status">
-                      Ya usaste esta foto en «{existing.name}».{" "}
-                      {review?.selected
-                        ? "Si guardas esta ficha tendrás otra prenda."
-                        : "Marca la casilla si quieres guardar otra ficha."}
+                  {issues.has(item.id) ? (
+                    <p
+                      className={s.validationIssue}
+                      tabIndex={-1}
+                      role="status"
+                      id={"issue-" + item.id}
+                    >
+                      {issues.get(item.id)}
                     </p>
+                  ) : (
+                    existing && (
+                      <p className={s.reviewNote} role="status">
+                        Ya usaste esta imagen en «{existing.name}». Esta ficha
+                        queda fuera del guardado. Puedes cambiar la imagen para
+                        añadirla.
+                      </p>
+                    )
                   )}
                   {review && classification}
                   {review && (

@@ -1,4 +1,5 @@
 import type { Wardrobe } from "./storage";
+import type { GarmentMerge } from "./duplicates";
 import type { Garment } from "./garments";
 import type { Request } from "./outfits";
 import { kinds } from "./vocabulary";
@@ -15,6 +16,26 @@ export type Learning = {
   history: Feedback[];
 };
 export const initialLearning: Learning = { enabled: true, history: [] };
+export function mergeLearning(
+  profile: Learning,
+  { removeId, keep }: GarmentMerge,
+): Learning {
+  const history = new Map<string, Feedback>();
+  const { id, kind, color } = keep;
+  for (const event of profile.history) {
+    const replaced = event.replaced === removeId ? id : event.replaced;
+    const choices = event.chosen.map((item) =>
+      item.id === removeId ? { id, kind, color } : item,
+    );
+    const unique = new Map(choices.map((item) => [item.id, item]));
+    if (replaced && unique.has(replaced)) continue;
+    const next = { ...event, replaced, chosen: [...unique.values()] };
+    const key = feedbackKey(next);
+    history.delete(key);
+    history.set(key, next);
+  }
+  return { ...profile, history: [...history.values()] };
+}
 const historyLimit = 60;
 
 export function outfitFeedback(
