@@ -1,8 +1,9 @@
 import { PhotoEntry } from "./PhotoEntry";
 import { GarmentFields } from "./GarmentFields";
 import { genders, type Gender } from "./preferences";
-import { useState } from "react";
-import { Search, SlidersHorizontal, Trash2, Plus } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { isSampleGarment } from "./sampleWardrobe";
+import { Search, SlidersHorizontal, Trash2 } from "lucide-react";
 import {
   kinds,
   type Kind,
@@ -28,7 +29,7 @@ type Props = ScreenProps & {
   preferences: Gender[];
   prefer: (next: Gender[]) => void;
   demo: boolean;
-  toggleDemo: () => void;
+  welcome?: ReactNode;
   adding: boolean;
   setAdding: (show: boolean) => void;
   search: boolean;
@@ -46,7 +47,7 @@ export function Closet({
   data,
   update,
   demo,
-  toggleDemo,
+  welcome,
   preferences,
   prefer,
   adding,
@@ -91,7 +92,7 @@ export function Closet({
     setBusy(true);
     const garments = editing
       ? data.garments.map((item) => (item.id === draft[0].id ? draft[0] : item))
-      : [...draft, ...(demo ? [] : data.garments)];
+      : [...draft, ...data.garments];
     if (await update({ ...data, garments })) {
       setDraft([]);
       setAdding(false);
@@ -103,147 +104,170 @@ export function Closet({
     }
     setBusy(false);
   }
-  async function remove(item: Garment) {
+  const samples = demo
+    ? []
+    : data.garments.filter((item) => isSampleGarment(item.id));
+  async function remove(items: Garment[]) {
+    const ids = new Set(items.map((item) => item.id));
     const outfits = data.outfits.filter(
-      (outfit) => !outfit.garmentIds.includes(item.id),
+      (outfit) => !outfit.garmentIds.some((id) => ids.has(id)),
     );
     const count = data.outfits.length - outfits.length;
+    const subject =
+      items.length === 1
+        ? "«" + items[0].name + "»"
+        : items.length + " prendas de ejemplo";
     const warning = count
-      ? " También se eliminarán los conjuntos que la usan (" + count + ")."
+      ? " También se eliminarán los conjuntos que usan esas prendas (" +
+        count +
+        ")."
       : "";
-    if (!window.confirm("¿Eliminar «" + item.name + "» del armario?" + warning))
+    if (!window.confirm("¿Eliminar " + subject + " del armario?" + warning))
       return;
     if (
       await update({
         outfits,
-        garments: data.garments.filter((g) => g.id !== item.id),
+        garments: data.garments.filter((item) => !ids.has(item.id)),
       })
     )
       setDraft([]);
   }
   return (
-    <section className={s.closet}>
-      <div className={s.heading}>
-        <h1 className={demo ? s.sample : undefined}>
-          {demo ? "Armario de ejemplo" : "Mi armario"}
-        </h1>
-        <label className={s.search} data-show={search || !!query}>
-          <Search />
-          <input
-            type="search"
-            aria-label="Buscar prendas"
-            placeholder="Buscar prendas"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
-      </div>
-      <div className={s.tabs}>
-        <div>
-          {groups.map(([name, slot]) => (
-            <button
-              key={name}
-              aria-pressed={group === slot && !kind}
-              onClick={() => {
-                setGroup(slot);
-                setKind("");
-                if (!slot) setColor("");
-              }}
+    <section className={welcome ? s.onboarding : s.closet}>
+      {welcome ?? (
+        <>
+          <div className={s.heading}>
+            <h1
+              id={demo ? "sample-title" : undefined}
+              tabIndex={demo ? -1 : undefined}
+              className={demo ? s.sample : undefined}
             >
-              {name}
-            </button>
-          ))}
-        </div>
-        <button
-          aria-label="Más filtros"
-          aria-expanded={filters}
-          onClick={() => setFilters(!filters)}
-        >
-          <SlidersHorizontal />
-        </button>
-      </div>
-      {(filters || kind || color || gender) && (
-        <div className={s.filters}>
-          <select
-            aria-label="Filtrar por categoría"
-            value={kind}
-            onChange={(e) => {
-              setKind(e.target.value as Kind | "");
-              setGroup("");
-            }}
-          >
-            <option value="">Categoría</option>
-            <KindOptions allowUnknown />
-          </select>
-          <select
-            aria-label="Filtrar por color"
-            value={color}
-            onChange={(e) => setColor(e.target.value as Color | "")}
-          >
-            <option value="">Color</option>
-            <ColorOptions />
-          </select>
-          <select
-            aria-label="Filtrar por moda"
-            value={gender}
-            onChange={(e) => setGender(e.target.value)}
-          >
-            <option value="">Toda la moda</option>
-            {genders.map((g) => (
-              <option key={g}>{g}</option>
-            ))}
-            <option value="unknown">Sin clasificar</option>
-          </select>
-          <button onClick={resetFilters}>Limpiar</button>
-        </div>
-      )}
-      <div className={s.gallery}>
-        {filtered.map((item) => (
-          <button
-            key={item.id}
-            className={s.card}
-            onClick={() => setDraft([item])}
-            aria-label={"Editar " + item.name}
-          >
-            <div className={s.picture}>
-              <Photo item={item} />
+              {demo ? "Armario de ejemplo" : "Mi armario"}
+            </h1>
+            <label className={s.search} data-show={search || !!query}>
+              <Search />
+              <input
+                type="search"
+                aria-label="Buscar prendas"
+                placeholder="Buscar prendas"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
+          </div>
+          <div className={s.tabs}>
+            <div>
+              {groups.map(([name, slot]) => (
+                <button
+                  key={name}
+                  aria-pressed={group === slot && !kind}
+                  onClick={() => {
+                    setGroup(slot);
+                    setKind("");
+                    if (!slot) setColor("");
+                  }}
+                >
+                  {name}
+                </button>
+              ))}
             </div>
-            <span>{item.name}</span>
-          </button>
-        ))}
-      </div>
-      {!filtered.length && (
-        <div className={s.empty}>
-          {data.garments.length ? (
-            <>
+            <button
+              aria-label="Más filtros"
+              aria-expanded={filters}
+              onClick={() => setFilters(!filters)}
+            >
+              <SlidersHorizontal />
+            </button>
+          </div>
+          {(filters || kind || color || gender) && (
+            <div className={s.filters}>
+              <select
+                aria-label="Filtrar por categoría"
+                value={kind}
+                onChange={(e) => {
+                  setKind(e.target.value as Kind | "");
+                  setGroup("");
+                }}
+              >
+                <option value="">Categoría</option>
+                <KindOptions allowUnknown />
+              </select>
+              <select
+                aria-label="Filtrar por color"
+                value={color}
+                onChange={(e) => setColor(e.target.value as Color | "")}
+              >
+                <option value="">Color</option>
+                <ColorOptions />
+              </select>
+              <select
+                aria-label="Filtrar por moda"
+                value={gender}
+                onChange={(e) => setGender(e.target.value)}
+              >
+                <option value="">Toda la moda</option>
+                {genders.map((g) => (
+                  <option key={g}>{g}</option>
+                ))}
+                <option value="unknown">Sin clasificar</option>
+              </select>
+              <button onClick={resetFilters}>Limpiar</button>
+            </div>
+          )}
+          <div className={s.gallery}>
+            {filtered.map((item) =>
+              demo ? (
+                <div className={s.card} key={item.id}>
+                  <div className={s.picture}>
+                    <Photo item={item} />
+                  </div>
+                  <span>{item.name}</span>
+                </div>
+              ) : (
+                <button
+                  key={item.id}
+                  className={s.card}
+                  onClick={() => setDraft([item])}
+                  aria-label={"Editar " + item.name}
+                >
+                  <div className={s.picture}>
+                    <Photo item={item} />
+                  </div>
+                  <span>
+                    {item.name}
+                    {isSampleGarment(item.id) && <small>De ejemplo</small>}
+                  </span>
+                </button>
+              ),
+            )}
+          </div>
+          {!filtered.length && (
+            <div className={s.empty}>
               <p>Sin coincidencias</p>
               <button onClick={resetFilters}>Quitar filtros</button>
-            </>
-          ) : (
-            <>
-              <p>Tu armario está vacío.</p>
-              <p>Describe tus prendas con texto o sube una foto.</p>{" "}
-              <button className={s.primary} onClick={() => setAdding(true)}>
-                <Plus />
-                Añadir prendas
-              </button>
-              {!data.outfits.length && (
-                <button className={s.trySample} onClick={toggleDemo}>
-                  Probar con prendas de ejemplo
-                </button>
-              )}
-            </>
+            </div>
           )}
-        </div>
+          {samples.length > 0 && (
+            <div className={s.legacySamples}>
+              <p>
+                Estas prendas de ejemplo se guardaron con una versión anterior.
+              </p>
+              <button
+                type="button"
+                className={s.trySample}
+                onClick={() => void remove(samples)}
+              >
+                Quitar prendas de ejemplo
+              </button>
+            </div>
+          )}
+          {!demo && (
+            <button className={s.link} onClick={() => setSettings(true)}>
+              Preferencias de moda
+            </button>
+          )}
+        </>
       )}
-      {demo && (
-        <div className={s.notice}>
-          <button onClick={toggleDemo}>Volver a mi armario</button>
-        </div>
-      )}
-      <button className={s.link} onClick={() => setSettings(true)}>
-        Preferencias de moda
-      </button>
       {settings && (
         <Modal title="Preferencias de moda" close={() => setSettings(false)}>
           <div className={s.list}>
@@ -281,7 +305,7 @@ export function Closet({
           </div>
         </Modal>
       )}
-      {adding && !draft.length && (
+      {!demo && adding && !draft.length && (
         <Modal
           title="Añadir prendas"
           close={() => {
@@ -309,11 +333,6 @@ export function Closet({
           </div>
           {photograph ? (
             <>
-              {demo && (
-                <p>
-                  Al guardar, tus prendas sustituirán al armario de ejemplo.
-                </p>
-              )}
               <PhotoEntry
                 accept={(photo, name) => {
                   const item = parseGarment(name);
@@ -364,11 +383,6 @@ export function Closet({
                   }
                 />
               </label>
-              {demo && (
-                <p>
-                  Al guardar, tus prendas sustituirán al armario de ejemplo.
-                </p>
-              )}
               <button className={s.primary} disabled={!text.trim()}>
                 Revisar prendas
               </button>
@@ -489,17 +503,10 @@ export function Closet({
               </fieldset>
             ))}
             {editing && (
-              <button type="button" onClick={() => remove(draft[0])}>
+              <button type="button" onClick={() => void remove([draft[0]])}>
                 <Trash2 />
                 Eliminar prenda
               </button>
-            )}
-            {demo && (
-              <p>
-                {editing
-                  ? "Al editar, conservarás el armario de ejemplo."
-                  : "Estas prendas sustituirán a las de ejemplo."}
-              </p>
             )}
             <div className={s.footer}>
               <button type="button" onClick={() => setDraft([])}>

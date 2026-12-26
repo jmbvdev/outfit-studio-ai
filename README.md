@@ -6,7 +6,7 @@ vesti.ai is a wardrobe planner with text entry, optional photographs and a local
 
 Use Node.js 22.12+ on the 22.x line, Node.js 24 LTS or Node.js 26 and npm. Run `npm ci` and `npm run dev`, then open the local address Vite prints.
 
-New wardrobes start empty. Describe your clothes or add a photo. Choose **Probar con prendas de ejemplo** to explore nine sample garments. **Volver a mi armario** leaves the preview without saving it. Adding your own clothes replaces the sample. Editing a sample garment or saving a sample outfit keeps the example wardrobe.
+Start with **Añadir mis prendas** to build your wardrobe from descriptions or photos. **Probar con prendas de ejemplo** opens a preview with nine sample garments and outfit recommendations. The preview stays separate from your wardrobe and ends when you choose **Salir del ejemplo**. If an earlier version saved sample garments to your wardrobe, use **Quitar prendas de ejemplo** to review their removal. The confirmation shows how many saved outfits use those items.
 
 Use **Añadir prendas** (the plus on mobile) and paste one item per line.
 

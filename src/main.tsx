@@ -15,7 +15,8 @@ import {
   newDraft,
   type Draft,
 } from "./draft";
-import { parseGarment } from "./garments";
+import { sampleGarments } from "./sampleWardrobe";
+import { Welcome } from "./Welcome";
 import s from "./Studio.module.css";
 
 const screens = [
@@ -23,17 +24,6 @@ const screens = [
   ["Crear", Sparkle],
   ["Guardados", Bookmark],
 ] as const;
-const examples = [
-  "Camisa blanca",
-  "Pantalón burdeos",
-  "Mocasines negros",
-  "Vaqueros azules",
-  "Bolso negro",
-  "Chaqueta camel",
-  "Botines marrones",
-  "Sandalias negras",
-  "Zapatillas blancas",
-].map((name, index) => ({ ...parseGarment(name), id: "example-" + index }));
 function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
   const [preferences, setPreferences] = useState(readPreferences);
   function prefer(next: Gender[]) {
@@ -56,22 +46,37 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
     setDraft(next);
     setDraftWarning(!writeDraft(next, sample));
   }
-  const data = demo ? { garments: examples, outfits: [] } : record.data;
-  function navigate(next: string) {
+  const welcoming =
+    !demo && !record.data.garments.length && !record.data.outfits.length;
+  const data = demo ? { garments: sampleGarments, outfits: [] } : record.data;
+  function enterDemo() {
+    setAdding(false);
+    setPreview(true);
+    changeDraft(newDraft(true), true);
+    navigate("Armario", "sample-title");
+  }
+  function leaveDemo(add = false) {
+    setPreview(false);
+    setAdding(add);
+    changeDraft(readDraft(false), false);
+    navigate("Armario", add ? undefined : "welcome-title");
+  }
+  function navigate(next: string, heading?: string) {
     setPage(next);
     window.scrollTo(0, 0);
-    if (next === "Crear")
+    if (heading) {
+      requestAnimationFrame(() =>
+        document.getElementById(heading)?.focus({ preventScroll: true }),
+      );
+    } else if (next === "Crear")
       requestAnimationFrame(() =>
         document.getElementById("request")?.focus({ preventScroll: true }),
       );
   }
   async function update(data: Wardrobe) {
+    if (demo) return false;
     try {
       setRecord(await save(record.revision, data));
-      if (demo) {
-        setPreview(false);
-        changeDraft(newDraft(), false);
-      }
       return true;
     } catch (error) {
       window.alert(
@@ -90,55 +95,71 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
           <div className={s.logo}>
             vesti<span>.ai</span>
           </div>
-          <nav>
-            {screens.map(([name, Icon]) => (
+          {!welcoming && (
+            <nav
+              aria-label={demo ? "Armario de ejemplo" : "Navegación principal"}
+            >
+              {screens
+                .filter(([name]) => !demo || name !== "Guardados")
+                .map(([name, Icon]) => (
+                  <button
+                    key={name}
+                    onClick={() => navigate(name)}
+                    aria-current={page === name ? "page" : undefined}
+                  >
+                    <Icon />
+                    {demo && name === "Armario" ? "Ejemplo" : name}
+                  </button>
+                ))}
+            </nav>
+          )}
+          {!welcoming && !demo && (
+            <div className={s.actions}>
               <button
-                key={name}
-                onClick={() => navigate(name)}
-                aria-current={page === name ? "page" : undefined}
+                className={s.mobile}
+                aria-label="Buscar"
+                onClick={() => {
+                  navigate("Armario");
+                  setSearch(!search);
+                }}
               >
-                <Icon />
-                {name}
+                <Search />
               </button>
-            ))}
-          </nav>
-          <div className={s.actions}>
-            <button
-              className={s.mobile}
-              aria-label="Buscar"
-              onClick={() => {
-                navigate("Armario");
-                setSearch(!search);
-              }}
-            >
-              <Search />
-            </button>
-            <button
-              aria-label="Añadir prendas"
-              className={s.add}
-              onClick={() => {
-                navigate("Armario");
-                setAdding(true);
-              }}
-            >
-              <Plus />
-              <span>Añadir prendas</span>
-            </button>
-          </div>
+              <button
+                aria-label="Añadir prendas"
+                className={s.add}
+                onClick={() => {
+                  navigate("Armario");
+                  setAdding(true);
+                }}
+              >
+                <Plus />
+                <span>Añadir prendas</span>
+              </button>
+            </div>
+          )}
         </div>
       </header>
       <main className={s.wrap}>
-        {page === "Guardados" ? (
+        {demo && (
+          <div className={s.demoBar}>
+            <p>Estás probando con prendas de ejemplo.</p>
+            <button type="button" onClick={() => leaveDemo()}>
+              Salir del ejemplo
+            </button>
+          </div>
+        )}
+        {page === "Guardados" && !welcoming ? (
           <Saved data={data} update={update} navigate={navigate} />
         ) : (
-          <div className={s.workspace} data-page={page}>
+          <div className={welcoming ? undefined : s.workspace} data-page={page}>
             <Closet
               key={demo ? "sample" : "personal"}
-              toggleDemo={() => {
-                setSearch(false);
-                setPreview(!demo);
-                changeDraft(demo ? readDraft(false) : newDraft(true), !demo);
-              }}
+              welcome={
+                welcoming ? (
+                  <Welcome add={() => setAdding(true)} explore={enterDemo} />
+                ) : undefined
+              }
               preferences={preferences}
               prefer={prefer}
               data={data}
@@ -148,34 +169,39 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
               setAdding={setAdding}
               search={search}
             />
-            <Planner
-              preferences={preferences}
-              key={record.revision + "-" + demo}
-              draft={draft}
-              setDraft={changeDraft}
-              draftWarning={draftWarning}
-              data={data}
-              update={update}
-              navigate={navigate}
-              demo={demo}
-            />
+            {!welcoming && (
+              <Planner
+                preferences={preferences}
+                key={record.revision + "-" + demo}
+                draft={draft}
+                setDraft={changeDraft}
+                draftWarning={draftWarning}
+                startWardrobe={() => leaveDemo(true)}
+                data={data}
+                update={update}
+                navigate={navigate}
+                demo={demo}
+              />
+            )}
           </div>
         )}
       </main>
-      <footer className={s.notice}>
-        {" "}
-        <Backup
-          data={data}
-          update={async (next) => {
-            if (!(await update(next))) return false;
-            changeDraft(newDraft(), false);
-            setSearch(false);
-            setAdding(false);
-            navigate("Armario");
-            return true;
-          }}
-        />
-      </footer>
+      {!demo && (
+        <footer className={s.notice}>
+          {" "}
+          <Backup
+            data={data}
+            update={async (next) => {
+              if (!(await update(next))) return false;
+              changeDraft(newDraft(), false);
+              setSearch(false);
+              setAdding(false);
+              navigate("Armario");
+              return true;
+            }}
+          />
+        </footer>
+      )}
     </>
   );
 }
