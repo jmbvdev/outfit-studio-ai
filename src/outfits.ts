@@ -14,6 +14,7 @@ import {
 import {
   contextScore,
   detectSituations,
+  readWeather,
   wantsLayer,
   type Situation,
 } from "./situations";
@@ -27,49 +28,8 @@ export type Rule = {
   color?: Color;
   details?: string[];
 };
-const styles = {
-  Minimalista: [
-    "Camisa",
-    "Camiseta",
-    "Chino",
-    "Pantalón de vestir",
-    "Mocasines",
-    "Blazer",
-    "Zapatos",
-    "Vestido midi",
-  ],
-  Streetwear: [
-    "Cargo",
-    "Vaquero",
-    "Sudadera",
-    "Zapatillas",
-    "Camiseta",
-    "Bomber",
-    "Jogger",
-  ],
-  Casual: ["Vaquero", "Cargo", "Zapatillas", "Camiseta", "Sudadera", "Shorts"],
-  Formal: [
-    "Camisa",
-    "Pantalón de vestir",
-    "Blazer",
-    "Chino",
-    "Mocasines",
-    "Blusa",
-    "Zapatos",
-    "Vestido",
-  ],
-  Deportivo: [
-    "Jogger",
-    "Leggings",
-    "Top deportivo",
-    "Zapatillas",
-    "Sudadera",
-    "Shorts",
-    "Camiseta",
-  ],
-} satisfies Record<string, Kind[]>;
-export type Style = keyof typeof styles | "";
-export const styleNames = Object.keys(styles) as Style[];
+import { createRanker, type Style } from "./ranking";
+export { styleNames, type Style } from "./ranking";
 export type Request = {
   rules: Rule[];
   gender?: Gender | "";
@@ -90,11 +50,13 @@ export function interpret(text: string): Request {
   let exclude = false;
   let pending: Rule | undefined;
   let style: Style = "";
-  const tokens = tokenize(text);
+  const { normalized, temperatures } = readWeather(text);
+  const tokens = tokenize(normalized);
   const { contexts, consumed, sources } = detectSituations(
     tokens.map((token) =>
       token.kind || token.detail || token.color ? "" : token.word,
     ),
+    temperatures,
   );
   for (const [i, { word, kind, color, detail }] of tokens.entries()) {
     if (consumed.has(i)) {
@@ -225,9 +187,10 @@ export function optionalJacket(
 
 export function suggest(
   garments: Garment[],
-  { rules, style, contexts, gender }: Request,
+  request: Request,
   preferences: Gender[] = [],
 ) {
+  const { rules, contexts } = request;
   const required = rules.filter((r) => !r.exclude);
   const allowed = garments.filter(
     (item) =>
@@ -253,9 +216,7 @@ export function suggest(
     ["dress", "shoes"],
   ];
   const extras: Slot[] = ["outer", "extra"];
-  const weights = new Map(
-    allowed.map((item) => [item, contextScore(item, contexts)]),
-  );
+  const rank = createRanker(allowed, request, preferences);
   const addLayer =
     wantsLayer(contexts) && !slots.includes("outer") && !skipsCoat(rules);
   const layouts = options
@@ -264,26 +225,16 @@ export function suggest(
   if (
     addLayer &&
     allowed.some(
-      (item) => kinds[item.kind][0] === "outer" && weights.get(item)! > 0,
+      (item) =>
+        kinds[item.kind][0] === "outer" &&
+        contextScore(
+          item,
+          contexts.filter((c) => wantsLayer([c])),
+        ) > 0,
     )
   ) {
     for (const layout of layouts) layout.push("outer");
   }
-  const favorites: Kind[] = style ? styles[style] : [];
-  const score = (item: Garment) =>
-    weights.get(item)! +
-    (item.gender &&
-    (gender
-      ? item.gender === gender
-      : gender !== "" && preferences.includes(item.gender))
-      ? 4
-      : 0) +
-    (style && item.style === style ? 6 : 0) +
-    5 *
-      Number(
-        (style === "Formal" && item.kind === "Pantalón") ||
-          favorites.some((kind) => matchesKind(item.kind, kind)),
-      );
   let best: Garment[] = [];
   let bestScore = -Infinity;
   let gap = "";
@@ -300,30 +251,40 @@ export function suggest(
       continue;
     }
     gap = "";
-    // Keep the highest scoring partial outfit for each set of unmet requirements.
-    let states = new Map<
-      string,
-      { items: Garment[]; remaining: Rule[]; points: number }
-    >();
-    states.set("", { items: [], remaining: required, points: 0 });
+    // Each requirement set keeps its own shortlist. A strong palette can
+    // never evict the only path that satisfies an explicit filter.
+    type Candidate = { items: Garment[]; remaining: Rule[]; points: number };
+    let states = new Map<string, Candidate[]>([
+      ["", [{ items: [], remaining: required, points: 0 }]],
+    ]);
     for (const group of groups) {
       const next: typeof states = new Map();
-      for (const state of states.values()) {
+      for (const candidates of states.values())
         for (const item of group) {
-          const remaining = state.remaining.filter(
+          const remaining = candidates[0].remaining.filter(
             (rule) => !matches(item, rule),
           );
           const key = remaining.map(describe).join("|");
-          const points = state.points + score(item);
-          if (points > (next.get(key)?.points ?? -Infinity))
-            next.set(key, { items: [...state.items, item], remaining, points });
+          const shortlist = next.get(key) ?? [];
+          for (const state of candidates) {
+            const items = [...state.items, item];
+            const points = rank(items);
+            const index = shortlist.findIndex((other) => other.points < points);
+            if (index < 0 && shortlist.length >= 12) continue;
+            shortlist.splice(index < 0 ? shortlist.length : index, 0, {
+              items,
+              remaining,
+              points,
+            });
+            if (shortlist.length > 12) shortlist.pop();
+          }
+          next.set(key, shortlist);
         }
-      }
       states = next;
     }
-    const choice = states.get("");
-    if (choice && choice.points / layout.length > bestScore) {
-      bestScore = choice.points / layout.length;
+    const choice = states.get("")?.[0];
+    if (choice && choice.points > bestScore) {
+      bestScore = choice.points;
       best = choice.items;
     }
   }
