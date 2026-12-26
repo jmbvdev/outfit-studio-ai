@@ -2,7 +2,10 @@ import { accepts, interpret } from "./outfits";
 import { expect, it } from "vitest";
 import { parseGarment } from "./garments";
 import {
+  addablePieces,
+  addSavedPiece,
   makeSavedOutfit,
+  removeSavedPiece,
   ownedAlternatives,
   replaceOwnedPiece,
   pendingAlternatives,
@@ -170,4 +173,86 @@ it("links a new owned piece when replacing a pending suggestion that now matches
     shirtSwap.name,
     otherPendingMatch.name,
   ]);
+});
+
+it("adds an owned coat by reference and avoids duplicate or excluded pieces", () => {
+  const coat = parseGarment("Abrigo camel");
+  const sneakers = parseGarment("Zapatillas blancas");
+  const closet = byId(jacket, coat, sneakers);
+  const planned = makeSavedOutfit(
+    "edited",
+    "Cena",
+    savedPieces(outfit, closet),
+    interpret("sin zapatillas"),
+  );
+  expect(addablePieces(planned, closet)).toEqual([coat]);
+  const edited = addSavedPiece(planned, closet, coat.id);
+  expect(edited.garmentIds).toEqual([jacket.id, coat.id]);
+  expect(edited.pending).toBe(planned.pending);
+  expect(addSavedPiece(edited, closet, coat.id)).toBe(edited);
+  expect(addSavedPiece(planned, closet, sneakers.id)).toBe(planned);
+  expect(addSavedPiece(planned, closet, "unknown")).toBe(planned);
+  expect(closet.get(coat.id)).toBe(coat);
+});
+
+it("removes a referenced accessory without changing the wardrobe or other filters", () => {
+  const scarf = parseGarment("Bufanda roja");
+  const closet = byId(jacket, scarf, shoes);
+  const draft = makeSavedOutfit(
+    "accessory",
+    "Paseo",
+    [
+      { item: jacket, owned: true },
+      { item: scarf, owned: true },
+      { item: shoes, owned: true },
+    ],
+    interpret("paseo con chaqueta azul y bufanda roja sin sandalias"),
+  );
+  const edited = removeSavedPiece(draft, closet, { item: scarf, owned: true });
+  expect(edited.garmentIds).toEqual([jacket.id, shoes.id]);
+  expect(closet.get(scarf.id)).toBe(scarf);
+  expect(edited.criteria?.rules).toEqual(
+    draft.criteria?.rules.filter((rule) => rule.kind !== "Bufanda"),
+  );
+  expect(edited.criteria?.contexts).toEqual(["Paseo"]);
+});
+
+it("can remove a pending piece, including when it has since appeared in the wardrobe", () => {
+  const found = parseGarment(shirt.name);
+  const closet = byId(jacket, found);
+  const matched = savedPieces(outfit, closet).find(
+    (piece) => piece.item === found,
+  )!;
+  const edited = removeSavedPiece(outfit, closet, matched);
+  expect(edited.garmentIds).toEqual([jacket.id]);
+  expect(edited.pending?.map((item) => item.id)).toEqual([shoes.id]);
+  expect(closet.get(found.id)).toBe(found);
+  const purePending = removeSavedPiece(edited, closet, {
+    item: jacket,
+    owned: true,
+  });
+  expect(purePending.garmentIds).toEqual([]);
+  const last = savedPieces(purePending, closet)[0];
+  expect(last.owned).toBe(false);
+  expect(removeSavedPiece(purePending, closet, last)).toBe(purePending);
+});
+
+it("allows removing down to one wardrobe piece and keeps a still-satisfied color rule", () => {
+  const other = parseGarment("Camisa azul");
+  const closet = byId(jacket, other);
+  const draft = makeSavedOutfit(
+    "tone",
+    "Azules",
+    [
+      { item: jacket, owned: true },
+      { item: other, owned: true },
+    ],
+    interpret("con algo azul"),
+  );
+  const edited = removeSavedPiece(draft, closet, { item: other, owned: true });
+  expect(edited.garmentIds).toEqual([jacket.id]);
+  expect(edited.criteria?.rules).toEqual(draft.criteria?.rules);
+  expect(removeSavedPiece(edited, closet, { item: jacket, owned: true })).toBe(
+    edited,
+  );
 });

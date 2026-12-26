@@ -1,6 +1,7 @@
 import { kinds, normalize, type Garment } from "./garments";
 import type { Outfit, OutfitCriteria, PendingGarment } from "./storage";
-import { rankedSwaps, type Request } from "./outfits";
+import { accepts, rankedSwaps, type Request } from "./outfits";
+import { createRanker } from "./ranking";
 import { outfitIdeas } from "./outfitIdeas";
 
 export type OutfitPiece = { item: Garment; owned: boolean };
@@ -213,4 +214,72 @@ export function replaceOwnedPiece(
     garmentIds: [...outfit.garmentIds, replacementId],
     pending: pending?.length ? pending : undefined,
   };
+}
+
+export function addablePieces(outfit: Outfit, wardrobe: Map<string, Garment>) {
+  const request = savedRequest(outfit);
+  const items = savedPieces(outfit, wardrobe).map((piece) => piece.item);
+  const used = new Set(items.map((item) => item.id));
+  const exclusions = request.rules.filter((rule) => rule.exclude);
+  const options = [...wardrobe.values()].filter(
+    (item) => !used.has(item.id) && accepts([item], exclusions),
+  );
+  const rank = createRanker([...items, ...options], request, []);
+  return options
+    .map((item) => ({ item, score: rank([...items, item]) }))
+    .sort((a, b) => b.score - a.score)
+    .map((option) => option.item);
+}
+
+export function addSavedPiece(
+  outfit: Outfit,
+  wardrobe: Map<string, Garment>,
+  id: string,
+): Outfit {
+  const item = wardrobe.get(id);
+  if (
+    !item ||
+    savedPieces(outfit, wardrobe).some((piece) => piece.item.id === id) ||
+    !accepts(
+      [item],
+      outfit.criteria?.rules.filter((rule) => rule.exclude) ?? [],
+    )
+  )
+    return outfit;
+  return { ...outfit, garmentIds: [...outfit.garmentIds, id] };
+}
+
+export function removeSavedPiece(
+  outfit: Outfit,
+  wardrobe: Map<string, Garment>,
+  piece: OutfitPiece,
+): Outfit {
+  const before = savedPieces(outfit, wardrobe);
+  const target = before.find(
+    (candidate) =>
+      candidate.item.id === piece.item.id && candidate.owned === piece.owned,
+  );
+  if (!target || before.length <= 1) return outfit;
+  const pendingId = target.owned ? target.pendingId : target.item.id;
+  const next = { ...outfit };
+  if (pendingId !== undefined) {
+    const pending = outfit.pending?.filter(
+      (candidate) => candidate.id !== pendingId,
+    );
+    next.pending = pending?.length ? pending : undefined;
+  } else {
+    next.garmentIds = outfit.garmentIds.filter((id) => id !== target.item.id);
+  }
+  if (outfit.criteria) {
+    const previousItems = before.map(({ item }) => item);
+    const remainingItems = savedPieces(next, wardrobe).map(({ item }) => item);
+    const rules = outfit.criteria.rules.filter(
+      (rule) =>
+        rule.exclude ||
+        !accepts(previousItems, [rule]) ||
+        accepts(remainingItems, [rule]),
+    );
+    next.criteria = { ...outfit.criteria, rules };
+  }
+  return next;
 }

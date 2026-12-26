@@ -4,14 +4,19 @@ import { styleCues, seasons } from "./garments";
 import { kinds, colors, type Garment } from "./garments";
 import type { Wardrobe, Outfit } from "./storage";
 
+function needsVersion2(outfit: Outfit) {
+  return (
+    outfit.pending !== undefined ||
+    outfit.criteria !== undefined ||
+    outfit.garmentIds.length < 2 ||
+    outfit.garmentIds.length > 5
+  );
+}
+
 export function serialize(data: Wardrobe) {
   return JSON.stringify(
     {
-      version: data.outfits.some(
-        (outfit) => outfit.pending?.length || outfit.criteria,
-      )
-        ? 2
-        : 1,
+      version: data.outfits.some(needsVersion2) ? 2 : 1,
       garments: data.garments,
       outfits: data.outfits,
     },
@@ -61,8 +66,6 @@ function outfit(value: unknown): value is Outfit {
     filled(value.id) &&
     filled(value.name) &&
     Array.isArray(value.garmentIds) &&
-    value.garmentIds.length >= 1 &&
-    value.garmentIds.length <= 5 &&
     value.garmentIds.every(filled) &&
     new Set(value.garmentIds).size === value.garmentIds.length &&
     pendingValid(value.pending, value.garmentIds) &&
@@ -70,14 +73,8 @@ function outfit(value: unknown): value is Outfit {
   );
 }
 function pendingValid(pending: unknown, garmentIds: string[]) {
-  if (pending === undefined) return garmentIds.length >= 2;
-  if (
-    !Array.isArray(pending) ||
-    !pending.length ||
-    pending.length + garmentIds.length < 2 ||
-    pending.length + garmentIds.length > 5
-  )
-    return false;
+  if (pending === undefined) return garmentIds.length > 0;
+  if (!Array.isArray(pending) || !pending.length) return false;
   const ids = new Set(garmentIds);
   for (const item of pending) {
     if (!garment(item) || item.photo !== undefined || ids.has(item.id))
@@ -124,11 +121,7 @@ export function parseBackup(text: string): Wardrobe {
     !value.garments.every(garment) ||
     !Array.isArray(value.outfits) ||
     !value.outfits.every(outfit) ||
-    (value.version === 1 &&
-      value.outfits.some(
-        (item: Outfit) =>
-          item.pending !== undefined || item.criteria !== undefined,
-      ))
+    (value.version === 1 && value.outfits.some(needsVersion2))
   )
     throw new Error("Invalid backup format");
 
