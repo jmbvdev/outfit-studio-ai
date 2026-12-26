@@ -39,6 +39,20 @@ test("preserves complete dresses and skirts without requiring trousers", () => {
   expect(photo([5, 18, 32, 29, 24]).regions[0]?.kind).toBe("Falda");
 });
 
+test("keeps a low-confidence lower garment between a shirt and exposed legs", () => {
+  const { regions } = photo(
+    [11, 25, 2, 12, 10],
+    [4, 18, 12, 27, 24],
+    [6, 21, 36, 21, 7, 0.8],
+    [12, 22, 43, 8, 12],
+    [13, 33, 43, 8, 12],
+  );
+  expect(regions.map(({ kind }) => kind)).toEqual([
+    "Parte de arriba",
+    "Pantalón",
+  ]);
+});
+
 test("keeps two separate flat-lay pieces of the same kind", () => {
   expect(
     photo([4, 6, 12, 19, 24], [4, 38, 13, 19, 24]).regions.map(

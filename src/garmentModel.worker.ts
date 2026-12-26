@@ -15,7 +15,7 @@ env.wasm.wasmPaths = {
 const models = {
   segment: { file: "garment-segformer-b0.onnx", side: 512, output: "logits" },
   classify: {
-    file: "garment-tinyclip-vision-v2.onnx",
+    file: "garment-tinyclip-vision-v3.onnx",
     side: 224,
     output: "scores",
   },

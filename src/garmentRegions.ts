@@ -1,4 +1,5 @@
 import type { Kind } from "./garments";
+import { garmentContext } from "./garmentContext";
 
 // SegFormer B0 label IDs from the ATR training dataset.
 const classes = {
@@ -81,6 +82,7 @@ export function garmentRegions(
   const regions = new Map<number, GarmentRegion>();
   const flatLay = face < size * 0.003 && hands < size * 0.003;
   const extraComponents = new Map<number, GarmentRegion[]>();
+  const smallBottoms: GarmentRegion[] = [];
   for (let index = 0; index < size; index++) {
     const label = labels[index];
     const kind = classes[label as keyof typeof classes];
@@ -120,8 +122,27 @@ export function garmentRegions(
     if (
       pixels.length < size * minFraction ||
       margin < pixels.length * (shoe ? 0.8 : 1.25)
-    )
+    ) {
+      if (
+        !flatLay &&
+        (label === 5 || label === 6) &&
+        pixels.length >= size * 0.0025 &&
+        margin >= pixels.length * 0.55
+      ) {
+        const candidate = {
+          kind,
+          labels: [label],
+          pixels,
+          bounds: { left, top, right, bottom },
+        };
+        if (
+          !isClipped(pixels, candidate.bounds, width, height) &&
+          garmentContext(candidate, labels, width, height).bareLegs
+        )
+          smallBottoms.push(candidate);
+      }
       continue;
+    }
     const region = {
       kind,
       labels: [label],
@@ -162,6 +183,21 @@ export function garmentRegions(
   }
 
   const upper = regions.get(4);
+  if (upper && !regions.has(5) && !regions.has(6) && !regions.has(7)) {
+    const { left, right, top, bottom } = upper.bounds;
+    const torsoHeight = bottom - top + 1;
+    const shorts = smallBottoms
+      .filter(
+        ({ bounds: box }) =>
+          box.right >= left &&
+          box.left <= right &&
+          box.top >= bottom - torsoHeight * 0.12 &&
+          box.top <= bottom + torsoHeight * 0.32 &&
+          box.right - box.left + 1 >= (right - left + 1) * 0.32,
+      )
+      .sort((a, b) => b.pixels.length - a.pixels.length)[0];
+    if (shorts) regions.set(shorts.labels[0], shorts);
+  }
   const separated = [...regions.values()];
   const gap = Math.max(2, Math.round(Math.min(width, height) * 0.025));
   // A second well-separated area can be another item in a flat lay.
@@ -204,6 +240,7 @@ export function garmentRegions(
       (a, b) => a.bounds.top - b.bounds.top,
     ),
     flatLay,
+    labels,
     longLayer,
   };
 }

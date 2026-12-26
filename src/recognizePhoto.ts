@@ -1,12 +1,13 @@
 import { garmentRegions, type GarmentRegion } from "./garmentRegions";
 import { assignFlatParts, flatPhotoParts } from "./flatPhoto";
+import { garmentContext } from "./garmentContext";
 import { regionOpacity } from "./garmentEdges";
 import { maskedPhoto, photoWithOpacity } from "./guidedCanvas";
 import { encodePhoto, samplePhoto, type PhotoDraft } from "./photo";
 import { colorsFromPhotoPixels } from "./photoColors";
 import { photoDetailSuggestions, shortSleeveShape } from "./photoDetails";
 import { textureHint, visualSignature } from "./visualMatch";
-import { kinds, type Kind } from "./garments";
+import { colors, kinds, type Kind } from "./garments";
 import type { ModelRequest, ModelResult } from "./garmentModel.worker";
 
 import {
@@ -191,6 +192,9 @@ export async function recognizePhoto(
             {
               aspect: aspects[index],
               longLayer,
+              context: region.labels.length
+                ? garmentContext(region, detected.labels, width, height)
+                : undefined,
               mixed: region === mixedRegion,
               overlappingTop: region === overlappingTop,
             },
@@ -220,6 +224,13 @@ export async function recognizePhoto(
     )
       label = "Chaqueta";
     const sample = samplePhoto(crop);
+    const detectedColors = sample && colorsFromPhotoPixels(sample.data);
+    if (
+      label === "Shorts vaqueros" &&
+      detectedColors &&
+      !["Azul", "Negro", "Blanco"].includes(colors[detectedColors.color][1])
+    )
+      label = "Shorts";
     if (
       detected.flatLay &&
       label === "Vestido" &&
@@ -240,7 +251,7 @@ export async function recognizePhoto(
       {
         name: label,
         photo: encodePhoto(crop),
-        colors: sample && colorsFromPhotoPixels(sample.data),
+        colors: detectedColors,
         suggestedDetails,
         signature,
       },

@@ -1,12 +1,21 @@
 import { expect, it } from "vitest";
-import { classifyCrop } from "./garmentClassification";
+import { classifyCrop, scoreCount } from "./garmentClassification";
 
 const widths = [3, 2, 2, 1, 4, 2, 4, 3, 3, 3];
-const scores = (visual: number[], text: number[] = Array(33).fill(0.35)) =>
-  Float32Array.from([
+const wornWidths = [3, 3, 2, 2, 3, 2, 2, 2, 2, 2, 2, 2];
+const scores = (
+  visual: number[],
+  text: number[] = Array(33).fill(0.35),
+  worn: number[] = Array(12).fill(0.35),
+) => {
+  const values = Float32Array.from([
     ...text,
     ...visual.flatMap((score, i) => Array(widths[i]).fill(score)),
+    ...worn.flatMap((score, i) => Array(wornWidths[i]).fill(score)),
   ]);
+  expect(values).toHaveLength(scoreCount);
+  return values;
+};
 
 it("uses a close visual tee match even when the text favors jackets", () => {
   const text = Array(33).fill(0.38);
@@ -66,4 +75,64 @@ it("corrects a confidently matched tank without relabeling a dress", () => {
   expect(
     classifyCrop("Vestido", dress, { aspect: 0.7, longLayer: false }),
   ).toBe("Vestido");
+});
+
+it("uses evidence of exposed legs when a worn pair looks unlike a flat catalog example", () => {
+  const value = scores(
+    [0.85, 0.72, 0.84, 0.79, 0.85, 0.85, 0.864, 0.854, 0.873, 0.76],
+    undefined,
+    [0.39, 0.39, 0.39, 0.4, 0.416, 0.402, 0.389, 0.415, 0.39, 0.383, 0.29, 0.3],
+  );
+  const context = {
+    bareLegs: true,
+    legExposure: 0.4,
+    armExposure: 0,
+    upperArmExposure: 0,
+    faceAbove: false,
+    splitHem: true,
+  };
+  expect(
+    classifyCrop("Pantalón", value, {
+      aspect: 1.17,
+      longLayer: false,
+      context,
+    }),
+  ).toBe("Shorts");
+  expect(
+    classifyCrop("Pantalón", value, {
+      aspect: 0.52,
+      longLayer: false,
+      context: {
+        ...context,
+        bareLegs: false,
+        legExposure: 0.02,
+        splitHem: false,
+      },
+    }),
+  ).toBe("Pantalón");
+});
+
+it("keeps a short-sleeve tee when shoulder exposure is too small for a tank", () => {
+  const value = scores(
+    [0.773, 0.682, 0.736, 0.726, 0.782, 0.754, 0.753, 0.713, 0.744, 0.708],
+    undefined,
+    [
+      0.384, 0.38, 0.368, 0.382, 0.362, 0.355, 0.34, 0.366, 0.35, 0.366, 0.264,
+      0.269,
+    ],
+  );
+  expect(
+    classifyCrop("Parte de arriba", value, {
+      aspect: 0.9,
+      longLayer: true,
+      context: {
+        bareLegs: false,
+        legExposure: 0,
+        faceAbove: true,
+        armExposure: 0.12,
+        upperArmExposure: 0.07,
+        splitHem: false,
+      },
+    }),
+  ).toBe("Camiseta");
 });

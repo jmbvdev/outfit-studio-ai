@@ -53,10 +53,21 @@ const variants: Partial<Record<Kind, Variant[]>> = {
   Vestido: [
     [37, "cuello redondo"],
     [38, "cuello camisero", "botones"],
+    [39, "tirantes", "corto"],
     [40, "cuello en pico"],
+    [41, "largo", "tirantes"],
     [42, "cuello alto", "punto"],
   ],
   Camiseta: [[3], [115, "oversize"], [116, "slim fit"]],
+  "Camiseta de tirantes": [[4, "tirantes"]],
+  Shorts: [
+    [26, "corto"],
+    [27, "largo"],
+  ],
+  Bermudas: [
+    [27, "largo"],
+    [26, "corto"],
+  ],
   Blazer: [[47], [117], [118], [119, "oversize"]],
   Pantalón: [[17], [23], [124, "wide leg"], [125, "slim fit"]],
   Vaquero: [
@@ -108,6 +119,9 @@ function traits(text: string) {
   if (/\b(espiga|herringbone)\b/.test(words)) tags.add("espiga");
   if (/\b(ribbed|rib knit)\b/.test(words)) tags.add("canalé");
   if (/\b(quilted|acolchad[oa])\b/.test(words)) tags.add("acolchado");
+  if (/\b(ciclismo|cycling|ciclista)\b/.test(words)) tags.add("ciclismo");
+  if (/\b(tirantes finos|spaghetti straps)\b/.test(words))
+    tags.add("tirantes finos");
   return tags;
 }
 
@@ -155,6 +169,12 @@ export function referencesFor(item: MatchItem): Match[] {
       if (!group.some((t) => weights.has(t))) weights.set(tag, score);
     }
   }
+  if (
+    item.kind === "Shorts" &&
+    ["Azul denim", "Índigo"].includes(item.color) &&
+    !weights.has("denim")
+  )
+    weights.set("denim", 1);
 
   const ref: CatalogReference = { kind: item.kind, color: item.color };
   // Smooth cloth alone is not evidence for a high-neck pullover. Without
@@ -177,6 +197,13 @@ export function referencesFor(item: MatchItem): Match[] {
   const candidates = new Map<number, string[]>([[standard, []]]);
   for (const [id, ...features] of variants[item.kind] ?? [])
     candidates.set(id, features);
+  if (item.kind === "Shorts") {
+    if (weights.has("denim")) candidates.set(28, ["denim"]);
+    if (weights.has("ciclismo")) candidates.set(29, ["ciclismo"]);
+  }
+  if (item.kind === "Camiseta de tirantes" && weights.has("tirantes finos")) {
+    candidates.set(6, ["tirantes finos"]);
+  }
   const primary = silhouette({
     ...item,
     gender: undefined,

@@ -10,14 +10,16 @@ Copyright (c) Microsoft Corporation.
 https://github.com/microsoft/Cream/tree/main/TinyCLIP
 Source: onnx-community/TinyCLIP-ViT-8M-16-Text-3M-YFCC15M-ONNX,
 revision 9463a9c508a344c837ffefe9d724f3827bf2dc79, onnx/model_quantized.onnx
-garment-tinyclip-vision-v2.onnx (9,055,781 bytes) keeps the vision graph.
+garment-tinyclip-vision-v3.onnx (9,115,807 bytes) keeps the vision graph.
 Its score output compares the normalized image embedding with the original
-33 prompt embeddings and 27 image embeddings from the bundled catalog.
+33 original prompt embeddings, 27 image embeddings from the bundled catalog,
+and 27 additional prompts describing summer clothing worn by a person.
 The exemplars use the same CLIP normalization, a 199 px longest side and
 pearl-gray padding to 224 square. The ONNX metadata records the prompt
 tokens and catalog IDs. The additional image embeddings use public catalog
 assets only.
-SHA-256: e30782fe6bc704573129a4921ac07e55e81b79812f894dd1646d1bacc008a950
+The additional prompt text and token IDs are recorded in the ONNX metadata.
+SHA-256: 8138704cd7c87ae96342f7d5b233378e2a21396b11a3e3cdb2a8baf8c3634e2a
 
 MIT License
 
