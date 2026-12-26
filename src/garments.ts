@@ -8,6 +8,7 @@ export { colors, type Color } from "./colors";
 export const referencePatterns = [
   "rayas horizontales",
   "rayas verticales",
+  "rayas finas verticales",
   "cuadros",
   "lunares",
 ] as const;

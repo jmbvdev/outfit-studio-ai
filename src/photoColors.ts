@@ -60,6 +60,8 @@ export function colorsFromPhotoPixels(
   let foreground = 0;
   let darkBlue = 0;
   let background = 0;
+  let warmNeutral = 0;
+  let lightBeige = 0;
   for (let offset = 0; offset < rgba.length; offset += 4) {
     const alpha = rgba[offset + 3];
     if (alpha <= 32) background++;
@@ -68,6 +70,14 @@ export function colorsFromPhotoPixels(
     // Underexposed navy can be closer to the black swatch in lightness.
     // Require a consistent blue cast across the garment, not just shadows.
     const blue = rgba[offset + 2];
+    const red = rgba[offset];
+    const green = rgba[offset + 1];
+    // Tan fabric in shade can vote for both camel and sage. Look for
+    // the same warm, low-chroma hue in well-lit areas before correcting it.
+    if (red > green && green > blue && red - blue >= 20 && red - blue < 60) {
+      warmNeutral++;
+      if (red >= 200 && green >= 180 && blue >= 148) lightBeige++;
+    }
     if (
       blue < 80 &&
       blue - rgba[offset] >= 6 &&
@@ -103,6 +113,17 @@ export function colorsFromPhotoPixels(
     primary.shade.name === "Negro" && darkBlue > foreground * 0.5
       ? palette.find((shade) => shade.name === "Azul marino")!
       : primary.shade;
+  if (
+    main.name === "Camel" &&
+    warmNeutral >= foreground * 0.8 &&
+    lightBeige >= foreground * 0.08 &&
+    !shades.some(
+      ({ family, count }) =>
+        !["Marrón", "Beige", "Verde"].includes(family) &&
+        count >= foreground * 0.15,
+    )
+  )
+    return { color: "Beige" };
   const secondary = alternatives.find(({ shade, count }) => {
     if (shade.family === main.family) return false;
     if (count / foreground < 0.18) return false;

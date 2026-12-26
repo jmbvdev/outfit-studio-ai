@@ -144,6 +144,7 @@ const groups = [
     "capucha",
   ],
   ["rayas", "cuadros", "lunares", "liso", ...unavailablePrints],
+  ["slim fit", "wide leg", "oversize", "skinny", "baggy"],
 ];
 
 type MatchItem = Garment & {
@@ -185,9 +186,11 @@ export function referencesFor(item: MatchItem): Match[] {
     const source = [item.details, item.name, hints].find((t) =>
       /vertical|horizontal/i.test(t),
     );
-    ref.pattern = /vertical/i.test(source ?? "")
-      ? "rayas verticales"
-      : "rayas horizontales";
+    ref.pattern = /rayas finas verticales/i.test(source ?? "")
+      ? "rayas finas verticales"
+      : /vertical/i.test(source ?? "")
+        ? "rayas verticales"
+        : "rayas horizontales";
   } else if (weights.has("cuadros")) ref.pattern = "cuadros";
   else if (weights.has("lunares")) ref.pattern = "lunares";
   // A second detected color alone does not tell us where to put it.
@@ -197,6 +200,9 @@ export function referencesFor(item: MatchItem): Match[] {
   const candidates = new Map<number, string[]>([[standard, []]]);
   for (const [id, ...features] of variants[item.kind] ?? [])
     candidates.set(id, features);
+  if (standard === 112 || standard === 113)
+    candidates.set(standard, ["cuello camisero", "botones"]);
+  if (standard === 114) candidates.set(standard, ["oversize"]);
   if (item.kind === "Shorts") {
     if (weights.has("denim")) candidates.set(28, ["denim"]);
     if (weights.has("ciclismo")) candidates.set(29, ["ciclismo"]);
@@ -212,8 +218,12 @@ export function referencesFor(item: MatchItem): Match[] {
   });
   if (primary !== undefined && !candidates.has(primary))
     candidates.set(primary, []);
+  const preferredCut =
+    item.gender && silhouette({ ...item, name: "", details: "" });
   const signature = item.review?.signature;
   const ranked = Array.from(candidates).flatMap(([source, traits]) => {
+    if (ref.pattern?.startsWith("rayas") && traits.includes("cuadros"))
+      return [];
     const options = new Map<number, string | undefined>([
       [source, undefined],
       ...(finishes.get(source) ?? []),
@@ -249,11 +259,16 @@ export function referencesFor(item: MatchItem): Match[] {
       const paddingPenalty =
         features.includes("acolchado") && !weights.has("acolchado") ? 1 : 0;
       // Let the original win close ties unless the texture is a clear match.
-      const finishPenalty = finish && !weights.has(finish) ? 0.18 : 0;
+      // Fine patterns inflate grain measurements, so prefer a plain base.
+      const finishPenalty =
+        finish && !weights.has(finish) ? (ref.pattern ? 0.9 : 0.18) : 0;
+      const cutBonus =
+        source === preferredCut && preferredCut !== primary ? 0.8 : 0;
       return {
         base: id,
         source,
-        score: score - distance * 0.8 - paddingPenalty - finishPenalty,
+        score:
+          score + cutBonus - distance * 0.8 - paddingPenalty - finishPenalty,
       };
     });
   });

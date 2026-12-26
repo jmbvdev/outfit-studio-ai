@@ -70,6 +70,22 @@ test("pairs two complete shoes and skips a pair with a cut-off shoe", () => {
   expect(photo(right, [10, 18, 53, 7, 11]).regions).toEqual([]);
 });
 
+test("pairs complete shoes when a stride confuses left and right labels", () => {
+  const scene: Parameters<typeof photo> = [
+    [6, 20, 25, 28, 22],
+    [9, 12, 49, 9, 7, 0.6],
+    [9, 42, 44, 9, 8, 0.5],
+  ];
+  expect(photo(...scene).regions.map((r) => r.kind)).toEqual([
+    "Pantalón",
+    "Zapatos",
+  ]);
+  expect(photo(...scene.slice(0, 2)).regions.map((r) => r.kind)).toEqual([
+    "Pantalón",
+  ]);
+  expect(photo(...scene.slice(1)).regions).toEqual([]);
+});
+
 test("rejects bare body pixels, tiny fragments and uncertain clothing labels", () => {
   expect(
     photo([11, 22, 10, 19, 20], [4, 12, 33, 6, 4], [7, 32, 38, 17, 22, 0.4])

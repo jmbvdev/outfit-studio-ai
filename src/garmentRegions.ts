@@ -83,6 +83,7 @@ export function garmentRegions(
   const flatLay = face < size * 0.003 && hands < size * 0.003;
   const extraComponents = new Map<number, GarmentRegion[]>();
   const smallBottoms: GarmentRegion[] = [];
+  const possibleShoes: GarmentRegion[] = [];
   for (let index = 0; index < size; index++) {
     const label = labels[index];
     const kind = classes[label as keyof typeof classes];
@@ -117,6 +118,15 @@ export function garmentRegions(
       }
     }
     const shoe = kind === "Zapatos";
+    if (
+      shoe &&
+      pixels.length >= size * 0.003 &&
+      margin >= pixels.length * 0.4
+    ) {
+      const bounds = { left, top, right, bottom };
+      if (!isClipped(pixels, bounds, width, height))
+        possibleShoes.push({ kind, labels: [label], pixels, bounds });
+    }
     const smallAccessory = label === 1 || label === 16 || label === 17;
     const minFraction = shoe ? 0.001 : smallAccessory ? 0.005 : 0.008;
     if (
@@ -162,8 +172,32 @@ export function garmentRegions(
     if (isClipped(pixels, bounds, width, height)) regions.delete(label);
   }
 
-  const leftShoe = regions.get(9);
-  const rightShoe = regions.get(10);
+  let leftShoe = regions.get(9);
+  let rightShoe = regions.get(10);
+  // During a stride both feet can receive the same side label. Require
+  // two similarly sized, separate components near the trouser hems.
+  const pants = regions.get(6)?.bounds;
+  if (pants && (!leftShoe || !rightShoe)) {
+    const length = pants.bottom - pants.top + 1;
+    const [a, b] = possibleShoes
+      .filter(
+        ({ bounds }) =>
+          bounds.top >= pants.bottom - length * 0.25 &&
+          bounds.top <= pants.bottom + length * 0.25 &&
+          bounds.left <= pants.right + length * 0.2 &&
+          bounds.right >= pants.left - length * 0.2,
+      )
+      .sort((a, b) => b.pixels.length - a.pixels.length);
+    if (
+      a &&
+      b &&
+      a.pixels.length <= b.pixels.length * 2.5 &&
+      (a.bounds.right < b.bounds.left || b.bounds.right < a.bounds.left)
+    ) {
+      leftShoe = a;
+      rightShoe = b;
+    }
+  }
   regions.delete(9);
   regions.delete(10);
   if (leftShoe && rightShoe) {

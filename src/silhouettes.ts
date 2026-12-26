@@ -160,6 +160,8 @@ export function fabric(
     : item.color === "Blanco"
       ? "#34343a"
       : "#f5f2ee";
+  if (item.details === "rayas finas verticales")
+    return `repeating-linear-gradient(90deg,${primary} 0 1.6%,${accent} 1.6% 2.3%)`;
   if (
     item.details === "rayas horizontales" ||
     item.details === "rayas verticales"

@@ -5,7 +5,12 @@ import { regionOpacity } from "./garmentEdges";
 import { maskedPhoto, photoWithOpacity } from "./guidedCanvas";
 import { encodePhoto, samplePhoto, type PhotoDraft } from "./photo";
 import { colorsFromPhotoPixels } from "./photoColors";
-import { photoDetailSuggestions, shortSleeveShape } from "./photoDetails";
+import {
+  fineVerticalStripes,
+  photoDetailSuggestions,
+  shortSleeveShape,
+  taperedLegs,
+} from "./photoDetails";
 import { textureHint, visualSignature } from "./visualMatch";
 import { colors, kinds, type Kind } from "./garments";
 import type { ModelRequest, ModelResult } from "./garmentModel.worker";
@@ -168,12 +173,18 @@ export async function recognizePhoto(
   }
   const toClassify = regions.filter(({ kind }) => shouldClassify(kind));
   const names = new Map<GarmentRegion, string | undefined>();
+  const stripes = new Map<GarmentRegion, { blueOnWhite: boolean }>();
   if (toClassify.length) {
     const size = 3 * 224 * 224;
     const pixels = new Float32Array(toClassify.length * size);
     const aspects: number[] = [];
     toClassify.forEach((region, index) => {
       const crop = cropRegion(source, region, width, height);
+      if (region.kind === "Parte de arriba") {
+        const detail = samplePhoto(crop, 400);
+        const pattern = detail && fineVerticalStripes(detail);
+        if (pattern) stripes.set(region, pattern);
+      }
       aspects.push(crop.width / crop.height);
       pixels.set(modelPixels(crop, "classify"), index * size);
     });
@@ -191,6 +202,7 @@ export async function recognizePhoto(
             result.data.subarray(index * scoreCount, (index + 1) * scoreCount),
             {
               aspect: aspects[index],
+              pinstripes: stripes.has(region),
               longLayer,
               context: region.labels.length
                 ? garmentContext(region, detected.labels, width, height)
@@ -240,7 +252,19 @@ export async function recognizePhoto(
       label = "Camiseta";
     const kind = Object.hasOwn(kinds, label) ? (label as Kind) : "Otra";
     const signature = sample && visualSignature(sample);
-    const suggestedDetails = sample ? photoDetailSuggestions(sample, kind) : [];
+    const pattern = stripes.get(region);
+    const suggestedDetails = pattern
+      ? ["rayas finas verticales"]
+      : sample
+        ? photoDetailSuggestions(sample, kind)
+        : [];
+    if (
+      sample &&
+      kind === "Pantalón" &&
+      !detected.flatLay &&
+      taperedLegs(sample)
+    )
+      suggestedDetails.push("slim fit");
     const texture = signature && textureHint(signature);
     if (
       texture &&
@@ -251,7 +275,12 @@ export async function recognizePhoto(
       {
         name: label,
         photo: encodePhoto(crop),
-        colors: detectedColors,
+        colors:
+          pattern?.blueOnWhite &&
+          detectedColors &&
+          ["Blanco", "Gris", "Azul"].includes(colors[detectedColors.color][1])
+            ? { color: "Blanco", secondaryColor: "Azul" }
+            : detectedColors,
         suggestedDetails,
         signature,
       },

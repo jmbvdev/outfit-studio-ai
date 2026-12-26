@@ -20,6 +20,7 @@ function canvas(width: number, height: number) {
 
 export function samplePhoto(
   image: HTMLImageElement | HTMLCanvasElement | null,
+  maxSide = 96,
 ) {
   if (!image) return;
   const sourceWidth =
@@ -27,7 +28,7 @@ export function samplePhoto(
   const sourceHeight =
     image instanceof HTMLCanvasElement ? image.height : image.naturalHeight;
   if (!sourceWidth || !sourceHeight) return;
-  const scale = Math.min(1, 96 / Math.max(sourceWidth, sourceHeight));
+  const scale = Math.min(1, maxSide / Math.max(sourceWidth, sourceHeight));
   const width = Math.max(1, Math.round(sourceWidth * scale));
   const height = Math.max(1, Math.round(sourceHeight * scale));
   try {
