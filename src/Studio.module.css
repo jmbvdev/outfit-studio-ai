@@ -39,7 +39,6 @@ header .wrap,
 .chips,
 .tabs,
 .tabs > div,
-.savedItem,
 .notice {
   display: flex;
   align-items: center;
@@ -275,8 +274,7 @@ button.card:hover:not(:disabled) {
 .current img,
 .composition img,
 .tint,
-.thumbs img,
-.savedItem img {
+.thumbs img {
   display: block;
   width: 100%;
   height: 100%;
@@ -620,11 +618,6 @@ fieldset select,
 .thumbs .tint {
   width: 32%;
   min-width: 0;
-}
-.savedItem img,
-.savedItem .tint {
-  width: 90px;
-  height: 100px;
 }
 @media (max-width: 980px) {
   .tabs > div {
@@ -1345,4 +1338,14 @@ fieldset select,
   .outfitIdea {
     padding-bottom: 16px;
   }
+}
+
+.savedCounts {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 400;
+}
+.savedDetail {
+  padding: 4px 0 20px;
 }

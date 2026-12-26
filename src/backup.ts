@@ -5,7 +5,11 @@ import type { Wardrobe, Outfit } from "./storage";
 
 export function serialize(data: Wardrobe) {
   return JSON.stringify(
-    { version: 1, garments: data.garments, outfits: data.outfits },
+    {
+      version: data.outfits.some((outfit) => outfit.pending?.length) ? 2 : 1,
+      garments: data.garments,
+      outfits: data.outfits,
+    },
     null,
     2,
   );
@@ -52,21 +56,41 @@ function outfit(value: unknown): value is Outfit {
     filled(value.id) &&
     filled(value.name) &&
     Array.isArray(value.garmentIds) &&
-    value.garmentIds.length >= 2 &&
+    value.garmentIds.length >= 1 &&
     value.garmentIds.length <= 5 &&
     value.garmentIds.every(filled) &&
-    new Set(value.garmentIds).size === value.garmentIds.length
+    new Set(value.garmentIds).size === value.garmentIds.length &&
+    pendingValid(value.pending, value.garmentIds)
   );
+}
+function pendingValid(pending: unknown, garmentIds: string[]) {
+  if (pending === undefined) return garmentIds.length >= 2;
+  if (
+    !Array.isArray(pending) ||
+    !pending.length ||
+    pending.length + garmentIds.length < 2 ||
+    pending.length + garmentIds.length > 5
+  )
+    return false;
+  const ids = new Set(garmentIds);
+  for (const item of pending) {
+    if (!garment(item) || item.photo !== undefined || ids.has(item.id))
+      return false;
+    ids.add(item.id);
+  }
+  return true;
 }
 export function parseBackup(text: string): Wardrobe {
   const value: unknown = JSON.parse(text);
   if (
     !record(value) ||
-    value.version !== 1 ||
+    (value.version !== 1 && value.version !== 2) ||
     !Array.isArray(value.garments) ||
     !value.garments.every(garment) ||
     !Array.isArray(value.outfits) ||
-    !value.outfits.every(outfit)
+    !value.outfits.every(outfit) ||
+    (value.version === 1 &&
+      value.outfits.some((item: Outfit) => item.pending !== undefined))
   )
     throw new Error("Invalid backup format");
 
