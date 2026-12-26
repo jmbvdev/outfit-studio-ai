@@ -116,8 +116,41 @@ it("keeps checkered shirts out of the shortlist when only wrinkles are visible",
   );
   const choices = referencesFor(shirt);
   expect(choices[0].base).toBe(112);
+  expect(choices).toHaveLength(3);
+  expect(
+    choices.every(({ base }) =>
+      [112, 0, 1, 2, 129, 130, 131, 132, 133, 134, 138, 139, 140].includes(
+        base,
+      ),
+    ),
+  ).toBe(true);
   expect(choices.map((c) => c.base)).not.toContain(52);
   expect(referencesFor({ ...shirt, details: "cuadros" })[0].base).toBe(52);
+});
+
+it("filters every fallback and variant by the selected cut while keeping explicit categories", () => {
+  const item = photoReview(
+    "original",
+    {
+      name: "Prenda",
+      photo: "cutout",
+      candidates: ["Camisa", "Vestido", "Falda"],
+    },
+    "Masculina",
+  );
+  expect(referencesFor(item).map(({ kind }) => kind)).toEqual([
+    "Camisa",
+    "Pantalón",
+    "Camiseta",
+  ]);
+  expect(
+    referencesFor({ ...item, gender: "Femenina" }).map(({ kind }) => kind),
+  ).toContain("Vestido");
+  expect(referencesFor({ ...item, kind: "Vestido" })[0].kind).toBe("Vestido");
+  const cuts = (gender: "Masculina" | "Femenina") =>
+    referencesFor({ ...item, kind: "Blazer", gender }).map(({ base }) => base);
+  expect(cuts("Masculina")).not.toContain(117);
+  expect(cuts("Femenina")).not.toContain(118);
 });
 
 it("uses the actual image to break a tie between high collars", () => {
