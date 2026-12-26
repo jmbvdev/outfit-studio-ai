@@ -261,31 +261,18 @@ export function suggest(
   }
   let best: Garment[] = [];
   let bestScore = -Infinity;
-  let gap = "";
-  const matchedRequirements = [
-    ...new Set(
-      required.flatMap((rule) => {
-        const item = allowed.find((candidate) => matches(candidate, rule));
-        return item ? [item.name] : [];
-      }),
-    ),
-  ];
+  const missingLayouts: Slot[][] = [];
+  let checkedCompleteLayout = false;
   for (const layout of layouts) {
     const groups = layout.map((slot) =>
       allowed.filter((item) => kinds[item.kind][0] === slot),
     );
-    const empty = groups.findIndex((group) => !group.length);
-    if (empty !== -1) {
-      gap ||=
-        (matchedRequirements.length
-          ? "Encontré «" + matchedRequirements.join("», «") + "». "
-          : "") +
-        "Para completar el conjunto falta " +
-        slotNames[layout[empty]] +
-        " que encaje con tus filtros.";
+    const missingSlots = layout.filter((_, index) => !groups[index].length);
+    if (missingSlots.length) {
+      missingLayouts.push(missingSlots);
       continue;
     }
-    gap = "";
+    checkedCompleteLayout = true;
     // Each requirement set keeps its own shortlist. A strong palette can
     // never evict the only path that satisfies an explicit filter.
     type Candidate = { items: Garment[]; remaining: Rule[]; points: number };
@@ -323,11 +310,46 @@ export function suggest(
       best = choice.items;
     }
   }
-  if (!best.length)
+  if (!best.length) {
+    if (!checkedCompleteLayout && missingLayouts.length) {
+      const matched = new Set(
+        allowed
+          .filter((item) => required.some((rule) => matches(item, rule)))
+          .map((item) => item.name),
+      );
+      const simplest = missingLayouts.filter(
+        (slots, index) =>
+          !missingLayouts.some(
+            (other, otherIndex) =>
+              (other.length < slots.length ||
+                (other.length === slots.length && otherIndex < index)) &&
+              other.every((slot) => slots.includes(slot)),
+          ),
+      );
+      const list = new Intl.ListFormat("es", { type: "conjunction" });
+      const [first, ...alternatives] = simplest.map((slots) =>
+        list.format(slots.map((slot) => slotNames[slot])),
+      );
+      const names = [...matched].slice(0, 3).map((name) => "«" + name + "»");
+      if (matched.size > names.length)
+        names.push(String(matched.size - names.length) + " más");
+      const found = names.length ? "Encontré " + list.format(names) + ". " : "";
+      const option = alternatives.length
+        ? " Otra opción es añadir " + alternatives.join(" o ") + "."
+        : "";
+      return {
+        error:
+          found +
+          "Para completar el conjunto falta " +
+          first +
+          " que encaje con tus filtros." +
+          option,
+      };
+    }
     return {
       error:
-        gap ||
         "No se pueden combinar todos los requisitos. Revisa si pides dos prendas del mismo tipo.",
     };
+  }
   return { items: best };
 }

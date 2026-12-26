@@ -361,6 +361,8 @@ export function Planner({
   preferences: Gender[];
 }) {
   const { text, request, applied, name } = draft;
+  const removedRules =
+    text.trim() && !request.rules.length ? interpret(text).rules : [];
   const [filters, setFilters] = useState<Request>();
   const [swapping, setSwapping] = useState<Garment>();
   const chosen = resolveChosen(draft, data.garments);
@@ -528,6 +530,24 @@ export function Planner({
           <SlidersHorizontal />
         </button>
       </div>
+      {removedRules.length > 0 && (
+        <div className={s.proposalGap}>
+          <p>Los filtros de prenda de esta petición están desactivados.</p>
+          <button
+            type="button"
+            className={s.trySample}
+            onClick={() => {
+              focusResult.current = applied;
+              startTransition(() =>
+                change({ ...request, rules: removedRules }, applied),
+              );
+            }}
+            disabled={pending}
+          >
+            Restaurar filtros del texto
+          </button>
+        </div>
+      )}
       {draftWarning && (
         <p role="status">
           No se puede conservar el borrador al recargar esta pestaña.
