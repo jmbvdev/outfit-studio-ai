@@ -248,7 +248,39 @@ it("respects explicit restrictions before collection preferences", () => {
 
 it("explains that a requested jacket exists even when the outfit is incomplete", () => {
   const clothes = [parseGarment("Chaqueta azul")];
-  const result = suggest(clothes, interpret("con mi chaqueta azul"));
+  const result = suggest(clothes, interpret("Chaqueta azul"));
   expect(result.error).toContain("Encontré «Chaqueta azul»");
-  expect(result.error).toContain("falta una parte de arriba");
+  expect(result.error).toContain(
+    "falta una parte de arriba, una parte de abajo y calzado",
+  );
+  expect(result.error).toContain("un vestido o mono y calzado");
+});
+
+it("only lists the missing pieces for the simplest outfit", () => {
+  const clothes = ["chaqueta azul", "jersey gris", "vaqueros negros"].map(
+    parseGarment,
+  );
+  const result = suggest(clothes, interpret("chaqueta azul"));
+  expect(result.error).toContain("falta calzado");
+  expect(result.error).not.toContain("vestido");
+});
+
+it("does not repeat a shared missing category when either layout can be completed", () => {
+  const clothes = [
+    "chaqueta azul",
+    "jersey gris",
+    "vaqueros negros",
+    "vestido beige",
+  ].map(parseGarment);
+  const result = suggest(clothes, interpret("chaqueta azul"));
+  expect(result.error).toContain("falta calzado");
+  expect(result.error?.match(/calzado/g)).toHaveLength(1);
+});
+
+it("lists both matches when two jackets satisfy a request", () => {
+  const clothes = ["chaqueta azul Mango", "Chaqueta azul"].map(parseGarment);
+  const result = suggest(clothes, interpret("chaqueta azul"));
+  expect(result.error).toContain(
+    "Encontré «chaqueta azul Mango» y «Chaqueta azul»",
+  );
 });
