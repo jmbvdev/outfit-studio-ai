@@ -1,3 +1,4 @@
+import { silhouette, fabric } from "./silhouettes";
 import { Tag } from "lucide-react";
 import { colors, type Color, type Kind, type Garment } from "./garments";
 import s from "./Studio.module.css";
@@ -9,7 +10,7 @@ const catalog: Partial<Record<Kind, Images>> = {
   Blusa: { Blanco: "blouse" },
   Polo: { Azul: "polo" },
   Jersey: { Gris: "sweater" },
-  Sudadera: { Verde: "hoodie" },
+
   Vaquero: { Azul: "jeans" },
   Pantalón: { Burdeos: "burgundy", Beige: "chinos", Negro: "trousers" },
   Shorts: { Beige: "shorts" },
@@ -20,17 +21,17 @@ const catalog: Partial<Record<Kind, Images>> = {
   Mocasines: { Negro: "loafers" },
   Botas: { Marrón: "boots" },
   Sandalias: { Negro: "sandals" },
-  Zapatos: { Negro: "pumps" },
+
   Chaqueta: { Camel: "blazer", Negro: "black-blazer" },
   Abrigo: { Azul: "coat" },
   Bolso: { Negro: "bag" },
-  Complemento: { Beige: "scarf" },
+
   Blazer: { Camel: "blazer", Negro: "black-blazer" },
   Chino: { Beige: "chinos" },
   Bufanda: { Beige: "scarf" },
   Tacones: { Negro: "pumps" },
   Botines: { Marrón: "boots" },
-  "Botas Chelsea": { Marrón: "boots" },
+
   "Sudadera con capucha": { Verde: "hoodie" },
   "Pantalón de vestir": { Negro: "trousers", Burdeos: "burgundy" },
   "Zapatillas de running": { Negro: "trainers" },
@@ -38,11 +39,8 @@ const catalog: Partial<Record<Kind, Images>> = {
 export function Photo({ item }: { item: Garment }) {
   const images: Images = catalog[item.kind] ?? {};
   const exact = item.color && images[item.color];
-  const image = exact || Object.values(images)[0];
-  if (
-    !image ||
-    (item.kind === "Complemento" && !/bufanda/i.test(item.original))
-  )
+  const id = silhouette(item);
+  if (id === undefined)
     return (
       <Tag
         size={60}
@@ -50,17 +48,23 @@ export function Photo({ item }: { item: Garment }) {
         strokeWidth={1}
       />
     );
-  const url = "/catalog/" + image + ".webp";
-  if (!exact && item.color)
+  const original =
+    exact &&
+    !item.secondaryColor &&
+    !/rayas|cuadros|lunares|baggy|skinny|oversize|slim fit|wide leg|acampanado/.test(
+      item.details,
+    );
+  const url = "/catalog/" + (original ? exact : "base-" + id) + ".webp";
+  if (!original && item.color)
     return (
       <span
         className={s.tint}
         style={{
-          backgroundColor: colors[item.color][0],
+          background: fabric(item),
           maskImage: "url(" + url + ")",
         }}
       >
-        <img src={url} alt="" />
+        <img decoding="async" src={url} alt="" />
       </span>
     );
   return (

@@ -24,7 +24,7 @@ Search by synonym, material or cut. For example, enter **Bambas blancas** and se
 
 Existing items keep their original categories and manual corrections. To apply the latest vocabulary to an old entry, open it and choose **Volver a interpretar el nombre**. Review the fields before saving.
 
-Color families work in the wardrobe and outfit filters. “Algo azul” includes sky blue and navy, while “azul marino” selects navy alone. For **Camisa de rayas blancas y azul marino**, check both colors in the review form. Either color can exclude the shirt, even during swaps. The thumbnail uses the primary shade.
+Color families work in the wardrobe and outfit filters. “Algo azul” includes sky blue and navy, while “azul marino” selects navy alone. For **Camisa de rayas blancas y azul marino**, check both colors in the review form. Either color can exclude the shirt, even during swaps. Two-tone previews approximate color blocking, stripes, checks and dots.
 
 ## Development
 
@@ -38,7 +38,7 @@ Try “una tarde soleada”, “un día de invierno” or “cena con compañero
 
 The parser recognizes a limited Spanish vocabulary. It flags unfamiliar words for review. A complete outfit needs shoes and either a top and bottom or a dress or jumpsuit. Explicit filters apply before ranking and remain active during swaps. The planner compares average style and situation scores across eligible outfits. A less suitable wardrobe can still produce a suggestion.
 
-Tap a garment to edit or delete it. The bundled WebP cutouts represent typical garments. When an exact color is missing, the app tints the matching silhouette. A tag stands in for an unknown shape.
+Tap a garment to edit or delete it. The bundled WebP cutouts represent typical garments. Every recognized type has a local cutout. The browser blends a neutral texture with the chosen colors while retaining highlights and shadows. Shapes and fabrics are illustrative. A tag stands in for an unknown shape.
 
 Saved outfits refer to the current garments. Edits are reflected in saved outfits. Deleting a garment also removes outfits that use it, after confirmation.
 

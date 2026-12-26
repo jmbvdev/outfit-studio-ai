@@ -292,7 +292,7 @@ textarea::placeholder {
   mask-position: center;
 }
 .tint img {
-  mix-blend-mode: soft-light;
+  mix-blend-mode: hard-light;
   filter: grayscale(1);
 }
 .card > span {
