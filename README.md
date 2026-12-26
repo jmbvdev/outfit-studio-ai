@@ -76,7 +76,13 @@ Each card opens with **Imagen de referencia** when a local match is available. E
 
 Try a photo of someone walking in a striped shirt and chinos. The browser checks for fine vertical stripes before shrinking the fabric sample and measures separate trouser legs when visible. Choosing **Masculina** or **Femenina** favors the corresponding catalog cut where available. It doesn't determine the garment category. Type “wide leg” or “slim fit” to override a suggested fit. Shadows, rolled sleeves and small prints can still change the match.
 
-Choose from up to three local alternatives below the preview. Switch to **Recorte** or **Foto original** at any time. Further edits keep that choice. The browser ranks compatible catalog cuts by neckline, fastening and print where variants exist, then applies the main color and an accent for supported prints. Your details take priority over the name and automatic hints. If the category or color is unknown, the specified print is unavailable, or the asset fails to load, the photo remains available. Saved references retain the chosen cut, pattern and fallback photo. Earlier backups keep their original references.
+Choose between three local alternatives below the preview. Switch to **Recorte** or **Foto original** at any time. Further edits keep that choice. The browser ranks compatible cuts by neckline, fastening and print where variants exist. Your details take priority over the name and automatic hints.
+
+- If the classifier is uncertain, the review can show different categories from its strongest candidates. Choose **Usar categoría** to confirm one. A preview never changes the garment category on its own.
+- **Usar textura del recorte** transfers fine detail from an opaque 32 × 32 patch of the cutout. The browser mirrors the patch into a 64 × 64 transparent PNG and layers it over the selected color and catalog silhouette. Toggle it off to compare. Small or smooth regions may have no useful sample. This technique can approximate fabric grain, but cannot reconstruct a whole graphic or hidden fabric.
+- **Referencia aproximada** marks substitutes for unknown categories, missing colors or unsupported prints. Without usable model scores, the app offers common cuts. Without a color it previews pearl gray. If an asset fails to load, the app draws a simple outline. The cutout and original remain selectable during review.
+
+Saved references retain the cut, pattern, optional texture and fallback photo. JSON backups include the texture only when chosen. Older backups still work. No new model, remote inference or additional service is required.
 
 Use **Recorte guiado** on the original photo if garments overlap, or **Añadir otra ficha de esta foto** to recover an item the detector missed. When automatic separation fails, the original is available in a manual card. Select the cards you want to confirm and choose **Guardar prendas**. Unselected cards stay open for review.
 

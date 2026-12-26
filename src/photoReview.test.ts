@@ -45,6 +45,25 @@ it("keeps the detected cutout as the fallback behind the chosen reference", () =
   expect(saved).not.toHaveProperty("review");
 });
 
+it("retains a fabric sample only when a textured reference is chosen", () => {
+  const item = photoReview("original", {
+    photo: "cutout",
+    name: "Camisa",
+    texture: "sample",
+  });
+  const review = item.review!;
+  expect(completeReview(item).imageReference?.texture).toBe("sample");
+  expect(
+    completeReview({ ...item, review: { ...review, useTexture: false } })
+      .imageReference?.texture,
+  ).toBeUndefined();
+  for (const choice of ["original", "cutout"] as const) {
+    const saved = completeReview({ ...item, review: { ...review, choice } });
+    expect(saved.photo).toBe(choice);
+    expect(JSON.stringify(saved)).not.toContain("sample");
+  }
+});
+
 it("makes the original available for manual review when detection fails", () => {
   const manual = photoReview("original", undefined);
   expect(referencesFor(manual)).toHaveLength(3);

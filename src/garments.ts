@@ -17,6 +17,7 @@ export type CatalogReference = {
   color: Color;
   base?: number;
   approximate?: true;
+  texture?: string;
   pattern?: (typeof referencePatterns)[number];
   secondaryColor?: Color;
 };

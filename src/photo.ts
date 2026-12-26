@@ -8,6 +8,7 @@ export type PhotoDraft = {
   suggestedDetails?: string[];
   signature?: number[];
   candidates?: Kind[];
+  texture?: string;
 };
 export type PhotoIntake = { original: string; garments: PhotoDraft[] };
 

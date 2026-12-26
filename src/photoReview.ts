@@ -13,6 +13,8 @@ export type ReviewGarment = Garment & {
     suggestions: string[];
     signature?: number[];
     candidates?: Kind[];
+    texture?: string;
+    useTexture?: boolean;
     chosenBase?: number;
     initialGender?: Gender;
   };
@@ -37,6 +39,7 @@ export function photoReview(
       suggestions: photo?.suggestedDetails ?? [],
       signature: photo?.signature,
       candidates: photo?.candidates,
+      texture: photo?.texture,
       initialGender: gender,
     },
   };

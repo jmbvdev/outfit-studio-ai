@@ -1,6 +1,7 @@
 import { garmentRegions, type GarmentRegion } from "./garmentRegions";
 import { assignFlatParts, flatPhotoParts } from "./flatPhoto";
 import { garmentContext } from "./garmentContext";
+import { fabricSample } from "./fabricSample";
 import { regionOpacity } from "./garmentEdges";
 import { maskedPhoto, photoWithOpacity } from "./guidedCanvas";
 import { encodePhoto, samplePhoto, type PhotoDraft } from "./photo";
@@ -277,6 +278,7 @@ export async function recognizePhoto(
       {
         name: label,
         candidates: candidates.get(region),
+        texture: fabricSample(crop),
         photo: encodePhoto(crop),
         colors:
           pattern?.blueOnWhite &&

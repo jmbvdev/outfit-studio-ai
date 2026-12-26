@@ -153,6 +153,8 @@ type MatchItem = Garment & {
     signature?: number[];
     chosenBase?: number;
     candidates?: Kind[];
+    texture?: string;
+    useTexture?: boolean;
   };
 };
 type Match = CatalogReference & { base: number };
@@ -221,6 +223,8 @@ function rankCuts(item: MatchItem): Match[] {
     weights.set("denim", 1);
 
   const ref: CatalogReference = { kind: item.kind, color: item.color };
+  if (item.review?.texture && item.review.useTexture !== false)
+    ref.texture = item.review.texture;
   // Smooth cloth alone is not evidence for a high-neck pullover. Without
   // a collar cue, let the measured grain and silhouette decide.
   if (!weights.has("cuello alto")) weights.delete("textura lisa");
