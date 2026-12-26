@@ -569,6 +569,31 @@ export function Closet({
               void submit();
             }}
           >
+            {photoReviewSource && draft.length > 1 && !cropping && (
+              <div
+                className={s.reviewJump}
+                role="group"
+                aria-label="Ir a una ficha"
+              >
+                {draft.map((item, index) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      const target = document.getElementById(
+                        "review-select-" + item.id,
+                      );
+                      target?.focus({ preventScroll: true });
+                      target
+                        ?.closest("fieldset")
+                        ?.scrollIntoView({ block: "start" });
+                    }}
+                  >
+                    {index + 1}. {item.name.trim() || item.original}
+                  </button>
+                ))}
+              </div>
+            )}
             {draft.map((item) => {
               const review = item.review;
               const source = item.photo ?? review?.original;

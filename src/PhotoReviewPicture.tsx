@@ -5,6 +5,12 @@ import type { PhotoChoice, ReviewGarment } from "./photoReview";
 import type { Kind } from "./garments";
 import s from "./Studio.module.css";
 
+const shirtCuts = new Map([
+  [112, "Entallada"],
+  [0, "Clásica"],
+  [2, "De vestir"],
+]);
+
 export function PhotoReviewPicture({
   item,
   review,
@@ -19,6 +25,9 @@ export function PhotoReviewPicture({
   onTexture: (enabled: boolean) => void;
 }) {
   const matches = referencesFor(item);
+  const showCuts = matches.every(
+    (match) => match.kind === "Camisa" && shirtCuts.has(match.base),
+  );
   const availableReference = referenceFor(item, matches);
   const fallback = item.photo ? "cutout" : "original";
   const { choice, original } = review;
@@ -55,7 +64,7 @@ export function PhotoReviewPicture({
       </div>
       {matches.length > 1 && (
         <div
-          className={s.references}
+          className={showCuts ? `${s.references} ${s.shirtCuts}` : s.references}
           role="group"
           aria-label="Referencias del catálogo"
         >
@@ -64,8 +73,16 @@ export function PhotoReviewPicture({
               type="button"
               key={match.base}
               aria-label={`Elegir referencia ${index + 1} de ${matches.length}`}
-              aria-description={finishLabels.get(match.base) ?? match.kind}
-              title={finishLabels.get(match.base) ?? match.kind}
+              aria-description={
+                showCuts
+                  ? shirtCuts.get(match.base)
+                  : (finishLabels.get(match.base) ?? match.kind)
+              }
+              title={
+                showCuts
+                  ? shirtCuts.get(match.base)
+                  : (finishLabels.get(match.base) ?? match.kind)
+              }
               aria-pressed={
                 selected === "reference" &&
                 match.base === availableReference?.base
@@ -73,6 +90,7 @@ export function PhotoReviewPicture({
               onClick={() => onChoice("reference", match.base)}
             >
               <ReferenceImage reference={match} />
+              {showCuts && <small>{shirtCuts.get(match.base)}</small>}
             </button>
           ))}
         </div>
