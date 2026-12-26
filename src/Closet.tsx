@@ -74,10 +74,19 @@ export function Closet({ data, update }: ScreenProps) {
     setBusy(false);
   }
   async function remove(item: Garment) {
-    if (!window.confirm("¿Eliminar «" + item.name + "» del armario?")) return;
+    const outfits = data.outfits.filter(
+      (outfit) => !outfit.garmentIds.includes(item.id),
+    );
+    const count = data.outfits.length - outfits.length;
+    const warning = count
+      ? " También se eliminarán los conjuntos que la usan (" + count + ")."
+      : "";
+    if (!window.confirm("¿Eliminar «" + item.name + "» del armario?" + warning))
+      return;
     await update({
       ...data,
       garments: data.garments.filter((g) => g.id !== item.id),
+      outfits,
     });
   }
   return (

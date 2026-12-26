@@ -1,6 +1,7 @@
 import { openDB } from "idb";
 import type { Garment } from "./garments";
-export type Wardrobe = { garments: Garment[] };
+export type Outfit = { id: string; name: string; garmentIds: string[] };
+export type Wardrobe = { garments: Garment[]; outfits: Outfit[] };
 type RecordData = { revision: number; data: Wardrobe };
 const db = openDB("outfit-studio", 1, {
   upgrade(database) {
@@ -8,9 +9,14 @@ const db = openDB("outfit-studio", 1, {
   },
 });
 export async function load(): Promise<RecordData> {
-  return (await db)
-    .get("wardrobe", "current")
-    .then((value) => value ?? { revision: 0, data: { garments: [] } });
+  const record = await (await db).get("wardrobe", "current");
+  return {
+    revision: record?.revision ?? 0,
+    data: {
+      garments: record?.data.garments ?? [],
+      outfits: record?.data.outfits ?? [],
+    },
+  };
 }
 export async function save(revision: number, data: Wardrobe) {
   const tx = (await db).transaction("wardrobe", "readwrite");
