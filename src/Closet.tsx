@@ -1,3 +1,5 @@
+import { GarmentFields } from "./GarmentFields";
+import { genders, type Gender } from "./preferences";
 import { useState } from "react";
 import { Search, SlidersHorizontal, Trash2, Plus } from "lucide-react";
 import {
@@ -22,6 +24,8 @@ export type ScreenProps = {
   update: (next: Wardrobe) => Promise<boolean>;
 };
 type Props = ScreenProps & {
+  preferences: Gender[];
+  prefer: (next: Gender[]) => void;
   demo: boolean;
   adding: boolean;
   setAdding: (show: boolean) => void;
@@ -40,12 +44,16 @@ export function Closet({
   data,
   update,
   demo,
+  preferences,
+  prefer,
   adding,
   setAdding,
   search,
 }: Props) {
   const [text, setText] = useState("");
   const [draft, setDraft] = useState<Garment[]>([]);
+  const [gender, setGender] = useState("");
+  const [settings, setSettings] = useState(false);
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<Kind | "">("");
   const [group, setGroup] = useState("");
@@ -57,12 +65,14 @@ export function Closet({
   const matchesSearch = searchWardrobe(query);
   const filtered = data.garments.filter(
     (item) =>
+      (!gender || (item.gender ?? "unknown") === gender) &&
       (!group || group === kinds[item.kind][0]) &&
       (!kind || matchesKind(item.kind, kind)) &&
       (!color || matchesColor(item, color)) &&
       matchesSearch(item),
   );
   function resetFilters() {
+    setGender("");
     setQuery("");
     setKind("");
     setColor("");
@@ -146,7 +156,7 @@ export function Closet({
           <SlidersHorizontal />
         </button>
       </div>
-      {(filters || kind || color) && (
+      {(filters || kind || color || gender) && (
         <div className={s.filters}>
           <select
             aria-label="Filtrar por categoría"
@@ -166,6 +176,17 @@ export function Closet({
           >
             <option value="">Color</option>
             <ColorOptions />
+          </select>
+          <select
+            aria-label="Filtrar por moda"
+            value={gender}
+            onChange={(e) => setGender(e.target.value)}
+          >
+            <option value="">Toda la moda</option>
+            {genders.map((g) => (
+              <option key={g}>{g}</option>
+            ))}
+            <option value="unknown">Sin clasificar</option>
           </select>
           <button onClick={resetFilters}>Limpiar</button>
         </div>
@@ -208,6 +229,46 @@ export function Closet({
           </button>
         </div>
       )}
+      <button className={s.link} onClick={() => setSettings(true)}>
+        Preferencias de moda
+      </button>
+      {settings && (
+        <Modal title="Preferencias de moda" close={() => setSettings(false)}>
+          <div className={s.list}>
+            <p>
+              Prioriza estas prendas al crear conjuntos. Tu armario seguirá
+              mostrando todas.
+            </p>
+            <label className={s.row}>
+              Todas
+              <input
+                type="checkbox"
+                checked={!preferences.length}
+                onChange={() => prefer([])}
+              />
+            </label>
+            {genders.map((g) => (
+              <label key={g} className={s.row}>
+                Moda {g.toLowerCase()}
+                <input
+                  type="checkbox"
+                  checked={preferences.includes(g)}
+                  onChange={(e) =>
+                    prefer(
+                      e.target.checked
+                        ? [...preferences, g]
+                        : preferences.filter((p) => p !== g),
+                    )
+                  }
+                />
+              </label>
+            ))}
+            <button className={s.primary} onClick={() => setSettings(false)}>
+              Listo
+            </button>
+          </div>
+        </Modal>
+      )}
       {adding && !draft.length && (
         <Modal title="Añadir prendas" close={() => setAdding(false)}>
           <form
@@ -218,7 +279,15 @@ export function Closet({
                 text
                   .split("\n")
                   .filter((line) => line.trim())
-                  .map(parseGarment),
+                  .map((line) => {
+                    const garment = parseGarment(line);
+                    return {
+                      ...garment,
+                      gender:
+                        garment.gender ??
+                        (preferences.length === 1 ? preferences[0] : undefined),
+                    };
+                  }),
               );
             }}
           >
@@ -314,6 +383,10 @@ export function Closet({
                     </select>
                   </label>
                 )}
+                <GarmentFields
+                  item={item}
+                  change={(patch) => change(item.id, patch)}
+                />
                 <label>
                   Detalles
                   <input

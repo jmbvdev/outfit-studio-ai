@@ -42,6 +42,12 @@ Tap a garment to edit or delete it. The bundled WebP cutouts represent typical g
 
 Saved outfits refer to the current garments. Edits are reflected in saved outfits. Deleting a garment also removes outfits that use it, after confirmation.
 
+## Languages and preferences
+
+Try **Something casual for a rainy afternoon**, **Un look oversize con mis black sneakers**, or **Quiero algo minimalista, sin vaqueros ni colores claros**. Light and dark exclusions use the brightness of either shade. The parser uses bilingual phrase lists, including collection-qualified names, and flags unknown words.
+
+Under **Preferencias de moda**, select one or more collections to prioritize. A single preference fills the optional field for new garments. **Todas** resets the preference. A request like **Something feminine and minimalist** overrides the default for that outfit. Use the wardrobe filters to find unclassified items. Material and cut selectors edit the details field.
+
 ## Drafts
 
 The current request, filter corrections, swaps and unsaved name survive navigation and reloads in the same tab using session storage. Saving the outfit or replacing the wardrobe clears the draft. Only saved outfits are included in backups. If you remove **Sol** from “una tarde soleada”, changing the punctuation keeps it off. Change “soleada” to “con sol” or choose **Volver a interpretar el texto** to restore it.

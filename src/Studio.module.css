@@ -234,6 +234,7 @@ textarea::placeholder {
   height: 27px;
 }
 .filters {
+  flex-wrap: wrap;
   margin-bottom: 15px;
 }
 .gallery {
@@ -830,4 +831,13 @@ fieldset select,
   .saved .heading button {
     font-size: 14px;
   }
+}
+
+.filters select {
+  flex: 1 1 105px;
+}
+.list input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  accent-color: #111;
 }

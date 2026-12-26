@@ -186,3 +186,62 @@ it("offers an uncertain layer without treating it as warm or overriding exclusio
   }
   expect(optionalJacket(closet, closet, request)).toBeUndefined();
 });
+
+it("understands mixed language, gender preferences and temperature cues", () => {
+  expect(interpret("Something casual for a rainy afternoon")).toMatchObject({
+    style: "Casual",
+    contexts: ["Lluvia"],
+    unknown: [],
+  });
+  expect(interpret("Un look oversize con mis black sneakers")).toMatchObject({
+    rules: [{ details: ["oversize"] }, { kind: "Zapatillas", color: "Negro" }],
+    unknown: [],
+  });
+  expect(interpret("Un look masculino elegante para una boda")).toMatchObject({
+    style: "Formal",
+    gender: "Masculina",
+    contexts: ["Celebración"],
+    unknown: [],
+  });
+  expect(interpret("Something feminine and minimalist")).toMatchObject({
+    style: "Minimalista",
+    gender: "Femenina",
+    unknown: [],
+  });
+  expect(interpret("Un outfit unisex estilo streetwear")).toMatchObject({
+    gender: "Unisex",
+    style: "Streetwear",
+    unknown: [],
+  });
+  const query = interpret(
+    "Quiero algo minimalista, sin vaqueros ni colores claros",
+  );
+  expect(query.unknown).toEqual([]);
+  const clothes = [
+    "white shirt",
+    "black and white shirt",
+    "navy shirt",
+    "black jeans",
+    "black chinos",
+    "black loafers",
+  ].map(parseGarment);
+  expect(suggest(clothes, query).items).toEqual([
+    clothes[2],
+    clothes[4],
+    clothes[5],
+  ]);
+});
+it("respects explicit restrictions before collection preferences", () => {
+  const closet = [
+    "camisa de hombre blanca",
+    "camisa de mujer negra",
+    "jeans",
+    "botas",
+  ].map(parseGarment);
+  expect(suggest(closet, interpret("casual"), ["Femenina"]).items?.[0]).toBe(
+    closet[1],
+  );
+  expect(
+    suggest(closet, interpret("without black"), ["Femenina"]).items?.[0],
+  ).toBe(closet[0]);
+});

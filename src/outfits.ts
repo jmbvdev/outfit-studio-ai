@@ -1,6 +1,9 @@
+import { genderOf, type Gender } from "./preferences";
 import {
   kinds,
+  normalize,
   tokenize,
+  detectStyle,
   hasDetail,
   type Kind,
   type Color,
@@ -25,6 +28,25 @@ export type Rule = {
   details?: string[];
 };
 const styles = {
+  Minimalista: [
+    "Camisa",
+    "Camiseta",
+    "Chino",
+    "Pantalón de vestir",
+    "Mocasines",
+    "Blazer",
+    "Zapatos",
+    "Vestido midi",
+  ],
+  Streetwear: [
+    "Cargo",
+    "Vaquero",
+    "Sudadera",
+    "Zapatillas",
+    "Camiseta",
+    "Bomber",
+    "Jogger",
+  ],
   Casual: ["Vaquero", "Cargo", "Zapatillas", "Camiseta", "Sudadera", "Shorts"],
   Formal: [
     "Camisa",
@@ -50,6 +72,7 @@ export type Style = keyof typeof styles | "";
 export const styleNames = Object.keys(styles) as Style[];
 export type Request = {
   rules: Rule[];
+  gender?: Gender | "";
   style: Style;
   contexts: Situation[];
   sources: Partial<Record<Situation, string>>;
@@ -57,7 +80,7 @@ export type Request = {
 };
 
 const fillers = new Set(
-  "dia tarde noche hace hara hay mucho mucha muy bastante esta este fin semana salir fuera al aire libre companeros companeras companera companero amigos amigas pasar tiempo clima cuando algo color colores tono tonos prenda prendas un una unos unas para ir a la el las los con de del mi mis quiero usar llevar poner ponerme necesito que sea y en combina combinar ponerle llevarme look conjunto ropa outfit por favor me gustaria hoy manana".split(
+  "s something some i would like wear wearing my for the and an in of to please today tomorrow me need want this that afternoon morning evening night day out at on colleagues coworkers friends with style estilo algo tipo quiero busco ponme hazme dame rollo plan dia tarde noche hace hara hay mucho mucha muy bastante esta este fin semana salir fuera al aire libre companeros companeras companera companero amigos amigas pasar tiempo clima cuando algo color colores tono tonos prenda prendas un una unos unas para ir a la el las los con de del mi mis quiero usar llevar poner ponerme necesito que sea y en combina combinar ponerle llevarme look conjunto ropa outfit por favor me gustaria hoy manana".split(
     " ",
   ),
 );
@@ -81,6 +104,14 @@ export function interpret(text: string): Request {
     if (
       [
         "sin",
+        "without",
+        "except",
+        "avoid",
+        "excluding",
+        "nor",
+        "with",
+        "include",
+        "including",
         "no",
         "excepto",
         "evitar",
@@ -90,7 +121,14 @@ export function interpret(text: string): Request {
         "incluir",
       ].includes(word)
     ) {
-      exclude = !["con", "incluye", "incluir"].includes(word);
+      exclude = ![
+        "con",
+        "incluye",
+        "incluir",
+        "with",
+        "include",
+        "including",
+      ].includes(word);
       pending = undefined;
     } else if (kind || color || detail) {
       if (!pending || (kind && pending.kind) || (color && pending.color)) {
@@ -101,16 +139,20 @@ export function interpret(text: string): Request {
       if (kind) pending.kind = kind;
       if (color) pending.color = color;
       if (detail) pending.details = [...(pending.details ?? []), detail];
-    } else if (word === "y") {
+    } else if (word === "y" || word === "and") {
       pending = undefined;
-    } else if (["casual", "informal", "diario"].includes(word))
-      style = "Casual";
-    else if (["formal", "elegante"].includes(word)) style = "Formal";
-    else if (["deportivo", "deporte", "gimnasio"].includes(word))
-      style = "Deportivo";
+    } else if (genderOf(word)) continue;
+    else if (detectStyle(word)) style = detectStyle(word)!;
     else if (!fillers.has(word)) unknown.push(word);
   }
-  return { rules, style, contexts, unknown, sources };
+  return {
+    rules,
+    style,
+    contexts,
+    unknown,
+    sources,
+    gender: genderOf(normalize(text)),
+  };
 }
 
 function matches(item: Garment, rule: Rule) {
@@ -183,7 +225,8 @@ export function optionalJacket(
 
 export function suggest(
   garments: Garment[],
-  { rules, style, contexts }: Request,
+  { rules, style, contexts, gender }: Request,
+  preferences: Gender[] = [],
 ) {
   const required = rules.filter((r) => !r.exclude);
   const allowed = garments.filter(
@@ -229,6 +272,13 @@ export function suggest(
   const favorites: Kind[] = style ? styles[style] : [];
   const score = (item: Garment) =>
     weights.get(item)! +
+    (item.gender &&
+    (gender
+      ? item.gender === gender
+      : gender !== "" && preferences.includes(item.gender))
+      ? 4
+      : 0) +
+    (style && item.style === style ? 6 : 0) +
     5 *
       Number(
         (style === "Formal" && item.kind === "Pantalón") ||

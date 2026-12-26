@@ -50,6 +50,7 @@ export function Photo({ item }: { item: Garment }) {
     );
   const original =
     exact &&
+    !item.gender &&
     !item.secondaryColor &&
     !/rayas|cuadros|lunares|baggy|skinny|oversize|slim fit|wide leg|acampanado/.test(
       item.details,

@@ -1,3 +1,4 @@
+import { readPreferences, storePreferences, type Gender } from "./preferences";
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Shirt, Sparkle, Bookmark, Plus, Search } from "lucide-react";
@@ -28,6 +29,14 @@ const examples = [
   "Zapatillas blancas",
 ].map((name, index) => ({ ...parseGarment(name), id: "example-" + index }));
 function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
+  const [preferences, setPreferences] = useState(readPreferences);
+  function prefer(next: Gender[]) {
+    setPreferences(next);
+    if (!storePreferences(next))
+      window.alert(
+        "No se pudieron guardar las preferencias en este navegador.",
+      );
+  }
   const [record, setRecord] = useState(initial);
   const [page, setPage] = useState("Armario");
   const [adding, setAdding] = useState(false);
@@ -113,6 +122,8 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
         ) : (
           <div className={s.workspace} data-page={page}>
             <Closet
+              preferences={preferences}
+              prefer={prefer}
               data={data}
               update={update}
               demo={demo}
@@ -121,6 +132,7 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
               search={search}
             />
             <Planner
+              preferences={preferences}
               key={record.revision}
               draft={draft}
               setDraft={changeDraft}
