@@ -245,3 +245,10 @@ it("respects explicit restrictions before collection preferences", () => {
     suggest(closet, interpret("without black"), ["Femenina"]).items?.[0],
   ).toBe(closet[0]);
 });
+
+it("explains that a requested jacket exists even when the outfit is incomplete", () => {
+  const clothes = [parseGarment("Chaqueta azul")];
+  const result = suggest(clothes, interpret("con mi chaqueta azul"));
+  expect(result.error).toContain("Encontré «Chaqueta azul»");
+  expect(result.error).toContain("falta una parte de arriba");
+});

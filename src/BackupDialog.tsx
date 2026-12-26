@@ -85,7 +85,12 @@ export function Backup({ data, update }: ScreenProps) {
                 }}
               />
             </label>
-            {busy && <p role="status">Procesando copia…</p>}
+            {busy && (
+              <p role="status" className={s.busyStatus}>
+                <span className={s.spinner} aria-hidden="true" />
+                Procesando copia…
+              </p>
+            )}
             {error && (
               <p role="alert">
                 La copia no es válida. Tu armario sigue intacto.

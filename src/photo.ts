@@ -34,29 +34,51 @@ export function encodePhoto(source: HTMLCanvasElement) {
   return url;
 }
 
+export type CropEdges = {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+};
+export function cropPhoto(source: HTMLImageElement, crop: CropEdges) {
+  const x = Math.floor((source.naturalWidth * crop.left) / 100);
+  const y = Math.floor((source.naturalHeight * crop.top) / 100);
+  const right = Math.ceil(source.naturalWidth * (1 - crop.right / 100));
+  const bottom = Math.ceil(source.naturalHeight * (1 - crop.bottom / 100));
+  const width = Math.max(1, right - x);
+  const height = Math.max(1, bottom - y);
+  const ctx = canvas(width, height);
+  ctx.drawImage(source, x, y, width, height, 0, 0, width, height);
+  return encodePhoto(ctx.canvas);
+}
 function segments(input: Float32Array, signal: AbortSignal) {
   const worker = new Worker(new URL("./cutout.worker.ts", import.meta.url), {
     type: "module",
   });
   return new Promise<Float32Array>((resolve, reject) => {
-    const finish = () => reject(new Error("Cutout unavailable"));
-    const timeout = setTimeout(finish, 60000);
-    signal.addEventListener("abort", finish, { once: true });
-    worker.onerror = (e) => {
-      console.warn(e.message);
-      finish();
+    const fail = () => {
+      cleanUp();
+      reject(new Error("Cutout unavailable"));
     };
+    const timeout = setTimeout(fail, 60000);
+    function cleanUp() {
+      clearTimeout(timeout);
+      signal.removeEventListener("abort", fail);
+      worker.terminate();
+    }
+    signal.addEventListener("abort", fail, { once: true });
+    worker.onerror = fail;
     worker.onmessage = ({ data }) => {
       if (typeof data === "string") {
-        console.warn(data);
-        finish();
-      } else resolve(data);
+        fail();
+        return;
+      }
+      cleanUp();
+      resolve(data);
     };
-    worker.postMessage(input, [input.buffer]);
-    worker.addEventListener("message", () => clearTimeout(timeout), {
-      once: true,
-    });
-  }).finally(() => worker.terminate());
+    if (signal.aborted) fail();
+    else worker.postMessage(input, [input.buffer]);
+  });
 }
 
 export async function cutout(source: HTMLCanvasElement, signal: AbortSignal) {

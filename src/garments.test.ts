@@ -92,3 +92,11 @@ it("expands the original 1140 unique normalized phrases by at least 80%", () => 
   });
   expect(parseGarment("red or blue blouse").color).toBe("");
 });
+
+it("finds the visible garment name even when its editable fields differ", () => {
+  const item = { ...parseGarment("bomber negra"), name: "Mi chaqueta azul" };
+  expect(searchWardrobe("Chaqueta azul")(item)).toBe(true);
+  expect(searchWardrobe("chaq az")(item)).toBe(true);
+  expect(searchWardrobe("chaqueta roja")(item)).toBe(false);
+  expect(searchWardrobe("black bomber")(item)).toBe(true);
+});
