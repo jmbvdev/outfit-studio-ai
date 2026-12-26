@@ -5,6 +5,7 @@ import { GarmentFields } from "./GarmentFields";
 import { genders, type Gender } from "./preferences";
 import {
   useDeferredValue,
+  useId,
   useMemo,
   useState,
   useRef,
@@ -68,6 +69,7 @@ export function Closet({
   query,
   setQuery,
 }: Props) {
+  const garmentForm = useId();
   const [photograph, setPhotograph] = useState(false);
   const [text, setText] = useState("");
   const [draft, setDraft] = useState<Garment[]>([]);
@@ -392,27 +394,42 @@ export function Closet({
       {!demo && adding && !draft.length && (
         <Modal
           title="Añadir prendas"
+          garmentLayout
+          actions={
+            !photograph && (
+              <button
+                type="submit"
+                form={garmentForm}
+                className={s.primary}
+                disabled={!text.trim()}
+              >
+                Revisar prendas
+              </button>
+            )
+          }
           close={() => {
             setPhotograph(false);
             setAdding(false);
           }}
         >
-          <p>
-            Describe varias prendas, una por línea, o sube una foto de una
-            prenda.
-          </p>
-          <div className={s.methods}>
+          <div
+            className={s.methods}
+            role="group"
+            aria-label="Cómo añadir prendas"
+          >
             <button
+              type="button"
               aria-pressed={!photograph}
               onClick={() => setPhotograph(false)}
             >
-              Describir con texto
+              Por texto
             </button>
             <button
+              type="button"
               aria-pressed={photograph}
               onClick={() => setPhotograph(true)}
             >
-              Subir fotografía
+              Por foto
             </button>
           </div>
           {photograph ? (
@@ -435,6 +452,7 @@ export function Closet({
             </>
           ) : (
             <form
+              id={garmentForm}
               className={s.list}
               onSubmit={(event) => {
                 event.preventDefault();
@@ -459,7 +477,7 @@ export function Closet({
               <label>
                 Escribe una prenda por línea
                 <textarea
-                  rows={6}
+                  rows={4}
                   value={text}
                   onChange={(event) => setText(event.target.value)}
                   placeholder={
@@ -467,9 +485,6 @@ export function Closet({
                   }
                 />
               </label>
-              <button className={s.primary} disabled={!text.trim()}>
-                Revisar prendas
-              </button>
             </form>
           )}
         </Modal>
@@ -477,12 +492,37 @@ export function Closet({
       {draft.length > 0 && (
         <Modal
           title={editing ? "Editar prenda" : "Revisar prendas"}
+          garmentLayout
+          actions={
+            !cropping && (
+              <>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setDraft([])}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  form={garmentForm}
+                  className={s.primary}
+                  disabled={busy}
+                >
+                  {busy && <span className={s.spinner} aria-hidden="true" />}
+                  {editing ? "Guardar cambios" : "Guardar prendas"}
+                </button>
+              </>
+            )
+          }
           close={() => {
+            if (busy) return;
             setCropping(undefined);
             setDraft([]);
           }}
         >
           <form
+            id={garmentForm}
             onSubmit={(e) => {
               e.preventDefault();
               void submit();
@@ -644,24 +684,6 @@ export function Closet({
                 Eliminar prenda
               </button>
             )}
-            <div className={s.footer}>
-              <button
-                type="button"
-                onClick={() => {
-                  setCropping(undefined);
-                  setDraft([]);
-                }}
-              >
-                Cancelar
-              </button>
-              <button
-                className={s.primary}
-                disabled={busy || Boolean(cropping)}
-              >
-                {busy && <span className={s.spinner} aria-hidden="true" />}
-                {editing ? "Guardar cambios" : "Guardar prendas"}
-              </button>
-            </div>
           </form>
         </Modal>
       )}

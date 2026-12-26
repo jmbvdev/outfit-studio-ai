@@ -509,6 +509,60 @@ dialog > .row,
 .footer button:first-child:not(.primary) {
   flex-shrink: 0;
 }
+
+dialog.garmentDialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: 0;
+  overflow: hidden;
+}
+
+.garmentDialog > .row {
+  position: static;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.garmentDialog > .row button,
+.garmentActions button,
+.garmentDialogBody .footer button {
+  min-height: 44px;
+}
+
+.garmentDialog > .row button {
+  min-width: 44px;
+  flex: none;
+}
+
+.garmentDialogBody {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px 24px 16px;
+  scroll-padding-block: 12px;
+}
+
+.garmentDialogBody .footer {
+  position: static;
+}
+
+.garmentActions {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  padding: 10px 24px 12px;
+  border-top: 1px solid var(--line);
+}
+
+.garmentActions button:only-child {
+  grid-column: 1 / -1;
+}
+
+.garmentActions .primary,
+.garmentDialogBody .footer .primary {
+  font-size: 16px;
+  padding-inline: 12px;
+}
+
 fieldset {
   padding: 14px 0 20px;
   min-width: 0;
@@ -681,7 +735,9 @@ fieldset select,
   .add {
     background: white;
     color: #111;
-    padding: 6px 0 6px 10px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 6px;
   }
   .add svg {
     width: 30px;
@@ -802,6 +858,35 @@ fieldset select,
   dialog {
     padding-inline: 16px;
   }
+  html:has(dialog.garmentDialog[open]) {
+    overflow: hidden;
+  }
+  dialog.garmentDialog[open] {
+    position: fixed;
+    inset: var(--garment-viewport-top, 0px) 0 auto;
+    width: 100%;
+    max-width: none;
+    height: var(--garment-viewport-height, 100dvh);
+    max-height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+  }
+  .garmentDialog > .row,
+  .garmentDialogBody,
+  .garmentActions {
+    padding-inline: max(16px, env(safe-area-inset-left))
+      max(16px, env(safe-area-inset-right));
+  }
+  .garmentDialog > .row {
+    padding-block: calc(8px + env(safe-area-inset-top)) 8px;
+  }
+  .garmentDialog > .row h2 {
+    font-size: clamp(32px, 9vw, 44px);
+  }
+  .garmentActions,
+  .garmentDialogBody:last-child {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
   dialog:has(.current) {
     width: 100%;
     height: 100dvh;
@@ -841,12 +926,12 @@ fieldset select,
 }
 
 .methods {
-  display: flex;
-  gap: 14px;
-  margin-bottom: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
 }
 .methods button {
-  flex: 1;
   font-size: 15px;
   min-height: 44px;
   border-bottom: 2px solid transparent;
@@ -864,7 +949,7 @@ fieldset select,
   border-radius: 14px;
   padding: 12px;
 }
-.list .upload {
+.list label.upload {
   position: relative;
   display: flex;
   justify-content: center;

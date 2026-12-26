@@ -8,19 +8,55 @@ function open(dialog: HTMLDialogElement | null) {
   return () => dialog.close();
 }
 
+function openGarmentDialog(dialog: HTMLDialogElement | null) {
+  const close = open(dialog);
+  const viewport = window.visualViewport;
+  if (!dialog || !viewport) return close;
+
+  const fitViewport = () => {
+    if (viewport.scale !== 1) {
+      dialog.style.removeProperty("--garment-viewport-height");
+      dialog.style.removeProperty("--garment-viewport-top");
+      return;
+    }
+    dialog.style.setProperty(
+      "--garment-viewport-height",
+      `${viewport.height}px`,
+    );
+    dialog.style.setProperty(
+      "--garment-viewport-top",
+      `${viewport.offsetTop}px`,
+    );
+  };
+
+  fitViewport();
+  viewport.addEventListener("resize", fitViewport);
+  viewport.addEventListener("scroll", fitViewport);
+  return () => {
+    viewport.removeEventListener("resize", fitViewport);
+    viewport.removeEventListener("scroll", fitViewport);
+    close?.();
+  };
+}
+
 export function Modal({
   title,
   children,
   close,
+  garmentLayout,
+  actions,
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
+  garmentLayout?: boolean;
+  actions?: ReactNode;
 }) {
   const heading = useId();
   return (
     <dialog
-      ref={open}
+      ref={garmentLayout ? openGarmentDialog : open}
+      className={garmentLayout ? s.garmentDialog : undefined}
       aria-labelledby={heading}
       onCancel={(event) => {
         event.preventDefault();
@@ -33,7 +69,12 @@ export function Modal({
           <X />
         </button>
       </div>
-      {children}
+      {garmentLayout ? (
+        <div className={s.garmentDialogBody}>{children}</div>
+      ) : (
+        children
+      )}
+      {actions && <div className={s.garmentActions}>{actions}</div>}
     </dialog>
   );
 }
