@@ -30,6 +30,14 @@ Color families work in the wardrobe and outfit filters. “Algo azul” includes
 
 The app uses React, TypeScript, Vite, CSS Modules and IndexedDB. Run `npm run lint`, `npm run typecheck` and `npm test` before committing. `npm run build` writes the static site to `dist/`.
 
+### Automatic updates
+
+Each production build stamps its HTML with a release ID. A visible tab checks the published HTML every five minutes, when you return to the tab and after a dialog closes. Checks are throttled and resume when the connection returns. Netlify revalidates the HTML through `public/_headers`. The update check only requests the site's own HTML.
+
+The app waits for ten seconds of inactivity, closed dialogs and completed database writes before switching versions. It stays on the current page if an input is focused, a draft could not be stored or the check fails. The new page opens on the same origin. Garments, photos, saved outfits and learning history stay in IndexedDB. The planner draft and current section carry over in the same tab. No update clears site data.
+
+To test a release locally, run `npm run build` and `npm run preview`. Add a garment, open the form for a second one and rebuild from another terminal. Keep the form open, then finish saving and leave the tab idle. The URL should change once to include the new release ID and both garments should still be there.
+
 ## Put together an outfit
 
 Open **Crear** on mobile or use the right pane on desktop. In **Crear conjunto**, try “algo casual para cenar con mi camisa blanca y sin zapatillas”. Review the chips, adjust filters with the sliders and send the request. The white shirt is required and sneakers are excluded, even when you swap shoes. Try changing the jeans to the beige trousers. Give the outfit a name and reopen it in **Guardados**.
