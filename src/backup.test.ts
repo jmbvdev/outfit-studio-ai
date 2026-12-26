@@ -60,3 +60,55 @@ it("rejects remote photo URLs and invalid preference metadata", () => {
     ).toThrow();
   }
 });
+
+it("round-trips an outfit with pending pieces without adding them to the wardrobe", () => {
+  const jacket = garments[0];
+  const pending = {
+    ...parseGarment("Camisa blanca de lino"),
+    photo: undefined,
+  };
+  const partial = {
+    garments: [jacket],
+    outfits: [{ ...outfit, garmentIds: [jacket.id], pending: [pending] }],
+  };
+  const json = serialize(partial);
+  expect(JSON.parse(json).version).toBe(2);
+  expect(parseBackup(json)).toEqual(partial);
+  expect(JSON.parse(serialize(data)).version).toBe(1);
+});
+
+it("rejects malformed, oversized or photographed pending items and dangling owned references", () => {
+  const owned = garments[0];
+  const suggestion = parseGarment("mocasines negros");
+  const partial = { ...outfit, garmentIds: [owned.id], pending: [suggestion] };
+  const bad = [
+    { ...partial, pending: [] },
+    { ...partial, pending: [suggestion, suggestion] },
+    { ...partial, pending: [{ ...suggestion, id: owned.id }] },
+    { ...partial, pending: [{ ...suggestion, kind: "unknown" }] },
+    {
+      ...partial,
+      pending: [{ ...suggestion, photo: "data:image/webp;base64,UklGRg==" }],
+    },
+    { ...partial, garmentIds: ["missing-id"] },
+    { ...partial, garmentIds: [] },
+    {
+      ...partial,
+      pending: Array.from({ length: 5 }, (_, i) => ({
+        ...suggestion,
+        id: "suggestion-" + i,
+      })),
+    },
+  ];
+  for (const invalid of bad)
+    expect(() =>
+      parseBackup(
+        JSON.stringify({ version: 2, garments: [owned], outfits: [invalid] }),
+      ),
+    ).toThrow();
+  expect(() =>
+    parseBackup(
+      JSON.stringify({ version: 1, garments: [owned], outfits: [partial] }),
+    ),
+  ).toThrow();
+});

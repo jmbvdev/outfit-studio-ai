@@ -1,3 +1,4 @@
+import { makeSavedOutfit, savedPieces, type OutfitPiece } from "./savedOutfits";
 import {
   learningScore,
   outfitFeedback,
@@ -31,7 +32,6 @@ import {
   interpret,
   suggest,
   suggestWithIdeas,
-  type OutfitIdea,
   optionalJacket,
   rankedSwaps,
   describe,
@@ -249,15 +249,19 @@ function Filters({
   );
 }
 
-function IdeaGallery({ idea }: { idea: OutfitIdea }) {
+function OutfitPieces({ pieces }: { pieces: OutfitPiece[] }) {
   const ordered = [
-    ...idea.filter((piece) => piece.owned),
-    ...idea.filter((piece) => !piece.owned),
+    ...pieces.filter((piece) => piece.owned),
+    ...pieces.filter((piece) => !piece.owned),
   ];
   return (
     <ul className={s.ideaGallery}>
       {ordered.map(({ item, owned }) => (
-        <li key={item.id} className={s.ideaPiece} data-owned={owned}>
+        <li
+          key={(owned ? "owned-" : "pending-") + item.id}
+          className={s.ideaPiece}
+          data-owned={owned}
+        >
           <div className={s.ideaPicture}>
             <Photo item={item} />
           </div>
@@ -403,6 +407,7 @@ export function Planner({
       ? suggestWithIdeas(data.garments, request, preferences, learning)
       : undefined;
   const items = chosen ?? result?.items;
+  const pieces = items ? items.map((item) => ({ item, owned: true })) : idea;
   const suggestedCount = idea?.filter((piece) => !piece.owned).length;
   const familiar =
     !chosen &&
@@ -431,17 +436,16 @@ export function Planner({
     setDraft({ ...draft, request: next, applied: apply, chosen: undefined });
   }
   async function save() {
-    if (storing || !items || !name.trim()) return;
+    if (storing || !pieces || !name.trim()) return;
     setStoring(true);
-    const outfit = {
-      id: crypto.randomUUID(),
-      name: name.trim(),
-      garmentIds: items.map((item) => item.id),
-    };
+    const outfit = makeSavedOutfit(crypto.randomUUID(), name.trim(), pieces);
     if (
       await update(
         { ...data, outfits: [outfit, ...data.outfits] },
-        outfitFeedback(items, request),
+        outfitFeedback(
+          pieces.filter((piece) => piece.owned).map(({ item }) => item),
+          request,
+        ),
       )
     ) {
       setDraft(newDraft(), false);
@@ -610,7 +614,7 @@ export function Planner({
               : suggestedCount +
                 " prendas sugeridas para combinar con tu ropa."}
           </p>
-          <IdeaGallery idea={idea} />
+          <OutfitPieces pieces={idea} />
           <details className={s.reasons}>
             <summary>Por qué combinan</summary>
             <ul>
@@ -622,6 +626,13 @@ export function Planner({
               ))}
             </ul>
           </details>
+          <button
+            type="button"
+            className={s.primary}
+            onClick={() => setSaving(true)}
+          >
+            Guardar conjunto
+          </button>
           <button type="button" className={s.trySample} onClick={startWardrobe}>
             Añadir prendas que ya tengo
           </button>
@@ -745,7 +756,7 @@ export function Planner({
           }}
         />
       )}
-      {saving && (
+      {saving && pieces && (
         <Modal title="Guardar conjunto" close={() => setSaving(false)}>
           <form
             className={s.list}
@@ -754,7 +765,20 @@ export function Planner({
               void save();
             }}
           >
-            <p>{items?.map((item) => item.name).join(" · ")}</p>
+            <p>
+              {pieces
+                .filter((piece) => piece.owned)
+                .map(({ item }) => item.name)
+                .join(" · ")}
+            </p>
+            {!!suggestedCount && (
+              <p>
+                {suggestedCount === 1
+                  ? "Una prenda quedará pendiente en Guardados."
+                  : suggestedCount +
+                    " prendas quedarán pendientes en Guardados."}
+              </p>
+            )}
             <label>
               Nombre del conjunto
               <input
@@ -776,7 +800,8 @@ export function Planner({
 }
 
 export function Saved({ data, update, navigate }: Props) {
-  const [open, setOpen] = useState<Outfit>();
+  const [openId, setOpenId] = useState<string>();
+  const open = data.outfits.find((outfit) => outfit.id === openId);
   const byId = new Map(data.garments.map((item) => [item.id, item]));
   function remove(outfit: Outfit) {
     if (
@@ -804,35 +829,45 @@ export function Saved({ data, update, navigate }: Props) {
         <div className={s.empty}>Aún no hay conjuntos guardados.</div>
       ) : (
         <div className={s.gallery}>
-          {data.outfits.map((outfit) => (
-            <article key={outfit.id}>
-              <button className={s.card} onClick={() => setOpen(outfit)}>
-                <div className={s.thumbs}>
-                  {outfit.garmentIds.map((id) => (
-                    <Photo key={id} item={byId.get(id)!} />
-                  ))}
-                </div>
-                <span>{outfit.name}</span>
-              </button>
-              <button
-                aria-label={"Eliminar " + outfit.name}
-                onClick={() => remove(outfit)}
-              >
-                <Trash2 />
-              </button>
-            </article>
-          ))}
+          {data.outfits.map((outfit) => {
+            const pieces = savedPieces(outfit, byId);
+            const missing = pieces.filter((piece) => !piece.owned).length;
+            return (
+              <article key={outfit.id}>
+                <button className={s.card} onClick={() => setOpenId(outfit.id)}>
+                  <div className={s.thumbs}>
+                    {pieces.map(({ item, owned }) => (
+                      <Photo
+                        key={(owned ? "owned-" : "pending-") + item.id}
+                        item={item}
+                      />
+                    ))}
+                  </div>
+                  <span>
+                    {outfit.name}
+                    {missing > 0 && (
+                      <small className={s.savedCounts}>
+                        {pieces.length - missing} en tu armario · {missing}{" "}
+                        {missing === 1 ? "pendiente" : "pendientes"}
+                      </small>
+                    )}
+                  </span>
+                </button>
+                <button
+                  aria-label={"Eliminar " + outfit.name}
+                  onClick={() => remove(outfit)}
+                >
+                  <Trash2 />
+                </button>
+              </article>
+            );
+          })}
         </div>
       )}
       {open && (
-        <Modal title={open.name} close={() => setOpen(undefined)}>
-          <div className={s.list}>
-            {open.garmentIds.map((id) => (
-              <div className={s.savedItem} key={id}>
-                <Photo item={byId.get(id)!} />
-                {byId.get(id)!.name}
-              </div>
-            ))}
+        <Modal title={open.name} close={() => setOpenId(undefined)}>
+          <div className={s.savedDetail}>
+            <OutfitPieces pieces={savedPieces(open, byId)} />
           </div>
         </Modal>
       )}

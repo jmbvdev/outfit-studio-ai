@@ -1,3 +1,4 @@
+import type { OutfitPiece } from "./savedOutfits";
 import { outfitIdeas } from "./outfitIdeas";
 import type { Learning } from "./learning";
 import { genderOf, type Gender } from "./preferences";
@@ -218,7 +219,7 @@ export function suggest(
   return recommend(garments, request, preferences, learning);
 }
 
-export type OutfitIdea = { item: Garment; owned: boolean }[];
+export type OutfitIdea = OutfitPiece[];
 
 export function suggestWithIdeas(
   garments: Garment[],

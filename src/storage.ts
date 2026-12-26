@@ -1,7 +1,13 @@
 import { openDB } from "idb";
 import type { Garment } from "./garments";
 import { learn, seedLearning, type Feedback, type Learning } from "./learning";
-export type Outfit = { id: string; name: string; garmentIds: string[] };
+export type PendingGarment = Omit<Garment, "photo"> & { photo?: never };
+export type Outfit = {
+  id: string;
+  name: string;
+  garmentIds: string[];
+  pending?: PendingGarment[];
+};
 export type Wardrobe = { garments: Garment[]; outfits: Outfit[] };
 type RecordData = { revision: number; data: Wardrobe };
 const learningKey = "learning.v1";
