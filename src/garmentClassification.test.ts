@@ -17,6 +17,35 @@ const scores = (
   return values;
 };
 
+it("uses fine stripes and exposed forearms to resolve a close shirt vs coat vote", () => {
+  const text = Array(33).fill(0.35);
+  text[4] = 0.381;
+  text[10] = 0.369;
+  text[13] = 0.373;
+  const values = scores(
+    [0.737, 0.738, 0.706, 0.676, 0.761, 0.737, 0.7, 0.7, 0.7, 0.7],
+    text,
+    [0.37, 0.33, 0.368, 0.36, ...Array(8).fill(0.34)],
+  );
+  const options = {
+    aspect: 0.84,
+    longLayer: false,
+    pinstripes: true,
+    context: {
+      faceAbove: true,
+      armExposure: 0.062,
+      upperArmExposure: 0,
+      bareLegs: false,
+      legExposure: 0,
+      splitHem: false,
+    },
+  };
+  expect(classifyCrop("Parte de arriba", values, options)).toBe("Camisa");
+  expect(
+    classifyCrop("Parte de arriba", values, { ...options, longLayer: true }),
+  ).toBe("Abrigo");
+});
+
 it("uses a close visual tee match even when the text favors jackets", () => {
   const text = Array(33).fill(0.38);
   text[0] = 0.44;

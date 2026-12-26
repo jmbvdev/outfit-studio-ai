@@ -14,6 +14,84 @@ function median(values: number[]) {
   return values.sort((a, b) => a - b)[Math.floor(values.length / 2)];
 }
 
+// Follow short runs across each fold instead of requiring stripes to line
+// up down the whole shirt. The normal 96px texture sample loses these lines.
+export function fineVerticalStripes({ data, width, height }: Pixels) {
+  if (width < 80 || height < 80) return;
+  let rows = 0;
+  let blueRows = 0;
+  for (let y = Math.floor(height * 0.18); y < height * 0.82; y += 2) {
+    let last = -Infinity;
+    let pitch = 0;
+    let repeats = 0;
+    let blue = 0;
+    for (let x = 3; x < width - 3; x++) {
+      const i = y * width + x;
+      if (data[i * 4 + 3] < 235) {
+        last = -Infinity;
+        continue;
+      }
+      const low = luminance(data, i);
+      if (low >= luminance(data, i - 1) || low > luminance(data, i + 1))
+        continue;
+      const high = Math.min(
+        Math.max(
+          luminance(data, i - 1),
+          luminance(data, i - 2),
+          luminance(data, i - 3),
+        ),
+        Math.max(
+          luminance(data, i + 1),
+          luminance(data, i + 2),
+          luminance(data, i + 3),
+        ),
+      );
+      if (high - low < 26) continue;
+      const gap = x - last;
+      last = x;
+      if (gap < 3 || gap > 10 || Math.abs(gap - pitch) > 1) {
+        repeats = 0;
+        blue = 0;
+      } else {
+        repeats++;
+        if (
+          high > 185 &&
+          data[i * 4 + 2] - data[i * 4] > 22 &&
+          data[i * 4 + 2] - data[i * 4 + 1] > 12
+        )
+          blue++;
+      }
+      pitch = gap;
+      if (repeats >= 5) {
+        rows++;
+        if (blue >= 3) blueRows++;
+        break;
+      }
+    }
+  }
+  if (rows >= height * 0.055) return { blueOnWhite: blueRows > rows * 0.45 };
+}
+
+// A walking pose makes the bounding box wide. Compare individual legs
+// only on rows where the mask clearly separates the two.
+export function taperedLegs({ data, width, height }: Pixels) {
+  if (width > height * 0.85) return false;
+  const widths: number[] = [];
+  for (let y = Math.floor(height * 0.55); y < height * 0.86; y++) {
+    const runs: number[] = [];
+    let length = 0;
+    for (let x = 0; x <= width; x++) {
+      if (x < width && data[(y * width + x) * 4 + 3] >= 180) length++;
+      else if (length) {
+        if (length > height * 0.06) runs.push(length);
+        length = 0;
+      }
+    }
+    if (runs.length === 2) widths.push(Math.max(...runs));
+  }
+  return widths.length >= height * 0.09 && median(widths) <= height * 0.16;
+}
+
 function striped({ data, width, height }: Pixels, vertical: boolean) {
   const across = vertical ? height : width;
   const along = vertical ? width : height;

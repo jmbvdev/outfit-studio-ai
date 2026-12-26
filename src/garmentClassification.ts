@@ -80,12 +80,14 @@ export function classifyCrop(
     longLayer,
     mixed = false,
     overlappingTop = false,
+    pinstripes = false,
     context,
   }: {
     aspect: number;
     longLayer: boolean;
     mixed?: boolean;
     overlappingTop?: boolean;
+    pinstripes?: boolean;
     context?: GarmentContext;
   },
 ): string | undefined {
@@ -196,6 +198,19 @@ export function classifyCrop(
     .slice(0, isUpper ? 6 : 11)
     .sort((a, b) => b.score - a.score);
   if (isUpper && context) {
+    // Rolled sleeves leave forearms visible. A fine vertical weave helps
+    // resolve close text votes when the catalog only shows flat garments.
+    if (
+      pinstripes &&
+      !longLayer &&
+      context.faceAbove &&
+      context.armExposure >= 0.025 &&
+      context.upperArmExposure < 0.045 &&
+      first.score - text[3].score <= 0.02 &&
+      worn.shirt >= worn.layer &&
+      worn.shirt >= worn.tee - 0.012
+    )
+      return "Camisa";
     if (context.bareLegs && !context.faceAbove && aspect >= 0.8)
       return "Shorts";
     if (

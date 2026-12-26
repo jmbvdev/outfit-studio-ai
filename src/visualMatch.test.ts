@@ -59,6 +59,49 @@ it("ranks local references and saves the user's alternative without the visual d
   );
 });
 
+it.each([
+  ["Masculina", 112],
+  ["Femenina", 113],
+] as const)(
+  "keeps the %s shirt cut and the narrow stripe spacing",
+  (gender, base) => {
+    const shirt = photoReview(
+      "original",
+      {
+        name: "Camisa",
+        photo: "cutout",
+        colors: { color: "Blanco", secondaryColor: "Azul" },
+        suggestedDetails: ["rayas finas verticales"],
+        signature: [82, 13, 60, 76, 87, 62, 17, 64, 49, 28],
+      },
+      gender,
+    );
+    expect(referencesFor(shirt)[0]).toMatchObject({
+      base,
+      pattern: "rayas finas verticales",
+      secondaryColor: "Azul",
+    });
+    expect(referencesFor({ ...shirt, details: "manga corta" })[0].base).toBe(
+      16,
+    );
+  },
+);
+
+it("respects the chosen trouser fit over the pose and the detected fit", () => {
+  const pants = photoReview(
+    "original",
+    {
+      name: "Pantalón beige",
+      photo: "cutout",
+      suggestedDetails: ["slim fit"],
+      signature: [55, 14, 45, 48, 60, 40, 14, 38, 34, 3],
+    },
+    "Masculina",
+  );
+  expect(referencesFor(pants)[0].base).toBe(125);
+  expect(referencesFor({ ...pants, details: "wide leg" })[0].base).toBe(124);
+});
+
 it("uses the actual image to break a tie between high collars", () => {
   const jacket = photoReview("original", {
     photo: "cutout",

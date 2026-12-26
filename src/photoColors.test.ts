@@ -54,6 +54,25 @@ it("leaves the second color empty for shadows, similar shades, and small accents
   ).toEqual({ color: "Blanco" });
 });
 
+it("keeps warm shadows on light beige fabric from creating a second color", () => {
+  const fabric = Uint8ClampedArray.from(
+    [
+      [161, 134, 107],
+      [173, 152, 123],
+      [182, 161, 132],
+      [191, 170, 139],
+      [207, 190, 164],
+    ]
+      .flatMap((rgb) => Array(20).fill([...rgb, 255]))
+      .flat()
+      .concat([0, 0, 0, 0, 0, 0, 0, 0]),
+  );
+  expect(colorsFromPhotoPixels(fabric)).toEqual({ color: "Beige" });
+  expect(
+    colorsFromPhotoPixels(pixels(["Camel", 90], ["Negro", 10, 0])),
+  ).toEqual({ color: "Camel" });
+});
+
 it("skips opaque photos and cutouts with too little usable foreground", () => {
   expect(
     colorsFromPhotoPixels(pixels(["Rojo", 80], ["Verde", 20])),

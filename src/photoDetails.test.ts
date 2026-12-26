@@ -1,5 +1,10 @@
 import { expect, it } from "vitest";
-import { photoDetailSuggestions, shortSleeveShape } from "./photoDetails";
+import {
+  fineVerticalStripes,
+  taperedLegs,
+  photoDetailSuggestions,
+  shortSleeveShape,
+} from "./photoDetails";
 
 function pixels(shade: (x: number, y: number) => number) {
   const width = 64;
@@ -13,6 +18,39 @@ function pixels(shade: (x: number, y: number) => number) {
   }
   return { data, width, height };
 }
+
+it("detects fine blue stripes across folds but ignores seams and transparent backgrounds", () => {
+  const data = new Uint8ClampedArray(128 * 128 * 4);
+  const image = { data, width: 128, height: 128 };
+  for (let y = 0; y < 128; y++) {
+    for (let x = 0; x < 128; x++) {
+      const line = (x + Math.floor(y / 5)) % 4 === 0;
+      data.set(
+        line ? [120, 140, 188, 255] : [230, 235, 245, 255],
+        (128 * y + x) * 4,
+      );
+    }
+  }
+  expect(fineVerticalStripes(image)).toEqual({ blueOnWhite: true });
+  for (let i = 0; i < 128 * 128; i++) if (i % 128 > 14) data[i * 4 + 3] = 0;
+  expect(fineVerticalStripes(image)).toBeUndefined();
+  data.fill(240);
+  expect(fineVerticalStripes(image)).toBeUndefined();
+});
+
+it("measures each leg instead of the gap between them", () => {
+  const pants = pixels(() => 180);
+  const walking = (width: number) => {
+    for (let i = 0; i < 64 * 80; i++) {
+      const x = i % 64;
+      pants.data[i * 4 + 3] = x < width || x >= 64 - width ? 255 : 0;
+    }
+    return taperedLegs(pants);
+  };
+  expect(walking(11)).toBe(true);
+  expect(walking(20)).toBe(false);
+  expect(walking(32)).toBe(false);
+});
 
 it("suggests a repeated, high-contrast stripe pattern", () => {
   const sample = pixels((_, y) => (Math.floor(y / 6) % 2 ? 214 : 32));
