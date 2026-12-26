@@ -30,6 +30,8 @@ import { kinds, type Garment } from "./garments";
 import {
   interpret,
   suggest,
+  suggestWithIdeas,
+  type OutfitIdea,
   optionalJacket,
   rankedSwaps,
   describe,
@@ -247,6 +249,28 @@ function Filters({
   );
 }
 
+function IdeaGallery({ idea }: { idea: OutfitIdea }) {
+  const ordered = [
+    ...idea.filter((piece) => piece.owned),
+    ...idea.filter((piece) => !piece.owned),
+  ];
+  return (
+    <ul className={s.ideaGallery}>
+      {ordered.map(({ item, owned }) => (
+        <li key={item.id} className={s.ideaPiece} data-owned={owned}>
+          <div className={s.ideaPicture}>
+            <Photo item={item} />
+          </div>
+          <div className={s.ideaCaption}>
+            <span>{owned ? "En tu armario" : "Te falta"}</span>
+            <strong>{item.name}</strong>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Composition({
   items,
   swap,
@@ -374,7 +398,12 @@ export function Planner({
     applied && !chosen
       ? suggest(data.garments, request, preferences, learning)
       : undefined;
+  const idea =
+    !demo && result?.error
+      ? suggestWithIdeas(data.garments, request, preferences, learning)
+      : undefined;
   const items = chosen ?? result?.items;
+  const suggestedCount = idea?.filter((piece) => !piece.owned).length;
   const familiar =
     !chosen &&
     items?.filter((item) => learningScore(item, request, learning) >= 0.35);
@@ -569,7 +598,36 @@ export function Planner({
           No se pudo recordar el último cambio en este navegador.
         </p>
       )}
-      {result?.error && (
+      {idea && (
+        <section
+          className={s.outfitIdea}
+          aria-label="Propuesta para completar tu conjunto"
+        >
+          <h2>Completa el conjunto</h2>
+          <p ref={feedback} tabIndex={-1} role="status">
+            {suggestedCount === 1
+              ? "Una prenda sugerida para combinar con tu ropa."
+              : suggestedCount +
+                " prendas sugeridas para combinar con tu ropa."}
+          </p>
+          <IdeaGallery idea={idea} />
+          <details className={s.reasons}>
+            <summary>Por qué combinan</summary>
+            <ul>
+              {reasons(
+                idea.map(({ item }) => item),
+                request,
+              ).map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </details>
+          <button type="button" className={s.trySample} onClick={startWardrobe}>
+            Añadir prendas que ya tengo
+          </button>
+        </section>
+      )}
+      {result?.error && !idea && (
         <div className={s.proposalGap}>
           <p ref={feedback} tabIndex={-1} role="alert">
             {result.error}
