@@ -1,3 +1,4 @@
+import type { Learning } from "./learning";
 import { genderOf, type Gender } from "./preferences";
 import {
   kinds,
@@ -149,10 +150,16 @@ export function rankedSwaps(
   current: Garment,
   request: Request,
   preferences: Gender[],
+  learning?: Learning,
 ) {
   const options = swapOptions(garments, items, current, request.rules);
   const rest = items.filter((item) => item.id !== current.id);
-  const rank = createRanker([...options, ...rest], request, preferences);
+  const rank = createRanker(
+    [...options, ...rest],
+    request,
+    preferences,
+    learning,
+  );
   return options
     .map((item) => ({ item, score: rank([...rest, item]) }))
     .sort((a, b) => b.score - a.score)
@@ -205,6 +212,7 @@ export function suggest(
   garments: Garment[],
   request: Request,
   preferences: Gender[] = [],
+  learning?: Learning,
 ) {
   const { rules, contexts } = request;
   const required = rules.filter((r) => !r.exclude);
@@ -232,7 +240,7 @@ export function suggest(
     ["dress", "shoes"],
   ];
   const extras: Slot[] = ["outer", "extra"];
-  const rank = createRanker(allowed, request, preferences);
+  const rank = createRanker(allowed, request, preferences, learning);
   const addLayer =
     wantsLayer(contexts) && !slots.includes("outer") && !skipsCoat(rules);
   const layouts = options

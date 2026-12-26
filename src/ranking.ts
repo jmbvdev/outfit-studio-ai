@@ -1,3 +1,4 @@
+import { learningScore, type Learning } from "./learning";
 import { colors, colorNames, type Color } from "./colors";
 import { details } from "./details";
 import { tokenize, type Garment, type Kind } from "./garments";
@@ -119,9 +120,11 @@ export function styleScore(item: Garment, style: Style) {
 // don't earn extra points simply by containing more pairs.
 export function createRanker(
   garments: Garment[],
-  { style, contexts, gender }: Request,
+  request: Request,
   preferences: Gender[],
+  learning?: Learning,
 ) {
+  const { style, contexts, gender } = request;
   const scores = new Map(
     garments.map((item) => {
       const look = profile(item);
@@ -141,7 +144,8 @@ export function createRanker(
         contextScore(item, contexts) +
         styleScore(item, style) +
         (preferred ? 4 : 0) +
-        simple;
+        simple +
+        learningScore(item, request, learning);
       return [item, { look, points }];
     }),
   );
