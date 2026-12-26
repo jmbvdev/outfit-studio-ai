@@ -6,6 +6,8 @@ import {
   type Kind,
 } from "./garments";
 import { silhouette } from "./silhouettes";
+import catalogIndex from "./catalogIndex.json";
+import { visualDistance } from "./visualMatch";
 
 // Only compare compatible cuts. The base numbers identify the actual WebP
 // files, not new categories to assign to the user's garment.
@@ -13,7 +15,8 @@ type Variant = [base: number, ...features: string[]];
 const variants: Partial<Record<Kind, Variant[]>> = {
   Chaqueta: [
     [46, "cuello camisero", "cremallera"],
-    [60, "cuello alto", "cremallera"],
+    [60, "cuello alto", "cremallera", "polar", "textura rugosa"],
+    [128, "cuello alto", "media cremallera", "textura lisa"],
     [49, "cuello camisero", "botones", "denim"],
     [47, "solapas", "botones"],
     [50, "solapas", "cremallera", "cuero"],
@@ -31,12 +34,14 @@ const variants: Partial<Record<Kind, Variant[]>> = {
     [14, "cuello redondo"],
     [15, "capucha"],
     [60, "cuello alto", "cremallera"],
+    [128, "cuello alto", "media cremallera", "textura lisa"],
   ],
   Jersey: [
     [11, "cuello redondo"],
     [12, "cuello alto"],
     [51, "cuello en pico", "botones"],
     [60, "cuello alto", "cremallera"],
+    [128, "cuello alto", "media cremallera", "textura lisa"],
   ],
   Camisa: [
     [0, "cuello camisero", "botones"],
@@ -50,6 +55,20 @@ const variants: Partial<Record<Kind, Variant[]>> = {
     [40, "cuello en pico"],
     [42, "cuello alto", "punto"],
   ],
+  Camiseta: [[3], [115, "oversize"], [116, "slim fit"]],
+  Blazer: [[47], [117], [118], [119, "oversize"]],
+  Pantalón: [[17], [23], [124, "wide leg"], [125, "slim fit"]],
+  Vaquero: [
+    [18],
+    [120, "skinny"],
+    [121, "baggy"],
+    [122, "acampanado"],
+    [123, "slim fit"],
+  ],
+  "Sudadera con capucha": [[15], [126, "oversize"], [127, "cropped"]],
+  Falda: [[30], [31, "corto"], [32, "midi"], [33, "largo"], [34, "plisado"]],
+  Zapatillas: [[64], [65, "deportivo"], [66]],
+  Botas: [[69], [71], [72, "largo"], [73]],
 };
 
 function traits(text: string) {
@@ -70,6 +89,15 @@ function traits(text: string) {
   if (/\bcierre\b/.test(words) && !/\b(cremallera|zip|zipper)\b/.test(words))
     tags.delete("cremallera");
   if (tags.has("leopardo") || tags.has("cebra")) tags.add("animal print");
+  if (/\b(media cremallera|medio cierre|half zip|quarter zip)\b/.test(words)) {
+    tags.delete("cremallera");
+    tags.add("media cremallera");
+  }
+  if (/\b(polar|fleece)\b/.test(words)) tags.add("polar");
+  if (/\b(textura lisa|tejido liso|punto fino|smooth)\b/.test(words))
+    tags.add("textura lisa");
+  if (/\b(textura rugosa|afelpado|rugoso)\b/.test(words))
+    tags.add("textura rugosa");
   return tags;
 }
 
@@ -81,7 +109,8 @@ const unavailablePrints = [
   "tie dye",
 ];
 const groups = [
-  ["cremallera", "botones"],
+  ["cremallera", "botones", "media cremallera"],
+  ["textura lisa", "textura rugosa", "polar", "canalé"],
   [
     "cuello alto",
     "cuello redondo",
@@ -93,11 +122,14 @@ const groups = [
   ["rayas", "cuadros", "lunares", "liso", ...unavailablePrints],
 ];
 
-export function referenceFor(
-  item: Garment & { review?: { suggestions: string[] } },
-): CatalogReference | undefined {
-  if (!item.color || item.kind === "Otra" || item.kind === "Complemento")
-    return;
+type MatchItem = Garment & {
+  review?: { suggestions: string[]; signature?: number[]; chosenBase?: number };
+};
+type Match = CatalogReference & { base: number };
+export function referencesFor(item: MatchItem): Match[] {
+  const standard = silhouette(item);
+  if (!item.color || standard === undefined || item.kind === "Complemento")
+    return [];
   const hints = item.review?.suggestions.join(", ") ?? "";
   const manual = traits(item.details);
   const named = traits(item.name);
@@ -115,7 +147,7 @@ export function referenceFor(
   }
 
   const ref: CatalogReference = { kind: item.kind, color: item.color };
-  if (unavailablePrints.some((pattern) => weights.has(pattern))) return;
+  if (unavailablePrints.some((pattern) => weights.has(pattern))) return [];
   if (weights.has("rayas")) {
     const source = [item.details, item.name, hints].find((t) =>
       /vertical|horizontal/i.test(t),
@@ -129,10 +161,11 @@ export function referenceFor(
   if (item.secondaryColor && ref.pattern)
     ref.secondaryColor = item.secondaryColor;
 
-  const standard = silhouette(item);
-  let best = 0;
-  let base = standard;
-  for (const [id, ...features] of variants[item.kind] ?? []) {
+  const candidates = new Map<number, string[]>([[standard, []]]);
+  for (const [id, ...features] of variants[item.kind] ?? [])
+    candidates.set(id, features);
+  const signature = item.review?.signature;
+  const ranked = Array.from(candidates, ([id, features]) => {
     // Break ties in favor of a visible fastening. We can tint the pattern
     // after choosing a cut, but cannot turn buttons into a zipper.
     const score = features.reduce(
@@ -141,19 +174,21 @@ export function referenceFor(
         (weights.get(feature) ?? 0) * (groups[0].includes(feature) ? 1.1 : 1),
       0,
     );
-    if (score > best) {
-      best = score;
-      base = id;
-    }
-  }
-  // An exact color match can otherwise substitute a blazer for a zip jacket.
-  if (
-    item.kind === "Chaqueta" ||
-    base !==
-      silhouette({ ...item, details: "", name: "", gender: undefined }) ||
-    ref.pattern ||
-    ref.secondaryColor
-  )
-    ref.base = base;
-  return ref;
+    const sample = catalogIndex[id];
+    const distance =
+      signature && sample?.length ? visualDistance(signature, sample) : 0;
+    const paddingPenalty =
+      features.includes("acolchado") && !weights.has("acolchado") ? 1 : 0;
+    return { base: id, score: score - distance * 0.8 - paddingPenalty };
+  });
+  return ranked
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3)
+    .map(({ base }) => ({ ...ref, base }));
+}
+
+export function referenceFor(item: MatchItem, matches = referencesFor(item)) {
+  return (
+    matches.find((ref) => ref.base === item.review?.chosenBase) ?? matches[0]
+  );
 }

@@ -11,6 +11,8 @@ export type ReviewGarment = Garment & {
     choice: PhotoChoice;
     selected: boolean;
     suggestions: string[];
+    signature?: number[];
+    chosenBase?: number;
   };
 };
 
@@ -31,6 +33,7 @@ export function photoReview(
       choice: "reference",
       selected: true,
       suggestions: photo?.suggestedDetails ?? [],
+      signature: photo?.signature,
     },
   };
 }

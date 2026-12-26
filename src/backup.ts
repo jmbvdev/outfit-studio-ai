@@ -46,7 +46,7 @@ function validReference(reference: unknown) {
         (typeof reference.base === "number" &&
           Number.isInteger(reference.base) &&
           reference.base >= 0 &&
-          reference.base <= 127)) &&
+          reference.base <= 128)) &&
       (reference.pattern === undefined ||
         referencePatterns.some((pattern) => pattern === reference.pattern)) &&
       (reference.secondaryColor === undefined ||

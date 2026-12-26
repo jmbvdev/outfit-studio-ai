@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ReferenceImage } from "./Catalog";
-import { referenceFor } from "./catalogReference";
+import { referenceFor, referencesFor } from "./catalogReference";
 import type { PhotoChoice, ReviewGarment } from "./photoReview";
 import s from "./Studio.module.css";
 
@@ -11,12 +11,16 @@ export function PhotoReviewPicture({
 }: {
   item: ReviewGarment;
   review: NonNullable<ReviewGarment["review"]>;
-  onChoice: (choice: PhotoChoice) => void;
+  onChoice: (choice: PhotoChoice, base?: number) => void;
 }) {
-  const reference = referenceFor(item);
+  const matches = referencesFor(item);
+  const reference = referenceFor(item, matches);
   const key = JSON.stringify(reference);
-  const [failedKey, setFailedKey] = useState<string>();
-  const failed = !!key && key === failedKey;
+  const [failedBases, setFailedBases] = useState<number[]>([]);
+  const failed = reference && failedBases.includes(reference.base);
+  const alternatives = matches.filter(
+    (match) => !failedBases.includes(match.base),
+  );
   const availableReference = failed ? undefined : reference;
   const fallback = item.photo ? "cutout" : "original";
   const { choice, original } = review;
@@ -41,7 +45,10 @@ export function PhotoReviewPicture({
             key={key}
             reference={availableReference}
             onError={() => {
-              setFailedKey(key);
+              setFailedBases((previous) => [
+                ...previous,
+                availableReference.base,
+              ]);
               onChoice(fallback);
             }}
           />
@@ -54,6 +61,33 @@ export function PhotoReviewPicture({
           />
         )}
       </div>
+      {matches.length > 1 && alternatives.length > 0 && (
+        <div
+          className={s.references}
+          role="group"
+          aria-label="Referencias del catálogo"
+        >
+          {alternatives.map((match, index) => (
+            <button
+              type="button"
+              key={match.base}
+              aria-label={`Elegir referencia ${index + 1} de ${alternatives.length}`}
+              aria-pressed={
+                selected === "reference" && match.base === reference?.base
+              }
+              onClick={() => onChoice("reference", match.base)}
+            >
+              <ReferenceImage
+                reference={match}
+                onError={() => {
+                  if (match.base !== reference?.base)
+                    setFailedBases((previous) => [...previous, match.base]);
+                }}
+              />
+            </button>
+          ))}
+        </div>
+      )}
       <div
         role="radiogroup"
         aria-label="Imagen para la ficha"

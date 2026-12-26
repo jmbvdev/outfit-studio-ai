@@ -258,7 +258,7 @@ it("round-trips the chosen silhouette and validates image attributes", () => {
   };
   expect(parseBackup(serialize(wardrobe))).toEqual(wardrobe);
   for (const invalid of [
-    { base: 128 },
+    { base: 129 },
     { base: 1.5 },
     { base: "url" },
     { pattern: "url" },
