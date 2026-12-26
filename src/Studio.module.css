@@ -1276,3 +1276,73 @@ fieldset select,
   gap: 8px;
   padding: 10px 0;
 }
+
+.outfitIdea {
+  display: grid;
+  gap: 12px;
+}
+.outfitIdea h2 {
+  font-size: clamp(29px, 3.2vw, 46px);
+}
+.outfitIdea > p {
+  line-height: 1.45;
+  max-width: 40ch;
+}
+.ideaGallery {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.ideaPiece {
+  display: grid;
+  min-width: 0;
+  background: #fff;
+  border: 1px dashed #1115;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.ideaPiece[data-owned="true"] {
+  border-style: solid;
+  background: var(--pearl);
+}
+.ideaPicture {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.28;
+  padding: 8px;
+  min-height: 0;
+  overflow: hidden;
+}
+.ideaPicture img,
+.ideaPicture > span {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.ideaCaption {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 8px 10px 10px;
+  overflow-wrap: anywhere;
+}
+.ideaCaption span {
+  font-size: 13px;
+  line-height: 1.2;
+}
+.ideaCaption strong {
+  font-size: 15px;
+  line-height: 1.2;
+}
+.outfitIdea .trySample {
+  justify-self: start;
+}
+@media (max-width: 800px) {
+  .outfitIdea {
+    padding-bottom: 16px;
+  }
+}

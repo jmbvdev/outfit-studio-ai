@@ -1,3 +1,4 @@
+import { outfitIdeas } from "./outfitIdeas";
 import type { Learning } from "./learning";
 import { genderOf, type Gender } from "./preferences";
 import {
@@ -19,7 +20,7 @@ import {
   wantsLayer,
   type Situation,
 } from "./situations";
-import { matchesColor } from "./colors";
+import { colors, matchesColor } from "./colors";
 import { matchesKind } from "./vocabulary";
 
 export type Rule = {
@@ -214,9 +215,44 @@ export function suggest(
   preferences: Gender[] = [],
   learning?: Learning,
 ) {
+  return recommend(garments, request, preferences, learning);
+}
+
+export type OutfitIdea = { item: Garment; owned: boolean }[];
+
+export function suggestWithIdeas(
+  garments: Garment[],
+  request: Request,
+  preferences: Gender[],
+  learning?: Learning,
+): OutfitIdea | undefined {
+  const owned = new Set(garments);
+  const choice = recommend(
+    garments,
+    request,
+    preferences,
+    learning,
+    outfitIdeas(request.rules),
+  ).items;
+  if (
+    !choice?.some((item) => owned.has(item)) ||
+    choice.every((item) => owned.has(item))
+  )
+    return;
+  return choice.map((item) => ({ item, owned: owned.has(item) }));
+}
+
+function recommend(
+  garments: Garment[],
+  request: Request,
+  preferences: Gender[],
+  learning?: Learning,
+  ideas?: Garment[],
+) {
   const { rules, contexts } = request;
   const required = rules.filter((r) => !r.exclude);
-  const allowed = garments.filter(
+  const owned = new Set(garments);
+  const allowed = (ideas ? [...garments, ...ideas] : garments).filter(
     (item) =>
       item.kind !== "Otra" &&
       !rules.some((rule) => rule.exclude && matches(item, rule)),
@@ -232,6 +268,15 @@ export function suggest(
         "». Revisa también las exclusiones.",
     };
 
+  const preferOwned = new Set(
+    ideas
+      ? required.filter(
+          (rule) =>
+            rule.kind &&
+            allowed.some((item) => owned.has(item) && matches(item, rule)),
+        )
+      : [],
+  );
   const slots = required.flatMap((rule) =>
     rule.kind ? [kinds[rule.kind][0]] : [],
   );
@@ -242,25 +287,40 @@ export function suggest(
   const extras: Slot[] = ["outer", "extra"];
   const rank = createRanker(allowed, request, preferences, learning);
   const addLayer =
-    wantsLayer(contexts) && !slots.includes("outer") && !skipsCoat(rules);
-  const layouts = options
-    .map((base) => [...base, ...extras.filter((slot) => slots.includes(slot))])
-    .filter((layout) => slots.every((slot) => layout.includes(slot)));
-  if (
-    addLayer &&
+    wantsLayer(contexts) &&
+    !slots.includes("outer") &&
+    !skipsCoat(rules) &&
     allowed.some(
       (item) =>
+        (!ideas || owned.has(item)) &&
         kinds[item.kind][0] === "outer" &&
         contextScore(
           item,
           contexts.filter((c) => wantsLayer([c])),
         ) > 0,
+    );
+  const addedSlots = extras.filter(
+    (slot) => slots.includes(slot) || (slot === "outer" && addLayer),
+  );
+  const ownedExtras = ideas
+    ? extras.filter(
+        (slot) =>
+          !addedSlots.includes(slot) &&
+          allowed.some(
+            (item) => owned.has(item) && kinds[item.kind][0] === slot,
+          ),
+      )
+    : [];
+  const variants = [[], ...ownedExtras.map((slot) => [slot])];
+  if (ownedExtras.length > 1) variants.push(ownedExtras);
+  const layouts = options
+    .flatMap((base) =>
+      variants.map((variant) => [...base, ...addedSlots, ...variant]),
     )
-  ) {
-    for (const layout of layouts) layout.push("outer");
-  }
+    .filter((layout) => slots.every((slot) => layout.includes(slot)));
   let best: Garment[] = [];
   let bestScore = -Infinity;
+  let mostOwned = 0;
   const missingLayouts: Slot[][] = [];
   let checkedCompleteLayout = false;
   for (const layout of layouts) {
@@ -275,28 +335,54 @@ export function suggest(
     checkedCompleteLayout = true;
     // Each requirement set keeps its own shortlist. A strong palette can
     // never evict the only path that satisfies an explicit filter.
-    type Candidate = { items: Garment[]; remaining: Rule[]; points: number };
+    type Candidate = {
+      items: Garment[];
+      remaining: Rule[];
+      points: number;
+      ownedCount: number;
+    };
     let states = new Map<string, Candidate[]>([
-      ["", [{ items: [], remaining: required, points: 0 }]],
+      ["", [{ items: [], remaining: required, points: 0, ownedCount: 0 }]],
     ]);
     for (const group of groups) {
       const next: typeof states = new Map();
       for (const candidates of states.values())
         for (const item of group) {
           const remaining = candidates[0].remaining.filter(
-            (rule) => !matches(item, rule),
+            (rule) =>
+              (!owned.has(item) && preferOwned.has(rule)) ||
+              !matches(item, rule),
           );
           const key = remaining.map(describe).join("|");
           const shortlist = next.get(key) ?? [];
           for (const state of candidates) {
             const items = [...state.items, item];
-            const points = rank(items);
-            const index = shortlist.findIndex((other) => other.points < points);
+            // Give the missing pieces a little contrast when the palette
+            // would otherwise repeat one color from top to shoes.
+            const suggestedColors = ideas
+              ? items.flatMap((piece) =>
+                  !owned.has(piece) && piece.color
+                    ? [colors[piece.color][1]]
+                    : [],
+                )
+              : [];
+            const repeats =
+              suggestedColors.length >= 3 &&
+              new Set(suggestedColors).size === 1;
+            const points = rank(items) - (repeats ? 0.45 : 0);
+            const ownedCount =
+              state.ownedCount + (ideas && owned.has(item) ? 1 : 0);
+            const index = shortlist.findIndex(
+              (other) =>
+                other.ownedCount < ownedCount ||
+                (other.ownedCount === ownedCount && other.points < points),
+            );
             if (index < 0 && shortlist.length >= 12) continue;
             shortlist.splice(index < 0 ? shortlist.length : index, 0, {
               items,
               remaining,
               points,
+              ownedCount,
             });
             if (shortlist.length > 12) shortlist.pop();
           }
@@ -305,8 +391,22 @@ export function suggest(
       states = next;
     }
     const choice = states.get("")?.[0];
-    if (choice && choice.points > bestScore) {
-      bestScore = choice.points;
+    // With ideas, keep as much of the wardrobe as possible. On ties, favor
+    // familiar separate pieces over adding an unrequested dress.
+    const suggestedDress =
+      ideas &&
+      choice?.items.some(
+        (item) => !owned.has(item) && kinds[item.kind][0] === "dress",
+      ) &&
+      !slots.includes("dress");
+    const score = (choice?.points ?? -Infinity) - (suggestedDress ? 0.8 : 0);
+    if (
+      choice &&
+      (choice.ownedCount > mostOwned ||
+        (choice.ownedCount === mostOwned && score > bestScore))
+    ) {
+      mostOwned = choice.ownedCount;
+      bestScore = score;
       best = choice.items;
     }
   }
