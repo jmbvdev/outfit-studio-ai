@@ -3,6 +3,8 @@ import { expect, it } from "vitest";
 import { parseGarment } from "./garments";
 import {
   makeSavedOutfit,
+  ownedAlternatives,
+  replaceOwnedPiece,
   pendingAlternatives,
   replacePendingPiece,
   savedPieces,
@@ -36,7 +38,7 @@ it("shows an exact addition as owned without conflating similar pieces or changi
   const match = parseGarment("CAMISA BLANCA DE LINO");
   const similar = parseGarment("Mocasines marrones");
   const shown = savedPieces(outfit, byId(jacket, match, similar));
-  expect(shown[1]).toEqual({ item: match, owned: true });
+  expect(shown[1]).toEqual({ item: match, owned: true, pendingId: shirt.id });
   expect(shown[2].owned).toBe(false);
   expect(outfit.garmentIds).toEqual([jacket.id]);
   expect(outfit.pending).toHaveLength(2);
@@ -108,4 +110,64 @@ it("only offers catalog replacements for pieces that are still pending", () => {
       (item) => item.name.toLowerCase() === ownedBoots.name.toLowerCase(),
     ),
   ).toBe(false);
+});
+
+it("replaces an owned reference with another piece of the same slot already in the wardrobe", () => {
+  const replacement = parseGarment("Chaqueta marrón");
+  const wrongSlot = parseGarment("Pantalón negro");
+  const closet = byId(jacket, replacement, wrongSlot);
+  expect(ownedAlternatives(outfit, closet, jacket.id)).toEqual([replacement]);
+  const edited = replaceOwnedPiece(outfit, closet, jacket.id, replacement.id);
+  expect(edited).toMatchObject({
+    id: outfit.id,
+    name: outfit.name,
+    garmentIds: [replacement.id],
+  });
+  expect(edited.pending).toBe(outfit.pending);
+  expect(outfit.garmentIds).toEqual([jacket.id]);
+  expect(replaceOwnedPiece(outfit, closet, jacket.id, wrongSlot.id)).toBe(
+    outfit,
+  );
+  expect(replaceOwnedPiece(outfit, closet, jacket.id, shirt.id)).toBe(outfit);
+});
+
+it("keeps other owned pieces and saved restrictions when swapping in a complete outfit", () => {
+  const sneakers = parseGarment("Zapatillas blancas");
+  const boots = parseGarment("Botas negras");
+  const request = interpret("con chaqueta azul sin zapatillas");
+  const complete = makeSavedOutfit(
+    "complete",
+    "Cena",
+    [
+      { item: jacket, owned: true },
+      { item: shirt, owned: true },
+      { item: shoes, owned: true },
+    ],
+    request,
+  );
+  const closet = byId(jacket, shirt, shoes, sneakers, boots);
+  expect(ownedAlternatives(complete, closet, shoes.id)).toEqual([boots]);
+  const edited = replaceOwnedPiece(complete, closet, shoes.id, boots.id);
+  expect(edited.garmentIds).toEqual([jacket.id, shirt.id, boots.id]);
+  expect(edited.criteria).toBe(complete.criteria);
+  expect(edited.pending).toBeUndefined();
+  expect(replaceOwnedPiece(complete, closet, shoes.id, sneakers.id)).toBe(
+    complete,
+  );
+});
+
+it("links a new owned piece when replacing a pending suggestion that now matches the wardrobe", () => {
+  const found = parseGarment(shirt.name);
+  const shirtSwap = parseGarment("Camisa celeste de lino");
+  const otherPendingMatch = parseGarment(shoes.name);
+  const closet = byId(jacket, found, shirtSwap, otherPendingMatch);
+  expect(ownedAlternatives(outfit, closet, found.id)).toEqual([shirtSwap]);
+  const edited = replaceOwnedPiece(outfit, closet, found.id, shirtSwap.id);
+  expect(edited.garmentIds).toEqual([jacket.id, shirtSwap.id]);
+  expect(edited.pending?.map((item) => item.name)).toEqual([shoes.name]);
+  expect(savedPieces(edited, closet).map((piece) => piece.item.name)).toEqual([
+    jacket.name,
+    shirtSwap.name,
+    otherPendingMatch.name,
+  ]);
 });

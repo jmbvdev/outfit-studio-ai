@@ -7,7 +7,11 @@ import type { Wardrobe, Outfit } from "./storage";
 export function serialize(data: Wardrobe) {
   return JSON.stringify(
     {
-      version: data.outfits.some((outfit) => outfit.pending?.length) ? 2 : 1,
+      version: data.outfits.some(
+        (outfit) => outfit.pending?.length || outfit.criteria,
+      )
+        ? 2
+        : 1,
       garments: data.garments,
       outfits: data.outfits,
     },
@@ -62,8 +66,7 @@ function outfit(value: unknown): value is Outfit {
     value.garmentIds.every(filled) &&
     new Set(value.garmentIds).size === value.garmentIds.length &&
     pendingValid(value.pending, value.garmentIds) &&
-    (value.criteria === undefined ||
-      (value.pending !== undefined && savedCriteria(value.criteria)))
+    (value.criteria === undefined || savedCriteria(value.criteria))
   );
 }
 function pendingValid(pending: unknown, garmentIds: string[]) {
@@ -122,7 +125,10 @@ export function parseBackup(text: string): Wardrobe {
     !Array.isArray(value.outfits) ||
     !value.outfits.every(outfit) ||
     (value.version === 1 &&
-      value.outfits.some((item: Outfit) => item.pending !== undefined))
+      value.outfits.some(
+        (item: Outfit) =>
+          item.pending !== undefined || item.criteria !== undefined,
+      ))
   )
     throw new Error("Invalid backup format");
 
