@@ -1,0 +1,36 @@
+SegFormer B0 clothes
+Fine-tuned weights by Mateusz Dziemian (mattmdjaga), published under the MIT license.
+https://huggingface.co/mattmdjaga/segformer_b0_clothes
+Source: Xenova/segformer_b0_clothes, revision a2489ea8e7ec1ee912190546bad31a4906ccca76
+File: onnx/model_quantized.onnx, distributed unchanged as garment-segformer-b0.onnx
+SHA-256: 4f9d3e4fcf3e0b677ee0cf9810ebccdc7f478f9c69a60d38267bad598799ef73
+
+TinyCLIP ViT-8M-16-Text-3M-YFCC15M
+Copyright (c) Microsoft Corporation.
+https://github.com/microsoft/Cream/tree/main/TinyCLIP
+Source: onnx-community/TinyCLIP-ViT-8M-16-Text-3M-YFCC15M-ONNX,
+revision 9463a9c508a344c837ffefe9d724f3827bf2dc79, onnx/model_quantized.onnx
+garment-tinyclip-vision.onnx keeps the vision graph and adds a dot product
+with fixed text embeddings from the same model. Prompt order and token IDs
+are recorded in the ONNX metadata.
+SHA-256: fd1722e7320686a85bf21ec4729b7a426f40fa936b37ef000fd6b5beba8d2225
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

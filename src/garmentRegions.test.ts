@@ -1,0 +1,66 @@
+import { expect, test } from "vitest";
+import { garmentRegions } from "./garmentRegions";
+
+const width = 64;
+const height = 64;
+const size = width * height;
+
+function photo(
+  ...rectangles: [
+    label: number,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    logit?: number,
+  ][]
+) {
+  const logits = new Float32Array(18 * size);
+  for (const [label, left, top, w, h, logit = 5] of rectangles) {
+    for (let y = top; y < top + h; y++) {
+      for (let x = left; x < left + w; x++)
+        logits[label * size + y * width + x] = logit;
+    }
+  }
+  return garmentRegions(logits, width, height);
+}
+
+test("keeps a complete top and skips the lower garment cut off by the frame", () => {
+  const { regions } = photo(
+    [4, 12, 8, 39, 39],
+    [6, 18, 47, 28, 17],
+    [6, 22, 5, 12, 9],
+  );
+  expect(regions.map(({ kind }) => kind)).toEqual(["Parte de arriba"]);
+});
+
+test("preserves complete dresses and skirts without requiring trousers", () => {
+  expect(photo([7, 17, 7, 29, 47]).regions[0]?.kind).toBe("Vestido");
+  expect(photo([5, 18, 32, 29, 24]).regions[0]?.kind).toBe("Falda");
+});
+
+test("pairs two complete shoes and skips a pair with a cut-off shoe", () => {
+  const right: [number, number, number, number, number] = [9, 37, 53, 8, 8];
+  const left: typeof right = [10, 18, 53, 7, 8];
+  const pair = photo(right, left).regions[0];
+  expect(pair.kind).toBe("Zapatos");
+  expect(pair.pixels).toHaveLength(120);
+  expect(photo(right, [10, 18, 53, 7, 11]).regions).toEqual([]);
+});
+
+test("rejects bare body pixels, tiny fragments and uncertain clothing labels", () => {
+  expect(
+    photo([11, 22, 10, 19, 20], [4, 12, 33, 6, 4], [7, 32, 38, 17, 22, 0.4])
+      .regions,
+  ).toEqual([]);
+});
+
+test("finds a complete upper layer that extends well below the hands", () => {
+  const hands: [number, number, number, number, number][] = [
+    [14, 12, 30, 4, 6],
+    [15, 48, 30, 4, 6],
+  ];
+  expect(photo([4, 16, 8, 32, 46], ...hands).longLayer).toBe(true);
+  expect(photo([4, 16, 8, 32, 31], ...hands).longLayer).toBe(false);
+  expect(photo([4, 16, 8, 32, 46]).longLayer).toBe(false);
+});

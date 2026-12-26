@@ -1,4 +1,6 @@
-import { colorsFromPhotoPixels } from "./photoColors";
+import { colorsFromPhotoPixels, type PhotoColors } from "./photoColors";
+
+export type PhotoDraft = { photo: string; name: string; colors?: PhotoColors };
 
 function canvas(width: number, height: number) {
   const node = document.createElement("canvas");
@@ -9,14 +11,18 @@ function canvas(width: number, height: number) {
   return ctx;
 }
 
-export function detectPhotoColors(image: HTMLImageElement | null) {
-  if (!image?.naturalWidth || !image.naturalHeight) return;
-  const scale = Math.min(
-    1,
-    96 / Math.max(image.naturalWidth, image.naturalHeight),
-  );
-  const width = Math.max(1, Math.round(image.naturalWidth * scale));
-  const height = Math.max(1, Math.round(image.naturalHeight * scale));
+export function detectPhotoColors(
+  image: HTMLImageElement | HTMLCanvasElement | null,
+) {
+  if (!image) return;
+  const sourceWidth =
+    image instanceof HTMLCanvasElement ? image.width : image.naturalWidth;
+  const sourceHeight =
+    image instanceof HTMLCanvasElement ? image.height : image.naturalHeight;
+  if (!sourceWidth || !sourceHeight) return;
+  const scale = Math.min(1, 96 / Math.max(sourceWidth, sourceHeight));
+  const width = Math.max(1, Math.round(sourceWidth * scale));
+  const height = Math.max(1, Math.round(sourceHeight * scale));
   try {
     const ctx = canvas(width, height);
     ctx.drawImage(image, 0, 0, width, height);
@@ -24,22 +30,6 @@ export function detectPhotoColors(image: HTMLImageElement | null) {
   } catch {
     return undefined;
   }
-}
-
-export function hasTransparentBackground(source: HTMLCanvasElement) {
-  const size = 32;
-  const ctx = canvas(size, size);
-  ctx.drawImage(source, 0, 0, size, size);
-  const { data } = ctx.getImageData(0, 0, size, size);
-  const last = size * size - 1;
-  const corners = [0, size - 1, last - size + 1, last];
-  if (corners.filter((index) => data[index * 4 + 3] <= 32).length < 3)
-    return false;
-  let clear = 0;
-  for (let offset = 3; offset < data.length; offset += 4) {
-    if (data[offset] <= 32) clear++;
-  }
-  return clear >= (size * size) / 20;
 }
 
 export async function thumbnail(file: File) {
@@ -84,94 +74,5 @@ export function cropPhoto(source: HTMLImageElement, crop: CropEdges) {
   const height = Math.max(1, bottom - y);
   const ctx = canvas(width, height);
   ctx.drawImage(source, x, y, width, height, 0, 0, width, height);
-  return encodePhoto(ctx.canvas);
-}
-function segments(input: Float32Array, signal: AbortSignal) {
-  const worker = new Worker(new URL("./cutout.worker.ts", import.meta.url), {
-    type: "module",
-  });
-  return new Promise<Float32Array>((resolve, reject) => {
-    const fail = () => {
-      cleanUp();
-      reject(new Error("Cutout unavailable"));
-    };
-    const timeout = setTimeout(fail, 60000);
-    function cleanUp() {
-      clearTimeout(timeout);
-      signal.removeEventListener("abort", fail);
-      worker.terminate();
-    }
-    signal.addEventListener("abort", fail, { once: true });
-    worker.onerror = fail;
-    worker.onmessage = ({ data }) => {
-      if (typeof data === "string") {
-        fail();
-        return;
-      }
-      cleanUp();
-      resolve(data);
-    };
-    if (signal.aborted) fail();
-    else worker.postMessage(input, [input.buffer]);
-  });
-}
-
-export async function cutout(source: HTMLCanvasElement, signal: AbortSignal) {
-  const small = canvas(320, 320);
-  small.fillStyle = "white";
-  small.fillRect(0, 0, 320, 320);
-  small.drawImage(source, 0, 0, 320, 320);
-  const pixels = small.getImageData(0, 0, 320, 320);
-  const count = 320 * 320;
-  const input = new Float32Array(count * 3);
-  const mean = [0.485, 0.456, 0.406],
-    std = [0.229, 0.224, 0.225];
-  let peak = 1;
-  for (let i = 0; i < count; i++)
-    peak = Math.max(
-      peak,
-      pixels.data[4 * i],
-      pixels.data[4 * i + 1],
-      pixels.data[4 * i + 2],
-    );
-  for (let i = 0; i < count; i++)
-    for (let c = 0; c < 3; c++)
-      input[c * count + i] = (pixels.data[4 * i + c] / peak - mean[c]) / std[c];
-  const mask = await segments(input, signal);
-  let min = 1,
-    max = 0;
-  for (const value of mask) {
-    min = Math.min(min, value);
-    max = Math.max(max, value);
-  }
-  if (!(max - min > 0.1)) throw new Error("Uncertain mask");
-  let left = 320,
-    top = 320,
-    right = 0,
-    bottom = 0;
-  for (let i = 0; i < count; i++) {
-    const a = (mask[i] - min) / (max - min);
-    pixels.data[i * 4 + 3] = (255 * (a - 0.04)) / 0.92;
-    if (a > 0.15) {
-      const x = i % 320,
-        y = Math.floor(i / 320);
-      left = Math.min(left, x);
-      top = Math.min(top, y);
-      right = Math.max(right, x);
-      bottom = Math.max(bottom, y);
-    }
-  }
-  if (right - left < 10 || bottom - top < 10) throw new Error("Empty mask");
-  small.putImageData(pixels, 0, 0);
-  const sx = source.width / 320,
-    sy = source.height / 320;
-  const ctx = canvas(
-    Math.ceil((right - left + 7) * sx),
-    Math.ceil((bottom - top + 7) * sy),
-  );
-  ctx.translate((3 - left) * sx, (3 - top) * sy);
-  ctx.drawImage(source, 0, 0);
-  ctx.globalCompositeOperation = "destination-in";
-  ctx.drawImage(small.canvas, 0, 0, source.width, source.height);
   return encodePhoto(ctx.canvas);
 }

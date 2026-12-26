@@ -1,0 +1,180 @@
+import { garmentRegions, type GarmentRegion } from "./garmentRegions";
+import { maskedPhoto } from "./guidedCanvas";
+import { detectPhotoColors, encodePhoto, type PhotoDraft } from "./photo";
+import type { ModelRequest, ModelResult } from "./garmentModel.worker";
+
+// Order of the reference prompts embedded in garment-tinyclip-vision.onnx.
+const hints = [
+  ["Chaqueta", 4],
+  ["Abrigo", 4],
+  ["Camiseta", 2],
+  ["Camisa", 3],
+  ["Jersey", 3],
+  ["Sudadera", 2],
+  ["Vestido", 3],
+  ["Falda", 2],
+  ["Pantalón", 3],
+  ["Pantalón corto", 2],
+  ["Zapatos", 3],
+  ["Pies", 2],
+] as const;
+const hintCount = hints.reduce((total, [, count]) => total + count, 0);
+
+function runModel(request: ModelRequest, signal: AbortSignal) {
+  signal.throwIfAborted();
+  return new Promise<ModelResult>((resolve, reject) => {
+    const worker = new Worker(
+      new URL("./garmentModel.worker.ts", import.meta.url),
+      {
+        type: "module",
+      },
+    );
+    const finish = (output?: ModelResult) => {
+      clearTimeout(timeout);
+      signal.removeEventListener("abort", cancel);
+      worker.terminate();
+      if (output) resolve(output);
+      else reject(new Error("Garment model unavailable"));
+    };
+    const cancel = () => finish();
+    const timeout = setTimeout(cancel, 45_000);
+    signal.addEventListener("abort", cancel, { once: true });
+    worker.onmessage = ({ data }: MessageEvent<ModelResult | null>) =>
+      finish(data ?? undefined);
+    worker.onerror = cancel;
+    worker.onmessageerror = cancel;
+    try {
+      worker.postMessage(request, [request.pixels.buffer]);
+    } catch {
+      cancel();
+    }
+  });
+}
+
+function modelPixels(source: HTMLCanvasElement, task: ModelRequest["task"]) {
+  const classify = task === "classify";
+  const side = classify ? 224 : 512;
+  const mean = classify
+    ? [0.48145466, 0.4578275, 0.40821073]
+    : [0.485, 0.456, 0.406];
+  const std = classify
+    ? [0.26862954, 0.26130258, 0.27577711]
+    : [0.229, 0.224, 0.225];
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = side;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas unavailable");
+  ctx.fillStyle = "#F2F2F2";
+  ctx.fillRect(0, 0, side, side);
+  const factor = (side * 0.89) / Math.max(source.width, source.height);
+  const width = classify ? source.width * factor : side;
+  const height = classify ? source.height * factor : side;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(source, (side - width) / 2, (side - height) / 2, width, height);
+  const pixels = ctx.getImageData(0, 0, side, side).data;
+  const size = side * side;
+  const data = new Float32Array(size * 3);
+  for (let channel = 0; channel < 3; channel++) {
+    for (let i = 0; i < size; i++) {
+      data[channel * size + i] =
+        (pixels[i * 4 + channel] / 255 - mean[channel]) / std[channel];
+    }
+  }
+  return data;
+}
+
+function cropRegion(
+  source: HTMLCanvasElement,
+  region: GarmentRegion,
+  width: number,
+  height: number,
+) {
+  const mask = new Uint8Array(width * height);
+  for (const index of region.pixels) mask[index] = 1;
+  return maskedPhoto(source, mask, width, height);
+}
+
+function garmentHint(
+  kind: GarmentRegion["kind"],
+  values: Float32Array,
+  longLayer: boolean,
+) {
+  let start = 0;
+  const scores = hints.map(([name, count]) => {
+    const score = Math.max(...values.subarray(start, start + count));
+    start += count;
+    return { name, score };
+  });
+  if (kind === "Zapatos")
+    return scores[10].score >= scores[11].score ? kind : undefined;
+  const [best, second] = scores.slice(0, 6).sort((a, b) => b.score - a.score);
+  if (longLayer && best.score - scores[1].score < 0.018) return "Abrigo";
+  return best.score - second.score >= 0.004 ? best.name : kind;
+}
+
+export async function recognizePhoto(
+  source: HTMLCanvasElement,
+  signal: AbortSignal,
+): Promise<PhotoDraft[]> {
+  const segment = await runModel(
+    {
+      task: "segment",
+      pixels: modelPixels(source, "segment"),
+      batch: 1,
+    },
+    signal,
+  );
+  const [batch, classes, height, width] = segment.dims;
+  if (
+    batch !== 1 ||
+    classes !== 18 ||
+    !width ||
+    !height ||
+    segment.data.length !== classes * width * height
+  )
+    throw new Error("Invalid garment mask");
+
+  const { regions, longLayer } = garmentRegions(segment.data, width, height);
+  const crops = regions.map((region) => ({
+    name: region.kind,
+    crop: cropRegion(source, region, width, height),
+  }));
+  const toClassify = crops.filter(
+    ({ name }) => name === "Parte de arriba" || name === "Zapatos",
+  );
+  const names = new Map<HTMLCanvasElement, string | undefined>();
+  if (toClassify.length) {
+    const size = 3 * 224 * 224;
+    const pixels = new Float32Array(toClassify.length * size);
+    toClassify.forEach(({ crop }, index) =>
+      pixels.set(modelPixels(crop, "classify"), index * size),
+    );
+    const result = await runModel(
+      { task: "classify", pixels, batch: toClassify.length },
+      signal,
+    ).catch(() => undefined);
+    signal.throwIfAborted();
+    if (result?.data.length === toClassify.length * hintCount)
+      toClassify.forEach(({ name, crop }, index) =>
+        names.set(
+          crop,
+          garmentHint(
+            name,
+            result.data.subarray(index * hintCount, (index + 1) * hintCount),
+            longLayer,
+          ),
+        ),
+      );
+  }
+  return crops.flatMap(({ name, crop }) => {
+    const label = names.has(crop) ? names.get(crop) : name;
+    if (!label) return [];
+    return [
+      {
+        name: label,
+        photo: encodePhoto(crop),
+        colors: detectPhotoColors(crop),
+      },
+    ];
+  });
+}
