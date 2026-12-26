@@ -1,28 +1,41 @@
-# Outfit Studio AI
+# vesti.ai
 
-Outfit Studio is a small wardrobe planner for putting together outfits from clothes you already own. Start by typing a few things from your closet, one per line:
+vesti.ai is a wardrobe planner with text entry and a local clothing catalog. The interface is in Spanish and your wardrobe lives in this browser.
+
+## Run locally
+
+Use Node.js 22.12+ on the 22.x line, Node.js 24 LTS or Node.js 26 and npm. Run `npm ci` and `npm run dev`, then open the local address Vite prints.
+
+The first visit opens a sample wardrobe. Choose **Empezar vacío** below the gallery to clear the sample, or add your own items to replace it. Saving a sample outfit keeps the clothes as well.
+
+Use **Añadir prendas** (the plus on mobile) and paste one item per line.
 
 ```text
-White linen shirt
-Straight-leg blue jeans
-Black sneakers
+Camisa blanca de lino
+Vaqueros azules rectos
+Zapatillas negras
+Mocasines marrones
+Pantalón beige
 ```
 
-You can review the details before saving each item. Later, ask for something like “a casual dinner outfit with my white shirt, no sneakers.” The app will show how it read the request and suggest a combination from your wardrobe. You can swap a piece or save the outfit for later.
+Choose **Revisar prendas** to correct names, categories, colors or details. The original line stays with each item. Search and filter your saved clothes in **Mi armario**.
 
-## First version
+## Development
 
-- Add, edit, and search for clothes by name, category, or color.
-- Ask for an outfit in plain language and review the filters before applying them.
-- Swap items in a suggested outfit and save combinations you want to wear again.
-- Export and import your wardrobe and saved outfits as a JSON backup.
+The app uses React, TypeScript, Vite, CSS Modules and IndexedDB. Run `npm run lint`, `npm run typecheck` and `npm test` before committing. `npm run build` writes the static site to `dist/`.
 
-The first version uses text entry and a small set of rules for common clothing terms, colors, and requests. Wardrobe data stays in the browser. Photo import could come later as a shortcut for filling in garment details.
+## Put together an outfit
 
-## Planned stack
+Open **Crear** on mobile or use the right pane on desktop. In **Crear conjunto**, try “algo casual para cenar con mi camisa blanca y sin zapatillas”. Review the chips, adjust filters with the sliders and send the request. The white shirt is required and sneakers are excluded, even when you swap shoes. Try changing the jeans to the beige trousers. Give the outfit a name and reopen it in **Guardados**.
 
-React, TypeScript, and Vite for the app, with IndexedDB for local storage. The plan is to deploy it as a static site on Cloudflare Pages.
+The parser recognizes a limited Spanish vocabulary. It flags unfamiliar words for review. A complete outfit needs shoes and either a top and bottom or a dress or jumpsuit. Outerwear and accessories are added on request. The planner ranks eligible combinations by how many of their pieces match the preferred style, as a fraction of the outfit.
 
-## Status
+Tap a garment to edit or delete it. The bundled WebP cutouts represent typical garments. When an exact color is missing, the app tints the matching silhouette. A tag stands in for an unknown shape.
 
-The project is at the planning stage. This repository currently contains the README.
+Saved outfits refer to the current garments. Edits are reflected in saved outfits. Deleting a garment also removes outfits that use it, after confirmation.
+
+## Backups
+
+Open **Copia de seguridad** at the bottom of the page. **Exportar JSON** downloads the wardrobe and saved outfits. To restore them, choose a JSON file and check the counts. **Reemplazar armario** replaces all existing items and outfits in one transaction. Export a copy first if you want to keep the current data. Invalid files are rejected before any write.
+
+Clearing site data removes the wardrobe. A different browser or site address has its own storage.
