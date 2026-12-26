@@ -7,6 +7,7 @@ import "@fontsource/instrument-serif/latin-400.css";
 import { load, save, type Wardrobe } from "./storage";
 import { Closet } from "./Closet";
 import { Backup } from "./BackupDialog";
+import { readDraft, writeDraft, newDraft, type Draft } from "./draft";
 import { parseGarment } from "./garments";
 import s from "./Studio.module.css";
 
@@ -25,13 +26,19 @@ const examples = [
   "Botines marrones",
   "Sandalias negras",
   "Zapatillas blancas",
-].map(parseGarment);
+].map((name, index) => ({ ...parseGarment(name), id: "example-" + index }));
 function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
   const [record, setRecord] = useState(initial);
   const [page, setPage] = useState("Armario");
   const [adding, setAdding] = useState(false);
   const [search, setSearch] = useState(false);
   const demo = record.revision === 0;
+  const [draft, setDraft] = useState(() => readDraft(demo));
+  const [draftWarning, setDraftWarning] = useState(false);
+  function changeDraft(next: Draft, sample = demo) {
+    setDraft(next);
+    setDraftWarning(!writeDraft(next, sample));
+  }
   const data = demo ? { garments: examples, outfits: [] } : record.data;
   function navigate(next: string) {
     setPage(next);
@@ -44,6 +51,7 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
   async function update(data: Wardrobe) {
     try {
       setRecord(await save(record.revision, data));
+      if (demo) changeDraft(newDraft(), false);
       return true;
     } catch (error) {
       window.alert(
@@ -114,6 +122,9 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
             />
             <Planner
               key={record.revision}
+              draft={draft}
+              setDraft={changeDraft}
+              draftWarning={draftWarning}
               data={data}
               update={update}
               navigate={navigate}
@@ -128,6 +139,7 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
           data={data}
           update={async (next) => {
             if (!(await update(next))) return false;
+            changeDraft(newDraft(), false);
             setSearch(false);
             setAdding(false);
             navigate("Armario");
