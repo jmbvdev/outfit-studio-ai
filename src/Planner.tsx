@@ -7,7 +7,7 @@ import {
 } from "./learning";
 import { reasons } from "./ranking";
 import { genders, type Gender } from "./preferences";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   Bookmark,
   Trash2,
@@ -365,6 +365,9 @@ export function Planner({
   const [swapping, setSwapping] = useState<Garment>();
   const chosen = resolveChosen(draft, data.garments);
   const [saving, setSaving] = useState(false);
+  const [storing, setStoring] = useState(false);
+  const [pending, startTransition] = useTransition();
+  const focusResult = useRef(false);
   const result =
     applied && !chosen
       ? suggest(data.garments, request, preferences, learning)
@@ -374,6 +377,17 @@ export function Planner({
     !chosen &&
     items?.filter((item) => learningScore(item, request, learning) >= 0.35);
   const feedback = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (!pending && focusResult.current && feedback.current) {
+      focusResult.current = false;
+      feedback.current.focus();
+    }
+  }, [pending, result]);
+  function propose() {
+    if (pending) return;
+    focusResult.current = true;
+    startTransition(() => change(request, true));
+  }
   const jacket = items && optionalJacket(data.garments, items, request);
   function choose(next: Garment[]) {
     setDraft({
@@ -383,24 +397,26 @@ export function Planner({
     requestAnimationFrame(() => feedback.current?.focus());
   }
   function change(next: Request, apply = false) {
-    if (apply) requestAnimationFrame(() => feedback.current?.focus());
     setDraft({ ...draft, request: next, applied: apply, chosen: undefined });
   }
   async function save() {
+    if (storing || !items || !name.trim()) return;
+    setStoring(true);
     const outfit = {
       id: crypto.randomUUID(),
       name: name.trim(),
-      garmentIds: items!.map((item) => item.id),
+      garmentIds: items.map((item) => item.id),
     };
     if (
       await update(
         { ...data, outfits: [outfit, ...data.outfits] },
-        outfitFeedback(items!, request),
+        outfitFeedback(items, request),
       )
     ) {
       setDraft(newDraft(), false);
       navigate("Guardados");
     }
+    setStoring(false);
   }
   function remove(index: number) {
     change({ ...request, rules: request.rules.filter((_, i) => index !== i) });
@@ -431,23 +447,36 @@ export function Planner({
         className={s.prompt}
         onSubmit={(event) => {
           event.preventDefault();
-          change(request, true);
+          if (text.trim()) propose();
         }}
       >
         <textarea
           id="request"
           aria-label="Petición de conjunto"
           rows={2}
-          placeholder="¿Qué te apetece llevar?"
+          placeholder="Ej. Un conjunto con mi chaqueta azul"
           value={text}
           onChange={(event) => {
             setDraft(reviseText(draft, event.target.value));
           }}
         />
-        <button aria-label="Ver propuesta">
-          <Send />
+        <button
+          type="submit"
+          aria-label="Ver propuesta"
+          disabled={pending || !text.trim()}
+        >
+          {pending ? (
+            <span className={s.spinner} aria-hidden="true" />
+          ) : (
+            <Send aria-hidden="true" />
+          )}
         </button>
       </form>
+      {pending && (
+        <p className={s.searchStatus} role="status">
+          Preparando el conjunto…
+        </p>
+      )}
       <div className={s.chips}>
         {request.rules.map((rule, index) => (
           <button
@@ -521,9 +550,20 @@ export function Planner({
         </p>
       )}
       {result?.error && (
-        <p ref={feedback} tabIndex={-1} role="alert">
-          {result.error}
-        </p>
+        <div className={s.proposalGap}>
+          <p ref={feedback} tabIndex={-1} role="alert">
+            {result.error}
+          </p>
+          {!demo && (
+            <button
+              type="button"
+              className={s.trySample}
+              onClick={startWardrobe}
+            >
+              Añadir prendas al armario
+            </button>
+          )}
+        </div>
       )}
       {items ? (
         <>
@@ -571,7 +611,8 @@ export function Planner({
         </>
       ) : (
         !applied && (
-          <button className={s.primary} onClick={() => change(request, true)}>
+          <button className={s.primary} disabled={pending} onClick={propose}>
+            {pending ? <span className={s.spinner} aria-hidden="true" /> : null}
             Crear propuesta
           </button>
         )
@@ -645,8 +686,9 @@ export function Planner({
                 placeholder="Cena del viernes"
               />
             </label>
-            <button className={s.primary} disabled={!name.trim()}>
-              Guardar
+            <button className={s.primary} disabled={storing || !name.trim()}>
+              {storing && <span className={s.spinner} aria-hidden="true" />}
+              {storing ? "Guardando…" : "Guardar"}
             </button>
           </form>
         </Modal>
@@ -672,7 +714,9 @@ export function Saved({ data, update, navigate }: Props) {
   return (
     <section className={s.saved}>
       <div className={s.heading}>
-        <h1>Guardados</h1>
+        <h1 id="saved-title" tabIndex={-1}>
+          Guardados
+        </h1>
         <button onClick={() => navigate("Crear")}>
           <Plus />
           Crear conjunto

@@ -40,6 +40,8 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
   const [page, setPage] = useState("Armario");
   const [adding, setAdding] = useState(false);
   const [search, setSearch] = useState(false);
+  const [query, setQuery] = useState("");
+  const searchOpen = page === "Armario" && (search || Boolean(query));
   const [preview, setPreview] = useState(sampleActive);
   const demo =
     preview && !record.data.garments.length && !record.data.outfits.length;
@@ -67,14 +69,28 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
   function navigate(next: string, heading?: string) {
     setPage(next);
     window.scrollTo(0, 0);
-    if (heading) {
-      requestAnimationFrame(() =>
-        document.getElementById(heading)?.focus({ preventScroll: true }),
-      );
-    } else if (next === "Crear")
-      requestAnimationFrame(() =>
-        document.getElementById("request")?.focus({ preventScroll: true }),
-      );
+    const target =
+      heading ??
+      (next === "Crear"
+        ? "request"
+        : next === "Guardados"
+          ? "saved-title"
+          : demo
+            ? "sample-title"
+            : welcoming
+              ? "welcome-title"
+              : "wardrobe-title");
+    requestAnimationFrame(() =>
+      document.getElementById(target)?.focus({ preventScroll: true }),
+    );
+  }
+  function addGarments() {
+    if (demo) {
+      leaveDemo(true);
+      return;
+    }
+    navigate("Armario");
+    setAdding(true);
   }
   async function storeSwap(feedback: Feedback) {
     if (demo || !record.learning.enabled) return;
@@ -116,11 +132,19 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
 
   return (
     <>
+      <a className={s.skipLink} href="#contenido">
+        Saltar al contenido
+      </a>
       <header className={page === "Crear" ? s.creating : ""}>
         <div className={s.wrap}>
-          <div className={s.logo}>
+          <button
+            className={s.logo}
+            type="button"
+            aria-label="vesti.ai, ir al armario"
+            onClick={() => (demo ? leaveDemo() : navigate("Armario"))}
+          >
             vesti<span>.ai</span>
-          </div>
+          </button>
           {!welcoming && (
             <nav
               aria-label={demo ? "Armario de ejemplo" : "Navegación principal"}
@@ -143,10 +167,21 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
             <div className={s.actions}>
               <button
                 className={s.mobile}
-                aria-label="Buscar"
+                aria-label={
+                  searchOpen
+                    ? "Ocultar búsqueda del armario"
+                    : "Mostrar búsqueda del armario"
+                }
+                aria-controls="wardrobe-search"
+                aria-expanded={searchOpen}
                 onClick={() => {
-                  navigate("Armario");
-                  setSearch(!search);
+                  const show = !searchOpen;
+                  setSearch(show);
+                  if (!show) setQuery("");
+                  navigate(
+                    "Armario",
+                    show ? "wardrobe-search" : "wardrobe-title",
+                  );
                 }}
               >
                 <Search />
@@ -154,10 +189,7 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
               <button
                 aria-label="Añadir prendas"
                 className={s.add}
-                onClick={() => {
-                  navigate("Armario");
-                  setAdding(true);
-                }}
+                onClick={addGarments}
               >
                 <Plus />
                 <span>Añadir prendas</span>
@@ -166,7 +198,7 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
           )}
         </div>
       </header>
-      <main className={s.wrap}>
+      <main className={s.wrap} id="contenido" tabIndex={-1}>
         {demo && (
           <div className={s.demoBar}>
             <p>Estás probando con prendas de ejemplo.</p>
@@ -200,6 +232,8 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
               adding={adding}
               setAdding={setAdding}
               search={search}
+              query={query}
+              setQuery={setQuery}
             />
             {!welcoming && (
               <Planner
@@ -211,7 +245,7 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
                 learning={demo ? undefined : record.learning}
                 learningWarning={!demo && learningWarning}
                 storeSwap={storeSwap}
-                startWardrobe={() => leaveDemo(true)}
+                startWardrobe={addGarments}
                 data={data}
                 update={update}
                 navigate={navigate}
@@ -230,6 +264,7 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
               if (!(await update(next))) return false;
               changeDraft(newDraft(), false);
               setSearch(false);
+              setQuery("");
               setAdding(false);
               navigate("Armario");
               return true;
@@ -241,7 +276,12 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
   );
 }
 const root = createRoot(document.getElementById("root")!);
-root.render(<p role="status">Abriendo tu armario…</p>);
+root.render(
+  <p role="status" className={s.busyStatus}>
+    <span className={s.spinner} aria-hidden="true" />
+    Abriendo tu armario…
+  </p>,
+);
 load()
   .then((initial) =>
     root.render(

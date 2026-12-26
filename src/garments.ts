@@ -117,7 +117,11 @@ export function searchWardrobe(query: string) {
     const text = normalize(
       [item.name, item.kind, item.color, item.details].join(" "),
     );
+    const displayName = normalize(item.name).split(" ");
     return terms.every(({ kind, color, detail, word }) => {
+      // A garment can have a user-written name that differs from its fields.
+      if (word.length >= 2 && displayName.some((part) => part.startsWith(word)))
+        return true;
       if (kind)
         return (
           matchesKind(item.kind, kind) &&

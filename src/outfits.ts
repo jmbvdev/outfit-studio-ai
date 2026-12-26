@@ -262,6 +262,14 @@ export function suggest(
   let best: Garment[] = [];
   let bestScore = -Infinity;
   let gap = "";
+  const matchedRequirements = [
+    ...new Set(
+      required.flatMap((rule) => {
+        const item = allowed.find((candidate) => matches(candidate, rule));
+        return item ? [item.name] : [];
+      }),
+    ),
+  ];
   for (const layout of layouts) {
     const groups = layout.map((slot) =>
       allowed.filter((item) => kinds[item.kind][0] === slot),
@@ -269,6 +277,9 @@ export function suggest(
     const empty = groups.findIndex((group) => !group.length);
     if (empty !== -1) {
       gap ||=
+        (matchedRequirements.length
+          ? "Encontré «" + matchedRequirements.join("», «") + "». "
+          : "") +
         "Para completar el conjunto falta " +
         slotNames[layout[empty]] +
         " que encaje con tus filtros.";

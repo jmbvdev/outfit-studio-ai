@@ -62,7 +62,7 @@ The current request, filter corrections, swaps and unsaved name survive navigati
 
 ## Photos
 
-Choose **Añadir prendas → Subir fotografía**. Select one JPEG, PNG or WebP up to 20 MB or use the camera on supported devices. The first cutout loads about 16 MB of assets before compression. The image stays in the browser. Review the edges or keep the original background. The optional description supplies category suggestions. Without it, fill in the name and category yourself.
+Choose **Añadir prendas → Subir fotografía**. Select one JPEG, PNG or WebP up to 20 MB or use the camera on supported devices. The first cutout loads about 16 MB of assets before compression. The image stays in the browser. Review the cutout or keep the original background. For a photo of someone wearing the garment, use **Ajustar encuadre** to trim the image before saving. An existing garment photo can be cropped from its edit form. The automatic cutout removes the backdrop from the foreground subject. The manual crop trims the photo to a rectangle. The optional description supplies category suggestions. Without it, fill in the name and category yourself.
 
 A worker runs the small [U²-Net model](https://github.com/xuebinqin/U-2-Net) through ONNX Runtime Web. The [ONNX weights](https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx) come from rembg. The model and runtime licenses are in public/models. Fine straps, low contrast and cluttered scenes can produce imperfect masks. The selected image is resized and stored in IndexedDB and travels with JSON backups. Large collections can exhaust browser storage. Keep backups private.
 

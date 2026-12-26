@@ -1,9 +1,16 @@
+import { PhotoCrop } from "./PhotoCrop";
 import { PhotoEntry } from "./PhotoEntry";
 import { GarmentFields } from "./GarmentFields";
 import { genders, type Gender } from "./preferences";
-import { useState, type ReactNode } from "react";
+import {
+  useDeferredValue,
+  useMemo,
+  useState,
+  useRef,
+  type ReactNode,
+} from "react";
 import { isSampleGarment } from "./sampleWardrobe";
-import { Search, SlidersHorizontal, Trash2 } from "lucide-react";
+import { Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import {
   kinds,
   type Kind,
@@ -34,6 +41,8 @@ type Props = ScreenProps & {
   adding: boolean;
   setAdding: (show: boolean) => void;
   search: boolean;
+  query: string;
+  setQuery: (value: string) => void;
 };
 const groups = [
   ["Todo", ""],
@@ -55,29 +64,41 @@ export function Closet({
   adding,
   setAdding,
   search,
+  query,
+  setQuery,
 }: Props) {
   const [photograph, setPhotograph] = useState(false);
   const [text, setText] = useState("");
   const [draft, setDraft] = useState<Garment[]>([]);
   const [gender, setGender] = useState("");
   const [settings, setSettings] = useState(false);
-  const [query, setQuery] = useState("");
   const [kind, setKind] = useState<Kind | "">("");
   const [group, setGroup] = useState("");
   const [color, setColor] = useState<Color | "">("");
   const [filters, setFilters] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [cropping, setCropping] = useState<string>();
+  const cropButton = useRef<HTMLButtonElement>(null);
+  function closeCrop() {
+    setCropping(undefined);
+    requestAnimationFrame(() => cropButton.current?.focus());
+  }
   const editing =
     draft.length === 1 && data.garments.some((item) => item.id === draft[0].id);
-  const matchesSearch = searchWardrobe(query);
-  const filtered = data.garments.filter(
-    (item) =>
-      (!gender || (item.gender ?? "unknown") === gender) &&
-      (!group || group === kinds[item.kind][0]) &&
-      (!kind || matchesKind(item.kind, kind)) &&
-      (!color || matchesColor(item, color)) &&
-      matchesSearch(item),
-  );
+  const searchTerm = useDeferredValue(query.trim());
+  const searching = query.trim() !== searchTerm;
+  const filtered = useMemo(() => {
+    const matchesSearch = searchWardrobe(searchTerm);
+    return data.garments.filter(
+      (item) =>
+        (!gender || (item.gender ?? "unknown") === gender) &&
+        (!group || group === kinds[item.kind][0]) &&
+        (!kind || matchesKind(item.kind, kind)) &&
+        (!color || matchesColor(item, color)) &&
+        matchesSearch(item),
+    );
+  }, [searchTerm, data.garments, gender, group, kind, color]);
+  const hasFilters = Boolean(group || kind || color || gender);
   function resetFilters() {
     setGender("");
     setQuery("");
@@ -91,6 +112,7 @@ export function Closet({
     );
   }
   async function submit() {
+    if (busy || cropping) return;
     setBusy(true);
     const garments = editing
       ? data.garments.map((item) => (item.id === draft[0].id ? draft[0] : item))
@@ -103,6 +125,13 @@ export function Closet({
         setText("");
         resetFilters();
       }
+      // The form trigger disappears after adding from the welcome screen.
+      requestAnimationFrame(() =>
+        (
+          document.getElementById("garment-" + draft[0].id) ??
+          document.getElementById("wardrobe-title")
+        )?.focus(),
+      );
     }
     setBusy(false);
   }
@@ -140,22 +169,49 @@ export function Closet({
         <>
           <div className={s.heading}>
             <h1
-              id={demo ? "sample-title" : undefined}
-              tabIndex={demo ? -1 : undefined}
+              id={demo ? "sample-title" : "wardrobe-title"}
+              tabIndex={-1}
               className={demo ? s.sample : undefined}
             >
               {demo ? "Armario de ejemplo" : "Mi armario"}
             </h1>
-            <label className={s.search} data-show={search || !!query}>
-              <Search />
+            <div
+              className={s.search}
+              data-show={search || !!query}
+              role="search"
+              aria-label="Armario"
+            >
+              {searching ? (
+                <span className={s.spinner} aria-hidden="true" />
+              ) : (
+                <Search aria-hidden="true" />
+              )}
               <input
+                id="wardrobe-search"
                 type="search"
-                aria-label="Buscar prendas"
-                placeholder="Buscar prendas"
+                aria-label="Buscar en mi armario"
+                placeholder="Buscar en el armario"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape" && query) {
+                    event.preventDefault();
+                    setQuery("");
+                  }
+                }}
               />
-            </label>
+              <button
+                type="button"
+                disabled={!query}
+                aria-label="Limpiar búsqueda"
+                onClick={() => {
+                  setQuery("");
+                  document.getElementById("wardrobe-search")?.focus();
+                }}
+              >
+                <X aria-hidden="true" />
+              </button>
+            </div>
           </div>
           <div className={s.tabs}>
             <div>
@@ -216,7 +272,17 @@ export function Closet({
               <button onClick={resetFilters}>Limpiar</button>
             </div>
           )}
-          <div className={s.gallery}>
+          <p role="status" className={s.searchStatus}>
+            {searching
+              ? "Buscando prendas…"
+              : searchTerm || hasFilters
+                ? filtered.length +
+                  (filtered.length === 1
+                    ? " prenda encontrada"
+                    : " prendas encontradas")
+                : ""}
+          </p>
+          <div className={s.gallery} aria-busy={searching}>
             {filtered.map((item) =>
               demo ? (
                 <div className={s.card} key={item.id}>
@@ -230,6 +296,7 @@ export function Closet({
                   key={item.id}
                   className={s.card}
                   onClick={() => setDraft([item])}
+                  id={"garment-" + item.id}
                   aria-label={"Editar " + item.name}
                 >
                   <div className={s.picture}>
@@ -243,10 +310,14 @@ export function Closet({
               ),
             )}
           </div>
-          {!filtered.length && (
+          {!searching && !filtered.length && (
             <div className={s.empty}>
-              <p>Sin coincidencias</p>
-              <button onClick={resetFilters}>Quitar filtros</button>
+              <p>
+                {searchTerm
+                  ? "No hay prendas que coincidan con «" + searchTerm + "»."
+                  : "No hay prendas con estos filtros."}
+              </p>
+              <button onClick={resetFilters}>Limpiar búsqueda y filtros</button>
             </div>
           )}
           {samples.length > 0 && (
@@ -396,7 +467,10 @@ export function Closet({
       {draft.length > 0 && (
         <Modal
           title={editing ? "Editar prenda" : "Revisar prendas"}
-          close={() => setDraft([])}
+          close={() => {
+            setCropping(undefined);
+            setDraft([]);
+          }}
         >
           <form
             onSubmit={(e) => {
@@ -406,6 +480,26 @@ export function Closet({
           >
             {draft.map((item) => (
               <fieldset key={item.id}>
+                {item.photo &&
+                  (cropping === item.id ? (
+                    <PhotoCrop
+                      source={item.photo}
+                      onCancel={closeCrop}
+                      onApply={(photo) => {
+                        change(item.id, { photo });
+                        closeCrop();
+                      }}
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      className={s.trySample}
+                      ref={cropButton}
+                      onClick={() => setCropping(item.id)}
+                    >
+                      Recortar foto de la prenda
+                    </button>
+                  ))}
                 <legend>Original · {item.original}</legend>
                 {item.photo && (
                   <img
@@ -512,10 +606,20 @@ export function Closet({
               </button>
             )}
             <div className={s.footer}>
-              <button type="button" onClick={() => setDraft([])}>
+              <button
+                type="button"
+                onClick={() => {
+                  setCropping(undefined);
+                  setDraft([]);
+                }}
+              >
                 Cancelar
               </button>
-              <button className={s.primary} disabled={busy}>
+              <button
+                className={s.primary}
+                disabled={busy || Boolean(cropping)}
+              >
+                {busy && <span className={s.spinner} aria-hidden="true" />}
                 {editing ? "Guardar cambios" : "Guardar prendas"}
               </button>
             </div>
