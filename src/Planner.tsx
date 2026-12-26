@@ -1,3 +1,4 @@
+import { reasons } from "./ranking";
 import { genders, type Gender } from "./preferences";
 import { useRef, useState } from "react";
 import {
@@ -23,7 +24,7 @@ import {
   interpret,
   suggest,
   optionalJacket,
-  swapOptions,
+  rankedSwaps,
   describe,
   styleNames,
   type Rule,
@@ -503,6 +504,14 @@ export function Planner({
           >
             {items.map((item) => item.name).join(" · ")}
           </p>
+          <details className={s.reasons}>
+            <summary>Por qué este conjunto</summary>
+            <ul>
+              {reasons(items, request).map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </details>
           {jacket && (
             <div className={s.layer}>
               <span>No sé cuánto abriga esta prenda.</span>
@@ -553,7 +562,13 @@ export function Planner({
       {swapping && items && (
         <Swap
           item={swapping}
-          options={swapOptions(data.garments, items, swapping, request.rules)}
+          options={rankedSwaps(
+            data.garments,
+            items,
+            swapping,
+            request,
+            preferences,
+          )}
           close={() => setSwapping(undefined)}
           apply={(replacement) => {
             const next = items.map((item) =>

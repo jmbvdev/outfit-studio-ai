@@ -71,13 +71,41 @@ function contextFor(word: string) {
   if (possible.size === 1) return [...possible][0];
 }
 
-export function detectSituations(words: string[]) {
+// Only interpret temperatures with units. Bare numbers can be sizes.
+export function readWeather(text: string) {
+  const temperatures = new Map<
+    string,
+    { context: Situation; source: string }
+  >();
+  const normalized = text.replace(
+    /(?<![\w.,])([+-]?\d{1,3}(?:[.,]\d+)?)\s*(?:°\s*[cf]?|º\s*c?|(?:grados|degrees)\b(?:\s+(?:celsius|fahrenheit|[cf])\b)?)(?![a-z])/gi,
+    (source, value) => {
+      const n = Number(value.replace(",", "."));
+      const celsius = /f/i.test(source) ? ((n - 32) * 5) / 9 : n;
+      if (celsius < -60 || celsius > 60) return source;
+      const key = "temperaturecue" + temperatures.size;
+      temperatures.set(key, {
+        context:
+          celsius <= 12 ? "Frío" : celsius >= 25 ? "Calor" : "Entretiempo",
+        source: source.trim(),
+      });
+      return " " + key + " ";
+    },
+  );
+  return { normalized, temperatures };
+}
+
+export function detectSituations(
+  words: string[],
+  temperatures?: ReturnType<typeof readWeather>["temperatures"],
+) {
   const sources: Partial<Record<Situation, string>> = {};
   const consumed = new Set<number>();
   for (const [i, word] of words.entries()) {
-    const context = contextFor(word);
+    const temp = temperatures?.get(word);
+    const context = temp?.context ?? contextFor(word);
     if (context) {
-      sources[context] = word;
+      sources[context] = temp?.source ?? word;
       consumed.add(i);
     }
     if (
@@ -161,7 +189,20 @@ export function contextScore(item: Garment, contexts: Situation[]) {
         contexts.includes("Entretiempo")))
   )
     points += 3;
+  if (
+    (item.season === "Invierno" && contexts.includes("Calor")) ||
+    (item.season === "Verano" && contexts.includes("Frío"))
+  )
+    points -= 4;
   for (const context of contexts) {
+    if (
+      ["Cena de trabajo", "Celebración", "Oficina", "Cena"].includes(context)
+    ) {
+      if (item.style === "Formal") points += 2;
+      if (item.style === "Deportivo") points -= 3;
+    }
+    if (context === "Playa" && contexts.includes("Frío")) continue;
+
     switch (context) {
       case "Sol":
         if (color("Blanco") || color("Beige") || color("Celeste")) points++;
@@ -179,7 +220,8 @@ export function contextScore(item: Garment, contexts: Situation[]) {
         if (is(warm)) points += 4;
         if (fabric("lana", "cachemira", "pana", "manga larga", "acolchado"))
           points += 2;
-        if (is(light) || fabric("lino", "sin mangas")) points -= 4;
+        if (is(light) || is(["Chanclas"]) || fabric("lino", "sin mangas"))
+          points -= 5;
         if (
           slot === "outer" &&
           is(["Chaqueta de cuero", "Cárdigan", "Chaleco acolchado"])
@@ -189,7 +231,8 @@ export function contextScore(item: Garment, contexts: Situation[]) {
       case "Lluvia":
         if (item.kind === "Chubasquero") points += 6;
         if (is(["Botas", "Gabardina", "Parka"])) points += 3;
-        if (is(["Sandalias", "Alpargatas"]) || fabric("ante")) points -= 4;
+        if (is(["Sandalias", "Alpargatas", "Chanclas"]) || fabric("ante"))
+          points -= 6;
         break;
       case "Entretiempo":
         if (is(layers)) points += 3;
