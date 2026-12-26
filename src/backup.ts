@@ -41,6 +41,13 @@ function validReference(reference: unknown) {
       Object.hasOwn(kinds, reference.kind) &&
       reference.kind !== "Otra" &&
       reference.kind !== "Complemento" &&
+      (reference.approximate === undefined || reference.approximate === true) &&
+      (reference.texture === undefined ||
+        (typeof reference.texture === "string" &&
+          reference.texture.length <= 24576 &&
+          /^data:image\/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABA[A-Za-z0-9+/]+={0,2}$/.test(
+            reference.texture,
+          ))) &&
       typeof reference.color === "string" &&
       Object.hasOwn(colors, reference.color) &&
       (reference.base === undefined ||

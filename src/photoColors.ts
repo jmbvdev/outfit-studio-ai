@@ -62,6 +62,8 @@ export function colorsFromPhotoPixels(
   let background = 0;
   let warmNeutral = 0;
   let lightBeige = 0;
+  let neutral = 0;
+  let litNeutral = 0;
   for (let offset = 0; offset < rgba.length; offset += 4) {
     const alpha = rgba[offset + 3];
     if (alpha <= 32) background++;
@@ -72,6 +74,10 @@ export function colorsFromPhotoPixels(
     const blue = rgba[offset + 2];
     const red = rgba[offset];
     const green = rgba[offset + 1];
+    if (Math.max(red, green, blue) - Math.min(red, green, blue) < 12) {
+      neutral++;
+      if (green >= 210) litNeutral++;
+    }
     // Tan fabric in shade can vote for both camel and sage. Look for
     // the same warm, low-chroma hue in well-lit areas before correcting it.
     if (red > green && green > blue && red - blue >= 20 && red - blue < 60) {
@@ -109,6 +115,18 @@ export function colorsFromPhotoPixels(
   const [primary, ...alternatives] = [...families.values()].sort(
     (a, b) => b.count - a.count,
   );
+  // The folds of light, neutral fabric often dominate a crop. Use the
+  // illuminated area when it is substantial and no colored print is visible.
+  if (
+    primary.shade.name === "Gris" &&
+    neutral >= foreground * 0.88 &&
+    litNeutral >= foreground * 0.08 &&
+    litNeutral < foreground * 0.35 &&
+    !shades.some(
+      ({ family, count }) => family === "Negro" && count > foreground * 0.06,
+    )
+  )
+    return { color: "Gris perla" };
   const main =
     primary.shade.name === "Negro" && darkBlue > foreground * 0.5
       ? palette.find((shade) => shade.name === "Azul marino")!

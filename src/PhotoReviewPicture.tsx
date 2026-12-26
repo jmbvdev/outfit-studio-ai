@@ -1,28 +1,25 @@
-import { useState } from "react";
 import { ReferenceImage } from "./Catalog";
 import { referenceFor, referencesFor } from "./catalogReference";
 import { finishLabels } from "./catalogFinishes";
 import type { PhotoChoice, ReviewGarment } from "./photoReview";
+import type { Kind } from "./garments";
 import s from "./Studio.module.css";
 
 export function PhotoReviewPicture({
   item,
   review,
   onChoice,
+  onConfirmKind,
+  onTexture,
 }: {
   item: ReviewGarment;
   review: NonNullable<ReviewGarment["review"]>;
   onChoice: (choice: PhotoChoice, base?: number) => void;
+  onConfirmKind: (kind: Kind, base: number) => void;
+  onTexture: (enabled: boolean) => void;
 }) {
   const matches = referencesFor(item);
-  const reference = referenceFor(item, matches);
-  const key = JSON.stringify(reference);
-  const [failedBases, setFailedBases] = useState<number[]>([]);
-  const failed = reference && failedBases.includes(reference.base);
-  const alternatives = matches.filter(
-    (match) => !failedBases.includes(match.base),
-  );
-  const availableReference = failed ? undefined : reference;
+  const availableReference = referenceFor(item, matches);
   const fallback = item.photo ? "cutout" : "original";
   const { choice, original } = review;
   const selected =
@@ -43,15 +40,9 @@ export function PhotoReviewPicture({
       <div className={s.preview + " " + s.photoReviewImage}>
         {selected === "reference" && availableReference ? (
           <ReferenceImage
-            key={key}
+            key={availableReference.base}
             reference={availableReference}
-            onError={() => {
-              setFailedBases((previous) => [
-                ...previous,
-                availableReference.base,
-              ]);
-              onChoice(fallback);
-            }}
+            showNotice
           />
         ) : (
           <img
@@ -62,37 +53,52 @@ export function PhotoReviewPicture({
           />
         )}
       </div>
-      {matches.length > 1 && alternatives.length > 0 && (
+      {matches.length > 1 && (
         <div
           className={s.references}
           role="group"
           aria-label="Referencias del catálogo"
         >
-          {alternatives.map((match, index) => (
+          {matches.map((match, index) => (
             <button
               type="button"
               key={match.base}
-              aria-label={`Elegir referencia ${index + 1} de ${alternatives.length}`}
-              aria-description={finishLabels.get(match.base)}
-              title={finishLabels.get(match.base)}
+              aria-label={`Elegir referencia ${index + 1} de ${matches.length}`}
+              aria-description={finishLabels.get(match.base) ?? match.kind}
+              title={finishLabels.get(match.base) ?? match.kind}
               aria-pressed={
-                selected === "reference" && match.base === reference?.base
+                selected === "reference" &&
+                match.base === availableReference?.base
               }
               onClick={() => onChoice("reference", match.base)}
             >
-              <ReferenceImage
-                reference={match}
-                onError={() => {
-                  if (match.base !== reference?.base)
-                    setFailedBases((previous) => [...previous, match.base]);
-                }}
-              />
+              <ReferenceImage reference={match} />
             </button>
           ))}
         </div>
       )}
+      {selected === "reference" && availableReference?.approximate && (
+        <div className={s.finish} aria-live="polite">
+          <p>
+            Referencia aproximada · {availableReference.kind}
+            {!item.color && " · Color por confirmar"}
+          </p>
+          {item.kind !== availableReference.kind && (
+            <button
+              type="button"
+              className={s.trySample}
+              onClick={() =>
+                onConfirmKind(availableReference.kind, availableReference.base)
+              }
+            >
+              Usar categoría «{availableReference.kind}»
+            </button>
+          )}
+        </div>
+      )}
       {selected === "reference" &&
         availableReference &&
+        !availableReference.approximate &&
         finishLabels.has(availableReference.base) && (
           <p className={s.finish} aria-live="polite">
             {finishLabels.get(availableReference.base)}
@@ -115,17 +121,15 @@ export function PhotoReviewPicture({
           </label>
         ))}
       </div>
-      {failed ? (
-        <p role="status">
-          No se pudo cargar la imagen de referencia. Puedes continuar con tu
-          foto.
-        </p>
-      ) : (
-        !availableReference && (
-          <p>
-            No hay una referencia para esta combinación. Puedes usar tu foto.
-          </p>
-        )
+      {selected === "reference" && review.texture && (
+        <label className={s.reviewSelection}>
+          <input
+            type="checkbox"
+            checked={review.useTexture !== false}
+            onChange={(event) => onTexture(event.target.checked)}
+          />
+          Usar textura del recorte
+        </label>
       )}
     </div>
   );

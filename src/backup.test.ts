@@ -28,6 +28,37 @@ it("preserves an explicitly chosen catalog reference and manual photo details", 
   };
   expect(parseBackup(serialize(enriched))).toEqual(enriched);
 });
+it("keeps local texture swatches and rejects unsafe or oversized references", () => {
+  const texture =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAAA=";
+  const wardrobe = (sample: string) => ({
+    ...data,
+    garments: [
+      {
+        ...garments[0],
+        imageReference: {
+          kind: "Vestido" as const,
+          color: "Negro" as const,
+          approximate: true as const,
+          texture: sample,
+        },
+      },
+      garments[1],
+    ],
+  });
+  expect(parseBackup(serialize(wardrobe(texture)))).toEqual(wardrobe(texture));
+  for (const invalid of [
+    "https://example.com/image.png",
+    "data:image/svg+xml;base64,abc",
+    texture + "A".repeat(25000),
+    texture + '")',
+  ]) {
+    expect(() => parseBackup(serialize(wardrobe(invalid)))).toThrow(
+      "Invalid backup format",
+    );
+  }
+});
+
 it("rejects a malformed local catalog reference", () => {
   const enriched = {
     ...data,

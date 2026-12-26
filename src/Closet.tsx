@@ -2,6 +2,9 @@ import { GuidedPhoto } from "./GuidedPhoto";
 import { PhotoCrop } from "./PhotoCrop";
 import { PhotoEntry } from "./PhotoEntry";
 import { PhotoReviewPicture } from "./PhotoReviewPicture";
+import { fabricSample } from "./fabricSample";
+import { samplePhoto } from "./photo";
+import { visualSignature } from "./visualMatch";
 import {
   completeReview,
   photoReview,
@@ -128,6 +131,37 @@ export function Closet({
     setDraft((items) =>
       items.map((item) => (item.id === id ? { ...item, ...patch } : item)),
     );
+  }
+  function applyCrop(item: ReviewGarment, photo: string) {
+    closeCrop();
+    if (!item.review) {
+      change(item.id, { photo, imageReference: undefined });
+      return;
+    }
+    change(item.id, {
+      photo,
+      review: {
+        ...item.review,
+        choice: "cutout",
+        texture: undefined,
+        signature: undefined,
+      },
+    });
+    const image = new Image();
+    image.onload = () => {
+      const pixels = samplePhoto(image);
+      const signature = pixels && visualSignature(pixels);
+      const texture = fabricSample(image);
+      // An older decode must not undo changes made while it was loading.
+      setDraft((items) =>
+        items.map((current) =>
+          current.id === item.id && current.photo === photo && current.review
+            ? { ...current, review: { ...current.review, texture, signature } }
+            : current,
+        ),
+      );
+    };
+    image.src = photo;
   }
   async function submit() {
     if (busy || cropping || !selectedDrafts.length) return;
@@ -578,6 +612,21 @@ export function Closet({
                     <PhotoReviewPicture
                       item={item}
                       review={review}
+                      onTexture={(useTexture) =>
+                        change(item.id, {
+                          review: { ...review, useTexture },
+                        })
+                      }
+                      onConfirmKind={(kind, chosenBase) =>
+                        change(item.id, {
+                          kind,
+                          name:
+                            !item.name.trim() || item.name === item.original
+                              ? kind
+                              : item.name,
+                          review: { ...review, chosenBase },
+                        })
+                      }
                       onChoice={(choice, chosenBase = review.chosenBase) =>
                         change(item.id, {
                           review: { ...review, choice, chosenBase },
@@ -655,35 +704,13 @@ export function Closet({
                               : source
                           }
                           onCancel={closeCrop}
-                          onApply={(photo) => {
-                            change(
-                              item.id,
-                              review
-                                ? {
-                                    photo,
-                                    review: { ...review, choice: "cutout" },
-                                  }
-                                : { photo, imageReference: undefined },
-                            );
-                            closeCrop();
-                          }}
+                          onApply={(photo) => applyCrop(item, photo)}
                         />
                       ) : (
                         <GuidedPhoto
                           source={review?.original ?? source}
                           onCancel={closeCrop}
-                          onApply={(photo) => {
-                            change(
-                              item.id,
-                              review
-                                ? {
-                                    photo,
-                                    review: { ...review, choice: "cutout" },
-                                  }
-                                : { photo, imageReference: undefined },
-                            );
-                            closeCrop();
-                          }}
+                          onApply={(photo) => applyCrop(item, photo)}
                         />
                       )
                     ) : (

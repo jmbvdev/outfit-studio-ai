@@ -22,6 +22,24 @@ it("offers three existing references for every concrete garment category", () =>
   }
 });
 
+it("offers three local alternatives even for unknown colors, categories and prints", () => {
+  for (const kind of kindNames) {
+    const options = referencesFor({
+      ...parseGarment(kind),
+      kind,
+      color: "",
+      details: "flores",
+    });
+    expect(new Set(options.map((o) => o.base)).size, kind).toBe(3);
+    for (const option of options) {
+      expect(option.approximate).toBe(true);
+      expect(files).toHaveProperty([
+        "/public/catalog/base-" + option.base + ".webp",
+      ]);
+    }
+  }
+});
+
 it("indexes all local variants and makes them reachable by finish", () => {
   const found = new Set<number>();
   const materials = new Set(
