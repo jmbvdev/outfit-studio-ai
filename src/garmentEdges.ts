@@ -7,7 +7,7 @@ export type GarmentGrid = {
 };
 export type PhotoBox = { x: number; y: number; width: number; height: number };
 
-function regionBox(
+export function regionBox(
   region: GarmentRegion,
   grid: GarmentGrid,
   width: number,

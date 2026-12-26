@@ -13,6 +13,7 @@ export function PhotoEntry({
 }) {
   const active = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
+  const [skipRefinement, setSkipRefinement] = useState<() => void>();
   const [message, setMessage] = useState("");
   const [gender, setGender] = useState<Gender | "">(initialGender ?? "");
 
@@ -23,6 +24,7 @@ export function PhotoEntry({
     const request = new AbortController();
     active.current = request;
     setBusy(true);
+    setSkipRefinement(undefined);
     setMessage("");
     try {
       const source = await thumbnail(file).catch(() => undefined);
@@ -32,9 +34,9 @@ export function PhotoEntry({
         return;
       }
       const original = encodePhoto(source);
-      const garments = await recognizePhoto(source, request.signal).catch(
-        () => [],
-      );
+      const garments = await recognizePhoto(source, request.signal, (skip) =>
+        setSkipRefinement(() => skip),
+      ).catch(() => []);
       if (request.signal.aborted) return;
       accept({ original, garments }, gender || undefined);
     } catch {
@@ -82,11 +84,27 @@ export function PhotoEntry({
           />
         </label>
       ))}
-      {busy && (
-        <p role="status" className={s.busyStatus}>
-          <span className={s.spinner} aria-hidden="true" />
-          Detectando prendas…
-        </p>
+      {busy && skipRefinement ? (
+        <div>
+          <p role="status" className={s.busyStatus}>
+            <span className={s.spinner} aria-hidden="true" />
+            Identificando la parte de arriba… La primera vez se descargan 51 MB.
+          </p>
+          <button
+            type="button"
+            className={s.trySample}
+            onClick={skipRefinement}
+          >
+            Continuar sin esperar
+          </button>
+        </div>
+      ) : (
+        busy && (
+          <p role="status" className={s.busyStatus}>
+            <span className={s.spinner} aria-hidden="true" />
+            Detectando prendas…
+          </p>
+        )
       )}
       {message && <p role="alert">{message}</p>}
     </div>

@@ -2,7 +2,8 @@ import { garmentRegions, type GarmentRegion } from "./garmentRegions";
 import { assignFlatParts, flatPhotoParts } from "./flatPhoto";
 import { garmentContext } from "./garmentContext";
 import { fabricSample } from "./fabricSample";
-import { regionOpacity } from "./garmentEdges";
+import { regionBox, regionOpacity, type PhotoBox } from "./garmentEdges";
+import { fashionVote } from "./fashionClassifier";
 import { maskedPhoto, photoWithOpacity } from "./guidedCanvas";
 import { encodePhoto, samplePhoto, type PhotoDraft } from "./photo";
 import { colorsFromPhotoPixels } from "./photoColors";
@@ -55,7 +56,8 @@ function runModel(request: ModelRequest, signal: AbortSignal) {
 }
 
 function modelPixels(source: HTMLCanvasElement, task: ModelRequest["task"]) {
-  const classify = task === "classify";
+  const classify = task !== "segment";
+  const fashion = task === "fashion";
   const side = classify ? 224 : 512;
   const mean = classify
     ? [0.48145466, 0.4578275, 0.40821073]
@@ -67,9 +69,10 @@ function modelPixels(source: HTMLCanvasElement, task: ModelRequest["task"]) {
   canvas.width = canvas.height = side;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas unavailable");
-  ctx.fillStyle = "#F2F2F2";
+  ctx.fillStyle = fashion ? "#FFFFFF" : "#F2F2F2";
   ctx.fillRect(0, 0, side, side);
-  const factor = (side * 0.89) / Math.max(source.width, source.height);
+  const factor =
+    (fashion ? 214 : side * 0.89) / Math.max(source.width, source.height);
   const width = classify ? source.width * factor : side;
   const height = classify ? source.height * factor : side;
   ctx.imageSmoothingQuality = "high";
@@ -79,8 +82,10 @@ function modelPixels(source: HTMLCanvasElement, task: ModelRequest["task"]) {
   const data = new Float32Array(size * 3);
   for (let channel = 0; channel < 3; channel++) {
     for (let i = 0; i < size; i++) {
-      data[channel * size + i] =
-        (pixels[i * 4 + channel] / 255 - mean[channel]) / std[channel];
+      const value = pixels[i * 4 + channel];
+      data[channel * size + i] = fashion
+        ? value / 127.5 - 1
+        : (value / 255 - mean[channel]) / std[channel];
     }
   }
   return data;
@@ -97,9 +102,44 @@ function cropRegion(
   return maskedPhoto(source, mask, width, height);
 }
 
+async function refineTop(
+  source: HTMLCanvasElement,
+  box: PhotoBox,
+  signal: AbortSignal,
+  onRefine?: (skip: () => void) => void,
+) {
+  const refinement = new AbortController();
+  const skip = () => refinement.abort();
+  signal.addEventListener("abort", skip, { once: true });
+  try {
+    const view = document.createElement("canvas");
+    view.width = box.width;
+    view.height = box.height;
+    const ctx = view.getContext("2d");
+    if (!ctx) return;
+    ctx.drawImage(source, -box.x, -box.y);
+    onRefine?.(skip);
+    const result = await runModel(
+      {
+        task: "fashion",
+        batch: 1,
+        pixels: modelPixels(view, "fashion"),
+      },
+      refinement.signal,
+    );
+    return fashionVote(result.data);
+  } catch {
+    // A skip, timeout or unsupported device keeps the original candidates.
+    signal.throwIfAborted();
+  } finally {
+    signal.removeEventListener("abort", skip);
+  }
+}
+
 export async function recognizePhoto(
   source: HTMLCanvasElement,
   signal: AbortSignal,
+  onRefine?: (skip: () => void) => void,
 ): Promise<PhotoDraft[]> {
   const segment = await runModel(
     {
@@ -223,6 +263,20 @@ export async function recognizePhoto(
       : regions.filter((region) => region !== overlappingTop);
   }
   const grid = { width, height, logits: segment.data };
+  // Use one extra pass only for an unresolved worn top. The unmasked
+  // rectangle retains the neckline and open placket lost in the cutout.
+  if (
+    upper &&
+    !detected.flatLay &&
+    regions.includes(upper) &&
+    (names.get(upper) ?? upper.kind) === "Parte de arriba"
+  ) {
+    const box = regionBox(upper, grid, source.width, source.height, 0.03);
+    const vote = await refineTop(source, box, signal, onRefine);
+    if (vote?.decisive) names.set(upper, vote.kind);
+    else if (vote)
+      candidates.set(upper, [vote.kind, ...(candidates.get(upper) ?? [])]);
+  }
   return regions.flatMap((region) => {
     let label = names.has(region) ? names.get(region) : region.kind;
     if (!label || (region === mixedRegion && !names.has(region))) return [];

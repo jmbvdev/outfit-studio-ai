@@ -76,6 +76,11 @@ it("keeps warm shadows on light beige fabric from creating a second color", () =
 it("lightens shaded neutral cloth only with enough visible highlights", () => {
   expect(
     colorsFromPhotoPixels(
+      pixels(["Gris", 88], ["Gris perla", 6], ["Negro", 6, 0]),
+    ),
+  ).toEqual({ color: "Gris perla" });
+  expect(
+    colorsFromPhotoPixels(
       pixels(["Gris", 80], ["Gris perla", 12], ["Negro", 8, 0]),
     ),
   ).toEqual({ color: "Gris perla" });

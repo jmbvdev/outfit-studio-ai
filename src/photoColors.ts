@@ -120,7 +120,7 @@ export function colorsFromPhotoPixels(
   if (
     primary.shade.name === "Gris" &&
     neutral >= foreground * 0.88 &&
-    litNeutral >= foreground * 0.08 &&
+    litNeutral >= foreground * (neutral >= foreground * 0.95 ? 0.05 : 0.08) &&
     litNeutral < foreground * 0.35 &&
     !shades.some(
       ({ family, count }) => family === "Negro" && count > foreground * 0.06,
