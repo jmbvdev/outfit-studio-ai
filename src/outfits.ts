@@ -143,6 +143,22 @@ export function swapOptions(
       accepts([...rest, item], rules),
   );
 }
+export function rankedSwaps(
+  garments: Garment[],
+  items: Garment[],
+  current: Garment,
+  request: Request,
+  preferences: Gender[],
+) {
+  const options = swapOptions(garments, items, current, request.rules);
+  const rest = items.filter((item) => item.id !== current.id);
+  const rank = createRanker([...options, ...rest], request, preferences);
+  return options
+    .map((item) => ({ item, score: rank([...rest, item]) }))
+    .sort((a, b) => b.score - a.score)
+    .map((candidate) => candidate.item);
+}
+
 export function describe(rule: Rule) {
   return [rule.kind, rule.color, ...(rule.details ?? [])]
     .filter(Boolean)

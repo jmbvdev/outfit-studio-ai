@@ -1,3 +1,5 @@
+import { reasons } from "./ranking";
+import { rankedSwaps } from "./outfits";
 import { it, expect } from "vitest";
 import { interpret, suggest } from "./outfits";
 import { parseGarment } from "./garments";
@@ -87,4 +89,38 @@ it("changes the same wardrobe for a walk and a work dinner", () => {
     "chinos",
     "mocasines",
   ]);
+});
+
+it("ranks swaps against the remaining outfit after exclusions", () => {
+  const closet = [
+    "camisa roja",
+    "camisa azul",
+    "camisa blanca",
+    "camisa negra",
+    "pantalón azul",
+    "botas negras",
+  ].map(parseGarment);
+  const selected = [closet[2], closet[4], closet[5]];
+  expect(
+    rankedSwaps(closet, selected, closet[2], interpret("sin camisa negra"), []),
+  ).toEqual([closet[1], closet[0]]);
+});
+it("explains a forced compromise and updates after a swap", () => {
+  const items = ["camisa formal blanca", "chinos", "sandalias blancas"].map(
+    parseGarment,
+  );
+  const request = interpret("formal con lluvia");
+  const lines = reasons(items, request).join(" ");
+  expect(lines).toContain("Revisa sandalias blancas");
+  expect(lines).toContain("Falta una capa");
+  expect(lines).toContain("gama de blanco");
+  const replaced = [
+    items[0],
+    items[1],
+    parseGarment("botas"),
+    parseGarment("chubasquero"),
+  ];
+  expect(reasons(replaced, request).join(" ")).not.toMatch(
+    /Falta|sandalias|gama de blanco/,
+  );
 });

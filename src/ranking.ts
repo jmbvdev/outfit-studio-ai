@@ -4,7 +4,7 @@ import { tokenize, type Garment, type Kind } from "./garments";
 import type { Request } from "./outfits";
 import type { Gender } from "./preferences";
 import { contextScore } from "./situations";
-import { matchesKind } from "./vocabulary";
+import { kinds, matchesKind } from "./vocabulary";
 
 const styles = {
   Minimalista: [
@@ -159,4 +159,61 @@ export function createRanker(
       (items.length > 1 ? (2 * pairs) / (items.length * (items.length - 1)) : 0)
     );
   };
+}
+
+export function reasons(items: Garment[], { style, contexts }: Request) {
+  const lines: string[] = [];
+  const names = (list: Garment[]) => list.map((item) => item.name).join(" · ");
+  for (const context of contexts) {
+    if (context === "Playa" && contexts.includes("Frío")) continue;
+    const scores = items
+      .map((item) => ({ item, points: contextScore(item, [context]) }))
+      .sort((a, b) => b.points - a.points);
+    const good = scores.filter((s) => s.points > 0).map((s) => s.item);
+    const poor = scores.filter((s) => s.points < 0).map((s) => s.item);
+    if (good.length) lines.push(context + " · Destaca " + good[0].name + ".");
+    if (poor.length) lines.push(context + " · Revisa " + names(poor) + ".");
+    if (
+      ["Frío", "Lluvia"].includes(context) &&
+      !good.some((item) => kinds[item.kind][0] === "outer")
+    ) {
+      lines.push(
+        context === "Frío"
+          ? "Falta una capa exterior de abrigo."
+          : "Falta una capa exterior adecuada para la lluvia.",
+      );
+    } else if (!good.length && !poor.length)
+      lines.push(context + " · Sin coincidencias claras.");
+  }
+  if (style) {
+    const matches = items.filter((item) => styleScore(item, style) > 0);
+    lines.push(
+      style +
+        " · " +
+        (matches.length ? names(matches) : "Sin coincidencias claras") +
+        ".",
+    );
+  }
+  const looks = items.map(profile);
+  const palette = looks.flatMap((look) => look.palette);
+  const families = palette.map((c) => c.family);
+  const repeated = families.find((f, i) => families.indexOf(f) !== i);
+  const neutrals = [
+    ...new Set(palette.filter((c) => c.neutral).map((c) => c.family)),
+  ];
+  if (repeated)
+    lines.push("Se repite la gama de " + repeated.toLowerCase() + ".");
+  else if (neutrals.length && palette.length > 1)
+    lines.push("Base neutra en " + neutrals.join(" y ").toLowerCase() + ".");
+  else if (palette.length > 1)
+    lines.push("Paleta en " + families.join(", ").toLowerCase() + ".");
+  if (looks.filter((look) => look.printed).length > 1)
+    lines.push(
+      "Hay varios estampados. Puedes cambiar uno por una prenda lisa.",
+    );
+  if (!lines.length)
+    lines.push(
+      "El conjunto cumple los filtros. Añade el clima o la ocasión para afinar la propuesta.",
+    );
+  return lines;
 }
