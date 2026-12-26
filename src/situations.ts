@@ -25,6 +25,16 @@ const cues: Record<string, Situation> = {};
 function cue(situation: Situation, words: string) {
   for (const word of words.split(" ")) cues[word] = situation;
 }
+cue("Sol", "sunny sunshine sun bright");
+cue("Frío", "cold winter snow snowy chilly freezing");
+cue("Calor", "hot heat summer warm sunnyday");
+cue("Lluvia", "rainy raining rain drizzle stormy");
+cue("Entretiempo", "autumn spring fall windy");
+cue("Oficina", "work office business meeting interview corporate");
+cue("Cena", "dinner dining restaurant supper");
+cue("Celebración", "party wedding celebration graduation ceremony");
+cue("Paseo", "walk walking stroll sightseeing hike");
+cue("Playa", "beach pool seaside");
 cue("Sol", "sol soleado soleada soleados soleadas solecito");
 cue(
   "Calor",
@@ -143,6 +153,14 @@ export function contextScore(item: Garment, contexts: Situation[]) {
   const color = (shade: Color) => matchesColor(item, shade);
   const slot = kinds[item.kind][0];
   let points = 0;
+  if (
+    item.season &&
+    ((item.season === "Invierno" && contexts.includes("Frío")) ||
+      (item.season === "Verano" && contexts.includes("Calor")) ||
+      (["Primavera", "Otoño"].includes(item.season) &&
+        contexts.includes("Entretiempo")))
+  )
+    points += 3;
   for (const context of contexts) {
     switch (context) {
       case "Sol":

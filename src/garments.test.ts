@@ -1,3 +1,4 @@
+import { vocabularySize } from "./garments";
 import { expect, it } from "vitest";
 import { colorNames, colors } from "./colors";
 import { kindNames } from "./vocabulary";
@@ -80,4 +81,14 @@ it("searches both colors of a patterned item without conflating shades", () => {
   });
   expect(searchWardrobe("camisa azul de rayas")(item)).toBe(true);
   expect(searchWardrobe("celeste")(item)).toBe(false);
+});
+
+it("expands the original 1140 unique normalized phrases by at least 80%", () => {
+  expect(vocabularySize).toBeGreaterThanOrEqual(2052);
+  expect(parseGarment("camisa de mujer navy blue de linen")).toMatchObject({
+    gender: "Femenina",
+    color: "Azul marino",
+    details: "lino",
+  });
+  expect(parseGarment("red or blue blouse").color).toBe("");
 });

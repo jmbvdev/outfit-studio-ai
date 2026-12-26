@@ -1,3 +1,5 @@
+import { genders } from "./preferences";
+import { styleCues, seasons } from "./garments";
 import { kinds, colors, type Garment } from "./garments";
 import type { Wardrobe, Outfit } from "./storage";
 
@@ -20,6 +22,12 @@ function garment(value: unknown): value is Garment {
     filled(value.id) &&
     filled(value.original) &&
     filled(value.name) &&
+    (value.gender === undefined || genders.some((g) => g === value.gender)) &&
+    (value.style === undefined ||
+      (typeof value.style === "string" &&
+        Object.hasOwn(styleCues, value.style))) &&
+    (value.season === undefined ||
+      seasons.some((season) => season === value.season)) &&
     typeof value.details === "string" &&
     filled(value.kind) &&
     Object.hasOwn(kinds, value.kind) &&

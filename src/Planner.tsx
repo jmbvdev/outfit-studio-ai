@@ -1,3 +1,4 @@
+import { genders, type Gender } from "./preferences";
 import { useRef, useState } from "react";
 import {
   Bookmark,
@@ -71,6 +72,27 @@ function Filters({
           <option value="">Cualquiera</option>
           {styleNames.map((name) => (
             <option key={name}>{name}</option>
+          ))}
+        </select>
+      </label>
+      <label className={s.row}>
+        Moda preferida
+        <select
+          value={request.gender ?? "default"}
+          onChange={(e) =>
+            change({
+              ...request,
+              gender:
+                e.target.value === "default"
+                  ? undefined
+                  : (e.target.value as Gender | ""),
+            })
+          }
+        >
+          <option value="default">Mis preferencias</option>
+          <option value="">Todas</option>
+          {genders.map((g) => (
+            <option key={g}>{g}</option>
           ))}
         </select>
       </label>
@@ -313,11 +335,13 @@ export function Planner({
   draft,
   setDraft,
   draftWarning,
+  preferences,
 }: Props & {
   demo: boolean;
   draft: Draft;
   setDraft: (next: Draft, sample?: boolean) => void;
   draftWarning: boolean;
+  preferences: Gender[];
 }) {
   const { text, request, applied, name } = draft;
   const [filters, setFilters] = useState<Request>();
@@ -325,7 +349,9 @@ export function Planner({
   const chosen = resolveChosen(draft, data.garments);
   const [saving, setSaving] = useState(false);
   const result =
-    applied && !chosen ? suggest(data.garments, request) : undefined;
+    applied && !chosen
+      ? suggest(data.garments, request, preferences)
+      : undefined;
   const items = chosen ?? result?.items;
   const feedback = useRef<HTMLParagraphElement>(null);
   const jacket = items && optionalJacket(data.garments, items, request);
@@ -425,6 +451,12 @@ export function Planner({
             {context} <X />
           </button>
         ))}
+        {(request.gender ||
+          (request.gender === undefined && preferences.length > 0)) && (
+          <button onClick={() => change({ ...request, gender: "" })}>
+            Moda {request.gender || preferences.join(" / ")} <X />
+          </button>
+        )}
         {request.style && (
           <button
             aria-label={"Quitar estilo " + request.style}

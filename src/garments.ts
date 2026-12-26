@@ -1,3 +1,4 @@
+import { genderOf, type Gender } from "./preferences";
 import { kinds, kindNames, matchesKind, type Kind } from "./vocabulary";
 import { details } from "./details";
 export { kinds, type Kind, type Slot } from "./vocabulary";
@@ -12,6 +13,9 @@ export type Garment = {
   color: Color | "";
   secondaryColor?: Color;
   details: string;
+  gender?: Gender;
+  style?: string;
+  season?: string;
 };
 export function normalize(text: string) {
   return text
@@ -39,6 +43,7 @@ for (const entry of Object.values(details).flat())
 for (const color of colorNames)
   register(color + "|" + colors[color][2], { color });
 
+export const vocabularySize = dictionary.size;
 // Longest phrases win, e.g. "botas vaqueras" is footwear, "vaqueros" is denim.
 export function tokenize(text: string) {
   const tokens: (Term & { word: string })[] = [];
@@ -82,6 +87,17 @@ const inherentDetails: Partial<Record<Kind, string>> = {
 };
 
 export function hasDetail(item: Garment, detail: string) {
+  if (detail === "colores claros" || detail === "colores oscuros")
+    return [item.color, item.secondaryColor].some((c) => {
+      if (!c) return false;
+      const hex = colors[c][0];
+      const [r, g, b] = hex
+        .slice(1)
+        .match(/../g)!
+        .map((ch) => parseInt(ch, 16));
+      const brightness = 0.299 * r + 0.587 * g + 0.114 * b;
+      return detail === "colores claros" ? brightness >= 170 : brightness < 100;
+    });
   if (inherentDetails[item.kind] === detail) return true;
   return tokenize(item.details).some(
     (t) =>
@@ -101,12 +117,61 @@ export function searchWardrobe(query: string) {
       [item.name, item.kind, item.color, item.details].join(" "),
     );
     return terms.every(({ kind, color, detail, word }) => {
-      if (kind) return matchesKind(item.kind, kind);
+      if (kind)
+        return (
+          matchesKind(item.kind, kind) &&
+          (!genderOf(word) || item.gender === genderOf(word))
+        );
       if (color) return matchesColor(item, color);
       if (detail) return hasDetail(item, detail);
+      if (genderOf(word)) return item.gender === genderOf(word);
       return text.includes(word);
     });
   };
+}
+
+export const styleCues = {
+  Casual: ["casual", "informal", "diario", "everyday", "relaxed", "chill"],
+  Formal: [
+    "formal",
+    "elegante",
+    "elegant",
+    "dressy",
+    "smart",
+    "classy",
+    "arreglado",
+    "arreglada",
+  ],
+  Deportivo: [
+    "deportivo",
+    "deportiva",
+    "deporte",
+    "gimnasio",
+    "gym",
+    "sport",
+    "sporty",
+    "athletic",
+  ],
+  Minimalista: ["minimalista", "minimalist", "minimal", "sencillo", "sencilla"],
+  Streetwear: ["streetwear", "urbano", "urbana", "urban"],
+};
+export function detectStyle(text: string) {
+  const words = normalize(text).split(" ");
+  return (Object.keys(styleCues) as (keyof typeof styleCues)[]).find((k) =>
+    styleCues[k].some((w) => words.includes(w)),
+  );
+}
+export const seasons = ["Primavera", "Verano", "Otoño", "Invierno"];
+function seasonOf(text: string) {
+  const value = normalize(text);
+  return seasons[
+    [
+      /\b(spring|primavera)\b/,
+      /\b(summer|verano)\b/,
+      /\b(fall|autumn|otono)\b/,
+      /\b(winter|invierno)\b/,
+    ].findIndex((re) => re.test(value))
+  ];
 }
 
 export function parseGarment(text: string): Garment {
@@ -120,7 +185,7 @@ export function parseGarment(text: string): Garment {
   const pair =
     shades.size === 2 &&
     types.size === 1 &&
-    !tokens.some((t) => t.word === "o");
+    !tokens.some((t) => ["o", "or"].includes(t.word));
   const [first, second] = shades;
   return {
     id: crypto.randomUUID(),
@@ -129,6 +194,9 @@ export function parseGarment(text: string): Garment {
     kind: types.size === 1 ? [...types][0] : "Otra",
     color: shades.size === 1 || pair ? first : "",
     ...(pair ? { secondaryColor: second } : {}),
+    gender: genderOf(normalize(name)),
+    style: detectStyle(name) || undefined,
+    season: seasonOf(name),
     details: [...attributes].join(", "),
   };
 }

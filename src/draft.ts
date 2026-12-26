@@ -57,6 +57,7 @@ export function readDraft(demo: boolean): Draft {
         ...draft,
         request: {
           ...interpret(draft.text),
+          gender: request.gender,
           style: request.style,
           rules: request.rules,
           contexts: request.contexts,
@@ -85,6 +86,7 @@ export function reviseText(draft: Draft, text: string): Draft {
   const before = interpret(draft.text);
   const next = interpret(text);
   const current = draft.request;
+  if (next.gender === before.gender) next.gender = current.gender;
   if (next.style === before.style) next.style = current.style;
   const added = current.contexts.filter((c) => !before.contexts.includes(c));
   next.contexts = [
@@ -106,6 +108,7 @@ export function reviseText(draft: Draft, text: string): Draft {
   }
   next.rules = [...rules, ...remaining.filter((r) => !r.source)];
   const same =
+    next.gender === current.gender &&
     next.style === current.style &&
     JSON.stringify(next.contexts) === JSON.stringify(current.contexts) &&
     JSON.stringify(next.rules) === JSON.stringify(current.rules);

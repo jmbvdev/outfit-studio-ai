@@ -135,6 +135,15 @@ export function silhouette(item: Garment) {
   if (k === "Pendientes" && /aros|hoops/i.test(item.name)) return 109;
   if (k === "Pulsera" && /brazalete|cuff/i.test(item.name)) return 110;
   if (k === "Reloj" && item.color === "Plateado") return 111;
+  if (item.gender === "Femenina") {
+    if (k === "Camisa") return 113;
+    if (k === "Camiseta") return 116;
+    if (k === "Blazer") return 117;
+  }
+  if (item.gender === "Masculina") {
+    if (k === "Camisa") return 112;
+    if (k === "Blazer") return 118;
+  }
   return bases[k];
 }
 export function fabric(item: Garment) {
