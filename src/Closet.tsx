@@ -541,6 +541,13 @@ export function Closet({
             {draft.map((item) => (
               <fieldset key={item.id}>
                 <legend>Original · {item.original}</legend>
+                {item.photo && cropping?.id !== item.id && (
+                  <img
+                    className={s.preview}
+                    src={item.photo}
+                    alt="Fotografía de la prenda"
+                  />
+                )}
                 {item.photo &&
                   (cropping?.id === item.id ? (
                     cropping.mode === "frame" ? (
@@ -572,31 +579,28 @@ export function Closet({
                           setCropping({ id: item.id, mode: "frame" })
                         }
                       >
-                        Recortar foto de la prenda
+                        Ajustar encuadre
                       </button>
-                      <button
-                        type="button"
-                        className={s.trySample}
-                        id={`crop-${item.id}-points`}
-                        onClick={() =>
-                          setCropping({ id: item.id, mode: "points" })
-                        }
-                      >
-                        Aislar prenda por puntos
-                      </button>
-                      <p>
-                        La primera vez se descargan 44 MB para el recorte por
-                        puntos.
-                      </p>
+                      {editing && (
+                        <>
+                          <button
+                            type="button"
+                            className={s.trySample}
+                            id={`crop-${item.id}-points`}
+                            onClick={() =>
+                              setCropping({ id: item.id, mode: "points" })
+                            }
+                          >
+                            Aislar prenda por puntos
+                          </button>
+                          <p>
+                            La primera vez se descargan 44 MB para el recorte
+                            por puntos.
+                          </p>
+                        </>
+                      )}
                     </div>
                   ))}
-                {item.photo && cropping?.id !== item.id && (
-                  <img
-                    className={s.preview}
-                    src={item.photo}
-                    alt="Fotografía de la prenda"
-                  />
-                )}
                 <label>
                   Nombre
                   <input

@@ -1352,10 +1352,7 @@ fieldset select,
 }
 .photoModes {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.photoModes button:last-child {
-  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
 }
 .guided .footer {
   display: grid;
