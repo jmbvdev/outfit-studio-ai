@@ -1356,6 +1356,61 @@ fieldset select,
   gap: 8px;
 }
 
+.comparisonBack {
+  justify-self: start;
+  min-height: 44px;
+}
+
+.comparisonNames,
+.comparisonPairs > li {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.comparisonNames > div {
+  padding: 10px;
+  background: #f2f2f2;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+
+.comparisonNames dt {
+  font-size: 13px;
+}
+
+.comparisonNames dd {
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+
+.comparisonGroup,
+.comparisonPairs {
+  display: grid;
+  gap: 10px;
+}
+
+.comparisonGroup h3,
+.comparisonGroup p,
+.comparisonPairs {
+  margin: 0;
+}
+
+.comparisonPairs {
+  padding: 0;
+  list-style: none;
+}
+
+.comparisonPairs > li {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.comparisonPairs > li > svg {
+  align-self: center;
+  width: 18px;
+}
+
 .pieceActions {
   display: flex;
   flex-wrap: wrap;

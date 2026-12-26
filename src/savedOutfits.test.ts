@@ -4,6 +4,7 @@ import { parseGarment } from "./garments";
 import {
   addablePieces,
   addSavedPiece,
+  compareSavedOutfits,
   duplicateSavedOutfit,
   makeSavedOutfit,
   removeSavedPiece,
@@ -33,7 +34,12 @@ it("duplicates a saved outfit with its wardrobe links, pending pieces, and filte
   };
   const copy = duplicateSavedOutfit(original, [original], "variant");
 
-  expect(copy).toEqual({ ...original, id: "variant", name: "Cena (copia)" });
+  expect(copy).toEqual({
+    ...original,
+    id: "variant",
+    name: "Cena (copia)",
+    variantOf: original.id,
+  });
   expect(copy.garmentIds).not.toBe(original.garmentIds);
   expect(copy.pending?.[0]).not.toBe(original.pending?.[0]);
   expect(copy.criteria?.rules[0]).not.toBe(original.criteria.rules[0]);
@@ -56,7 +62,91 @@ it("numbers additional copies and preserves older outfits without optional field
     id: "second",
     name: "Cena (copia 2)",
     garmentIds: [jacket.id],
+    variantOf: original.id,
   });
+});
+
+it("distinguishes swaps from separate additions and removals in a variant", () => {
+  const replacement = parseGarment("Chaqueta marrón");
+  const scarf = parseGarment("Bufanda roja");
+  const belt = parseGarment("Cinturón negro");
+  const loafers = parseGarment("Mocasines marrones");
+  const closet = byId(jacket, replacement, scarf, belt);
+  const original = makeSavedOutfit("original", "Cena", [
+    { item: jacket, owned: true },
+    { item: scarf, owned: true },
+    { item: shoes, owned: false },
+  ]);
+  const copy = duplicateSavedOutfit(original, [original], "variant");
+  const jacketSwap = replaceOwnedPiece(copy, closet, jacket.id, replacement.id);
+  const shoeSwap = replacePendingPiece(jacketSwap, shoes.id, loafers);
+  const removed = removeSavedPiece(shoeSwap, closet, {
+    item: scarf,
+    owned: true,
+  });
+  const edited = addSavedPiece(removed, closet, belt.id);
+  const results = compareSavedOutfits(original, edited, closet);
+
+  expect(
+    results.changed.map(({ before, after }) => [before.item.id, after.item.id]),
+  ).toEqual([
+    [jacket.id, replacement.id],
+    [shoes.id, loafers.id],
+  ]);
+  expect(results.changed[1].after.owned).toBe(false);
+  expect(results.added.map(({ item }) => item.id)).toEqual([belt.id]);
+  expect(results.removed.map(({ item }) => item.id)).toEqual([scarf.id]);
+  expect(compareSavedOutfits(original, copy, closet)).toEqual({
+    changed: [],
+    added: [],
+    removed: [],
+  });
+});
+
+it("keeps a swap tied to the same piece after the pending suggestion becomes owned", () => {
+  const found = parseGarment(shirt.name);
+  const replacement = parseGarment("Camisa celeste de lino");
+  const closet = byId(jacket, found, replacement);
+  const copy = duplicateSavedOutfit(outfit, [outfit], "variant");
+  const edited = replaceOwnedPiece(copy, closet, found.id, replacement.id);
+  const diff = compareSavedOutfits(outfit, edited, closet);
+  expect(diff.changed).toMatchObject([
+    {
+      before: { item: found, owned: true },
+      after: { item: replacement, owned: true },
+    },
+  ]);
+  expect(diff.added).toEqual([]);
+  expect(diff.removed).toEqual([]);
+});
+
+it("pairs manual comparisons only when each side has one unmatched piece in the category", () => {
+  const replacement = parseGarment("Chaqueta marrón");
+  const coat = parseGarment("Abrigo camel");
+  const closet = byId(jacket, replacement, coat);
+  const original = { id: "before", name: "Cena", garmentIds: [jacket.id] };
+  const current = {
+    id: "after",
+    name: "Otra cena",
+    garmentIds: [replacement.id],
+  };
+  expect(compareSavedOutfits(original, current, closet).changed).toMatchObject([
+    { before: { item: jacket }, after: { item: replacement } },
+  ]);
+  const ambiguous = compareSavedOutfits(
+    original,
+    {
+      ...current,
+      garmentIds: [replacement.id, coat.id],
+    },
+    closet,
+  );
+  expect(ambiguous.changed).toEqual([]);
+  expect(ambiguous.added.map(({ item }) => item.id)).toEqual([
+    replacement.id,
+    coat.id,
+  ]);
+  expect(ambiguous.removed.map(({ item }) => item.id)).toEqual([jacket.id]);
 });
 
 it("snapshots suggestions separately from wardrobe references and strips photos", () => {

@@ -42,6 +42,8 @@ Try “cena de trabajo con lluvia a 8 °C” and “paseo a 30 grados”. Temper
 
 To make a variant, open an outfit in **Guardados** and choose **Duplicar conjunto**. The app saves a separate copy with the same wardrobe links, pending pieces, and filters, then opens it for editing. Cancelling an edit keeps the saved copy.
 
+Choose **Comparar conjuntos** in a saved outfit to see which pieces were swapped, added, or removed. New variants open their original by default, even if it has been renamed. From an original, the comparison opens its newest variant when available. For earlier copies or when the original has been deleted, choose another saved outfit. Manual comparisons pair different pieces only when there is one unmatched item from each outfit in the same category.
+
 Tap a garment to edit or delete it. The bundled WebP cutouts represent typical garments. Every recognized type has a local cutout. The browser blends a neutral texture with the chosen colors while retaining highlights and shadows. Shapes and fabrics are illustrative. A tag stands in for an unknown shape.
 
 Saved outfits refer to the current garments. Edits are reflected in saved outfits. Deleting a garment also removes outfits that use it, after confirmation.
@@ -72,6 +74,6 @@ A worker runs the small [U²-Net model](https://github.com/xuebinqin/U-2-Net) th
 
 ## Backups
 
-Open **Copia de seguridad** at the bottom of the page. **Exportar JSON** downloads the wardrobe and saved outfits, including any pending pieces. Backups with pending pieces, saved filters, or outfits outside the original two-to-five-piece range use version 2. Other wardrobes use version 1. vesti.ai can restore both. To restore them, choose a JSON file and check the counts. **Reemplazar armario** replaces all existing items and outfits in one transaction. Export a copy first if you want to keep the current data. Invalid files are rejected before any write.
+Open **Copia de seguridad** at the bottom of the page. **Exportar JSON** downloads the wardrobe and saved outfits, including any pending pieces. Backups with pending pieces, saved filters, variant links, tracked piece changes, or outfits outside the original two-to-five-piece range use version 2. Other wardrobes use version 1. vesti.ai can restore both. To restore them, choose a JSON file and check the counts. **Reemplazar armario** replaces all existing items and outfits in one transaction. Export a copy first if you want to keep the current data. Invalid files are rejected before any write.
 
 Clearing site data removes the wardrobe. A different browser or site address has its own storage.

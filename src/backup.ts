@@ -2,12 +2,14 @@ import { genders } from "./preferences";
 import { situationNames } from "./situations";
 import { styleCues, seasons } from "./garments";
 import { kinds, colors, type Garment } from "./garments";
-import type { Wardrobe, Outfit } from "./storage";
+import type { Wardrobe, Outfit, PendingGarment } from "./storage";
 
 function needsVersion2(outfit: Outfit) {
   return (
     outfit.pending !== undefined ||
     outfit.criteria !== undefined ||
+    outfit.variantOf !== undefined ||
+    outfit.pieceSlots !== undefined ||
     outfit.garmentIds.length < 2 ||
     outfit.garmentIds.length > 5
   );
@@ -69,10 +71,19 @@ function outfit(value: unknown): value is Outfit {
     value.garmentIds.every(filled) &&
     new Set(value.garmentIds).size === value.garmentIds.length &&
     pendingValid(value.pending, value.garmentIds) &&
-    (value.criteria === undefined || savedCriteria(value.criteria))
+    (value.criteria === undefined || savedCriteria(value.criteria)) &&
+    (value.variantOf === undefined ||
+      (filled(value.variantOf) && value.variantOf !== value.id)) &&
+    slotsValid(value.pieceSlots, [
+      ...value.garmentIds,
+      ...(value.pending ?? []).map(({ id }) => id),
+    ])
   );
 }
-function pendingValid(pending: unknown, garmentIds: string[]) {
+function pendingValid(
+  pending: unknown,
+  garmentIds: string[],
+): pending is PendingGarment[] | undefined {
   if (pending === undefined) return garmentIds.length > 0;
   if (!Array.isArray(pending) || !pending.length) return false;
   const ids = new Set(garmentIds);
@@ -82,6 +93,17 @@ function pendingValid(pending: unknown, garmentIds: string[]) {
     ids.add(item.id);
   }
   return true;
+}
+function slotsValid(slots: unknown, ids: string[]) {
+  if (slots === undefined) return true;
+  if (!record(slots)) return false;
+  const pieceIds = new Set(ids);
+  const entries = Object.entries(slots);
+  return (
+    entries.every(([id, slot]) => pieceIds.has(id) && filled(slot)) &&
+    new Set(ids.map((id) => (Object.hasOwn(slots, id) ? slots[id] : id)))
+      .size === ids.length
+  );
 }
 function savedCriteria(value: unknown) {
   return (

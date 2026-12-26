@@ -13,6 +13,8 @@ export type Outfit = {
   garmentIds: string[];
   pending?: PendingGarment[];
   criteria?: OutfitCriteria;
+  variantOf?: string;
+  pieceSlots?: Record<string, string>;
 };
 export type Wardrobe = { garments: Garment[]; outfits: Outfit[] };
 type RecordData = { revision: number; data: Wardrobe };

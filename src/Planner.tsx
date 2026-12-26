@@ -52,6 +52,7 @@ import {
   type Request,
 } from "./outfits";
 import { Modal } from "./Modal";
+import { OutfitComparison } from "./OutfitComparison";
 import type { Outfit } from "./storage";
 import s from "./Studio.module.css";
 
@@ -994,6 +995,7 @@ export function Saved({ data, update, navigate }: Props) {
         <SavedOutfitDetail
           key={open.id}
           outfit={open}
+          outfits={data.outfits}
           wardrobe={byId}
           startEditing={selection?.startEditing}
           close={() => setSelection(undefined)}
@@ -1014,6 +1016,7 @@ export function Saved({ data, update, navigate }: Props) {
 
 function SavedOutfitDetail({
   outfit,
+  outfits,
   wardrobe,
   startEditing,
   close,
@@ -1021,6 +1024,7 @@ function SavedOutfitDetail({
   save,
 }: {
   outfit: Outfit;
+  outfits: Outfit[];
   wardrobe: Map<string, Garment>;
   startEditing?: boolean;
   close: () => void;
@@ -1028,6 +1032,7 @@ function SavedOutfitDetail({
   save: (next: Outfit) => Promise<boolean>;
 }) {
   const [draft, setDraft] = useState(() => (startEditing ? outfit : undefined));
+  const [comparing, setComparing] = useState(false);
   const [picker, setPicker] = useState<
     { type: "add" } | { type: "swap"; piece: OutfitPiece }
   >();
@@ -1037,6 +1042,7 @@ function SavedOutfitDetail({
   );
   const saving = operation !== undefined;
   const editButton = useRef<HTMLButtonElement>(null);
+  const compareButton = useRef<HTMLButtonElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
   const displayed = draft ?? outfit;
@@ -1094,6 +1100,11 @@ function SavedOutfitDetail({
 
   function exit() {
     if (saving) return;
+    if (comparing) {
+      setComparing(false);
+      requestAnimationFrame(() => compareButton.current?.focus());
+      return;
+    }
     if (picker) {
       backToEditor();
       return;
@@ -1108,19 +1119,28 @@ function SavedOutfitDetail({
   return (
     <Modal
       title={
-        picker?.type === "add"
-          ? "Añadir prenda al conjunto"
-          : target
-            ? target.owned
-              ? "Cambiar prenda del armario"
-              : "Cambiar prenda pendiente"
-            : draft
-              ? "Editar conjunto"
-              : outfit.name
+        comparing
+          ? "Comparar conjuntos"
+          : picker?.type === "add"
+            ? "Añadir prenda al conjunto"
+            : target
+              ? target.owned
+                ? "Cambiar prenda del armario"
+                : "Cambiar prenda pendiente"
+              : draft
+                ? "Editar conjunto"
+                : outfit.name
       }
       close={exit}
     >
-      {draft && picker?.type === "add" ? (
+      {comparing ? (
+        <OutfitComparison
+          outfit={outfit}
+          outfits={outfits}
+          wardrobe={wardrobe}
+          back={exit}
+        />
+      ) : draft && picker?.type === "add" ? (
         <div className={s.list}>
           <SwapOptions
             addMode
@@ -1265,6 +1285,17 @@ function SavedOutfitDetail({
               )}
               {operation === "duplicate" ? "Duplicando…" : "Duplicar conjunto"}
             </button>
+            {outfits.length > 1 && (
+              <button
+                type="button"
+                className={s.trySample}
+                ref={compareButton}
+                disabled={saving}
+                onClick={() => setComparing(true)}
+              >
+                Comparar conjuntos
+              </button>
+            )}
           </div>
         </div>
       )}

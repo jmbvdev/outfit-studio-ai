@@ -84,7 +84,7 @@ export function duplicateSavedOutfit(
   for (let number = 2; names.has(name); number++) {
     name = `${outfit.name} (copia ${number})`;
   }
-  return { ...structuredClone(outfit), id, name };
+  return { ...structuredClone(outfit), id, name, variantOf: outfit.id };
 }
 
 function samePiece(garment: Garment, suggestion: Garment) {
@@ -116,6 +116,68 @@ export function savedPieces(
     return { item: suggestion, owned: false };
   });
   return [...owned, ...pending];
+}
+
+function storedPieceId(piece: SavedPiece) {
+  return (piece.owned ? piece.pendingId : undefined) ?? piece.item.id;
+}
+
+function slotFor(outfit: Outfit, id: string) {
+  const slots = outfit.pieceSlots;
+  return slots && Object.hasOwn(slots, id) ? slots[id] : id;
+}
+
+function updateSlots(outfit: Outfit, id: string, replacementId?: string) {
+  const slots = { ...outfit.pieceSlots };
+  delete slots[id];
+  if (replacementId !== undefined) {
+    const slot = slotFor(outfit, id);
+    if (slot !== replacementId) {
+      return { ...slots, [replacementId]: slot };
+    }
+  }
+  return Object.keys(slots).length ? slots : undefined;
+}
+
+export function compareSavedOutfits(
+  original: Outfit,
+  variant: Outfit,
+  wardrobe: Map<string, Garment>,
+) {
+  const before = savedPieces(original, wardrobe);
+  const after = savedPieces(variant, wardrobe);
+  const beforeIds = new Set(before.map(({ item }) => item.id));
+  const afterIds = new Set(after.map(({ item }) => item.id));
+  const removed = before.filter(({ item }) => !afterIds.has(item.id));
+  const added = after.filter(({ item }) => !beforeIds.has(item.id));
+  const related = variant.variantOf === original.id;
+  const beforeKey = related
+    ? (piece: SavedPiece) => slotFor(original, storedPieceId(piece))
+    : (piece: SavedPiece) => kinds[piece.item.kind][0];
+  const afterKey = related
+    ? (piece: SavedPiece) => slotFor(variant, storedPieceId(piece))
+    : beforeKey;
+  const matchedBefore = new Set<SavedPiece>();
+  const matchedAfter = new Set<SavedPiece>();
+  const changed: { before: OutfitPiece; after: OutfitPiece }[] = [];
+
+  for (const piece of removed) {
+    const key = beforeKey(piece);
+    const options = added.filter((candidate) => afterKey(candidate) === key);
+    if (
+      options.length === 1 &&
+      removed.filter((candidate) => beforeKey(candidate) === key).length === 1
+    ) {
+      changed.push({ before: piece, after: options[0] });
+      matchedBefore.add(piece);
+      matchedAfter.add(options[0]);
+    }
+  }
+  return {
+    changed,
+    added: added.filter((piece) => !matchedAfter.has(piece)),
+    removed: removed.filter((piece) => !matchedBefore.has(piece)),
+  };
 }
 
 function savedRequest(outfit: Outfit): Request {
@@ -168,6 +230,7 @@ export function replacePendingPiece(
     return outfit;
   return {
     ...outfit,
+    pieceSlots: updateSlots(outfit, id, replacement.id),
     pending: outfit.pending?.map((piece) =>
       piece === current ? pendingSnapshot(replacement) : piece,
     ),
@@ -212,6 +275,7 @@ export function replaceOwnedPiece(
   if (current.pendingId === undefined) {
     return {
       ...outfit,
+      pieceSlots: updateSlots(outfit, id, replacementId),
       garmentIds: outfit.garmentIds.map((garmentId) =>
         garmentId === id ? replacementId : garmentId,
       ),
@@ -224,6 +288,7 @@ export function replaceOwnedPiece(
   );
   return {
     ...outfit,
+    pieceSlots: updateSlots(outfit, current.pendingId, replacementId),
     garmentIds: [...outfit.garmentIds, replacementId],
     pending: pending?.length ? pending : undefined,
   };
@@ -259,7 +324,11 @@ export function addSavedPiece(
     )
   )
     return outfit;
-  return { ...outfit, garmentIds: [...outfit.garmentIds, id] };
+  return {
+    ...outfit,
+    garmentIds: [...outfit.garmentIds, id],
+    pieceSlots: { ...outfit.pieceSlots, [id]: crypto.randomUUID() },
+  };
 }
 
 export function removeSavedPiece(
@@ -274,7 +343,10 @@ export function removeSavedPiece(
   );
   if (!target || before.length <= 1) return outfit;
   const pendingId = target.owned ? target.pendingId : target.item.id;
-  const next = { ...outfit };
+  const next = {
+    ...outfit,
+    pieceSlots: updateSlots(outfit, storedPieceId(target)),
+  };
   if (pendingId !== undefined) {
     const pending = outfit.pending?.filter(
       (candidate) => candidate.id !== pendingId,
