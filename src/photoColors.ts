@@ -58,12 +58,23 @@ export function colorsFromPhotoPixels(
 ): PhotoColors | undefined {
   const votes = new Uint32Array(palette.length);
   let foreground = 0;
+  let darkBlue = 0;
   let background = 0;
   for (let offset = 0; offset < rgba.length; offset += 4) {
     const alpha = rgba[offset + 3];
     if (alpha <= 32) background++;
     // Skip soft mask edges because they can still carry background color.
     if (alpha < 220) continue;
+    // Underexposed navy can be closer to the black swatch in lightness.
+    // Require a consistent blue cast across the garment, not just shadows.
+    const blue = rgba[offset + 2];
+    if (
+      blue < 80 &&
+      blue - rgba[offset] >= 6 &&
+      blue - rgba[offset + 1] >= 4 &&
+      blue >= rgba[offset] * 1.3
+    )
+      darkBlue++;
     const sample = toLab(rgba[offset], rgba[offset + 1], rgba[offset + 2]);
     votes[nearestShade(sample)]++;
     foreground++;
@@ -88,8 +99,12 @@ export function colorsFromPhotoPixels(
   const [primary, ...alternatives] = [...families.values()].sort(
     (a, b) => b.count - a.count,
   );
-  const main = primary.shade;
+  const main =
+    primary.shade.name === "Negro" && darkBlue > foreground * 0.5
+      ? palette.find((shade) => shade.name === "Azul marino")!
+      : primary.shade;
   const secondary = alternatives.find(({ shade, count }) => {
+    if (shade.family === main.family) return false;
     if (count / foreground < 0.18) return false;
     const lightness = Math.abs(shade.lab.light - main.lab.light);
     const chroma = Math.hypot(

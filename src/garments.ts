@@ -5,7 +5,19 @@ export { kinds, type Kind, type Slot } from "./vocabulary";
 
 import { colors, colorNames, matchesColor, type Color } from "./colors";
 export { colors, type Color } from "./colors";
-export type CatalogReference = { kind: Kind; color: Color };
+export const referencePatterns = [
+  "rayas horizontales",
+  "rayas verticales",
+  "cuadros",
+  "lunares",
+] as const;
+export type CatalogReference = {
+  kind: Kind;
+  color: Color;
+  base?: number;
+  pattern?: (typeof referencePatterns)[number];
+  secondaryColor?: Color;
+};
 export type Garment = {
   id: string;
   original: string;

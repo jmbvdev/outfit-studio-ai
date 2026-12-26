@@ -72,6 +72,36 @@ function striped({ data, width, height }: Pixels, vertical: boolean) {
   return false;
 }
 
+// A check has regularly spaced contrast edges across both axes. Sample
+// the interior so a repeated outline or a row of buttons won't count.
+function repeatedEdges({ data, width, height }: Pixels, vertical: boolean) {
+  const across = vertical ? height : width;
+  const along = vertical ? width : height;
+  const edges: number[] = [];
+  for (let line = Math.round(along * 0.22); line < along * 0.78; line++) {
+    let sharp = 0;
+    for (
+      let cross = Math.round(across * 0.28);
+      cross < across * 0.72;
+      cross++
+    ) {
+      const i = vertical ? cross * width + line : line * width + cross;
+      const j = i - (vertical ? 1 : width);
+      if (
+        data[i * 4 + 3] >= 215 &&
+        data[j * 4 + 3] >= 215 &&
+        Math.abs(luminance(data, i) - luminance(data, j)) > 40
+      )
+        sharp++;
+    }
+    if (sharp > across * 0.24 && line - (edges.at(-1) ?? 0) > 2)
+      edges.push(line);
+  }
+  if (edges.length < 4) return false;
+  const gaps = edges.slice(1).map((edge, index) => edge - edges[index]);
+  return Math.max(...gaps) <= Math.min(...gaps) * 1.4;
+}
+
 function buttonRow({ data, width, height }: Pixels) {
   const left = Math.round(width * 0.29);
   const right = width - left;
@@ -166,6 +196,85 @@ function buttonRow({ data, width, height }: Pixels) {
   });
 }
 
+// Compare the two collar tips with the shoulders. The opening can be
+// off-center on a worn garment. Ignore single-pixel mask spikes.
+function raisedCollar({ data, width, height }: Pixels) {
+  const top = Array.from({ length: width }, (_, x) => {
+    let y = 0;
+    while (y < height && data[4 * (y * width + x) + 3] < 180) y++;
+    return y / height;
+  });
+  const at = (fraction: number) => {
+    const x = Math.round(fraction * width);
+    return median(top.slice(x - 1, x + 2));
+  };
+  for (let center = 0.4; center <= 0.61; center += 0.02) {
+    const left = at(center - 0.11);
+    const right = at(center + 0.11);
+    const opening = at(center);
+    const a = at(center - 0.25);
+    const b = at(center + 0.25);
+    if (Math.max(a, b) > 0.25 || Math.max(left, right) > 0.08) continue;
+    if (
+      Math.min(a - left, b - right) >= 0.095 ||
+      (opening - Math.max(left, right) > 0.055 &&
+        opening < 0.21 &&
+        Math.min(a - left, b - right) >= 0.03)
+    )
+      return true;
+  }
+  return false;
+}
+
+// Require a narrow, continuous center line with similar cloth on both
+// sides. A color boundary or a few isolated buttons are not a zipper.
+function centerZip({ data, width, height }: Pixels) {
+  const radius = Math.max(2, Math.round(width * 0.045));
+  for (let x = Math.round(width * 0.44); x <= width * 0.56; x++) {
+    let bright = 0,
+      dark = 0;
+    for (let y = Math.round(height * 0.18); y < height * 0.82; y++) {
+      const i = y * width + x;
+      if ([i - radius, i, i + radius].some((j) => data[4 * j + 3] < 215))
+        continue;
+      const a = luminance(data, i - radius);
+      const b = luminance(data, i + radius);
+      if (Math.abs(a - b) > 30) continue;
+      const value = luminance(data, i);
+      if (value > Math.max(a, b) + 34) bright++;
+      if (value < Math.min(a, b) - 34) dark++;
+    }
+    if (Math.max(bright, dark) > height * 0.44) return true;
+  }
+  return false;
+}
+
+// A flat tee can be classified as a dress when stripes hide the waist.
+// Only correct a near-square silhouette with short sleeves on both sides
+// and a straight torso below them.
+export function shortSleeveShape({ data, width, height }: Pixels) {
+  if (width < 32 || width / height < 0.84 || width / height > 1.25)
+    return false;
+  const span = (at: number) => {
+    const start = Math.round(at * height) * width;
+    let left = 0,
+      right = width - 1;
+    while (left < width && data[(start + left) * 4 + 3] < 220) left++;
+    while (right > left && data[(start + right) * 4 + 3] < 220) right--;
+    return { left, right };
+  };
+  const sleeves = span(0.32);
+  const waist = span(0.56);
+  const hem = span(0.85);
+  return (
+    waist.right - waist.left > width * 0.4 &&
+    waist.left - sleeves.left > width * 0.12 &&
+    sleeves.right - waist.right > width * 0.12 &&
+    Math.abs(waist.left - hem.left) < width * 0.06 &&
+    Math.abs(waist.right - hem.right) < width * 0.06
+  );
+}
+
 export function photoDetailSuggestions(pixels: Pixels, kind: Kind) {
   if (pixels.width < 24 || pixels.height < 30) return [];
   const slot = kinds[kind][0];
@@ -176,14 +285,30 @@ export function photoDetailSuggestions(pixels: Pixels, kind: Kind) {
     slot !== "bottom"
   )
     return [];
-  if (striped(pixels, false) || striped(pixels, true)) return ["rayas"];
+  const suggestions: string[] = [];
+  if (repeatedEdges(pixels, false) && repeatedEdges(pixels, true))
+    suggestions.push("cuadros");
+  else if (striped(pixels, false)) suggestions.push("rayas");
+  else if (striped(pixels, true)) suggestions.push("rayas verticales");
   if (
+    !suggestions.length &&
     (slot === "outer" ||
       kind === "Camisa" ||
       kind === "Blusa" ||
       kind === "Vestido camisero") &&
     buttonRow(pixels)
   )
-    return ["botones"];
-  return [];
+    suggestions.push("botones");
+  else if (
+    !suggestions.length &&
+    (slot === "outer" || kind === "Sudadera" || kind === "Jersey") &&
+    centerZip(pixels)
+  )
+    suggestions.push("cremallera");
+  if (
+    ["Chaqueta", "Jersey", "Sudadera", "Abrigo"].includes(kind) &&
+    raisedCollar(pixels)
+  )
+    suggestions.push("cuello alto");
+  return suggestions;
 }

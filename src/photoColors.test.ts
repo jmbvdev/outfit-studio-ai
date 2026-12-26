@@ -78,3 +78,19 @@ it("fills missing colors without overriding the optional description", () => {
     mergePhotoColors({ color: "Azul", secondaryColor: "Naranja" }, detected),
   ).toEqual({ color: "Azul", secondaryColor: "Naranja" });
 });
+
+it("distinguishes dark navy in low light from a neutral black garment", () => {
+  const dark = (rgb: number[]) =>
+    Uint8ClampedArray.from([
+      ...Array.from({ length: 60 }, () => [...rgb, 255]).flat(),
+      0,
+      0,
+      0,
+      0,
+    ]);
+  expect(colorsFromPhotoPixels(dark([9, 11, 17]))?.color).toBe("Azul marino");
+  expect(colorsFromPhotoPixels(dark([18, 19, 21]))?.color).toBe("Negro");
+  expect(
+    colorsFromPhotoPixels(pixels(["Negro", 90], ["Blanco", 10, 0]))?.color,
+  ).toBe("Negro");
+});

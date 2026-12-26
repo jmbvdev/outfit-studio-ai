@@ -950,14 +950,15 @@ fieldset select,
   border-radius: 14px;
   padding: 12px;
 }
-.photoReview,
 .photoReviewImage,
 .reviewNote,
 .detailSuggestions,
 fieldset .reviewSelection {
   grid-column: 1 / -1;
 }
-.photoReview {
+.photoReview,
+.photoTraits {
+  grid-column: 1 / -1;
   display: grid;
   gap: 8px;
 }

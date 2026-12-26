@@ -1,7 +1,7 @@
 import { genders } from "./preferences";
 import { situationNames } from "./situations";
 import { styleCues, seasons } from "./garments";
-import { kinds, colors, type Garment } from "./garments";
+import { kinds, colors, referencePatterns, type Garment } from "./garments";
 import type { Wardrobe, Outfit, PendingGarment } from "./storage";
 
 function needsVersion2(outfit: Outfit) {
@@ -32,6 +32,29 @@ function record(value: unknown): value is Record<string, unknown> {
 function filled(value: unknown): value is string {
   return typeof value === "string" && !!value.trim();
 }
+function validReference(reference: unknown) {
+  return (
+    reference === undefined ||
+    (record(reference) &&
+      typeof reference.kind === "string" &&
+      Object.hasOwn(kinds, reference.kind) &&
+      reference.kind !== "Otra" &&
+      reference.kind !== "Complemento" &&
+      typeof reference.color === "string" &&
+      Object.hasOwn(colors, reference.color) &&
+      (reference.base === undefined ||
+        (typeof reference.base === "number" &&
+          Number.isInteger(reference.base) &&
+          reference.base >= 0 &&
+          reference.base <= 127)) &&
+      (reference.pattern === undefined ||
+        referencePatterns.some((pattern) => pattern === reference.pattern)) &&
+      (reference.secondaryColor === undefined ||
+        (typeof reference.secondaryColor === "string" &&
+          reference.secondaryColor !== reference.color &&
+          Object.hasOwn(colors, reference.secondaryColor))))
+  );
+}
 function garment(value: unknown): value is Garment {
   return (
     record(value) &&
@@ -41,14 +64,7 @@ function garment(value: unknown): value is Garment {
         /^data:image\/(?:webp;base64,UklGR|png;base64,iVBORw0KGgo)[A-Za-z0-9+/]+={0,2}$/.test(
           value.photo,
         ))) &&
-    (value.imageReference === undefined ||
-      (record(value.imageReference) &&
-        typeof value.imageReference.kind === "string" &&
-        Object.hasOwn(kinds, value.imageReference.kind) &&
-        value.imageReference.kind !== "Otra" &&
-        value.imageReference.kind !== "Complemento" &&
-        typeof value.imageReference.color === "string" &&
-        Object.hasOwn(colors, value.imageReference.color))) &&
+    validReference(value.imageReference) &&
     (value.size === undefined ||
       (typeof value.size === "string" && value.size.length <= 40)) &&
     (value.composition === undefined ||

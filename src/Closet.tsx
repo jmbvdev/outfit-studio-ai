@@ -540,6 +540,21 @@ export function Closet({
             {draft.map((item) => {
               const review = item.review;
               const source = item.photo ?? review?.original;
+              const detailField = (
+                <label>
+                  Detalles
+                  <input
+                    value={item.details}
+                    placeholder={
+                      review ? "Ej. Cuello alto, cremallera, rayas" : undefined
+                    }
+                    onChange={(e) =>
+                      change(item.id, { details: e.target.value })
+                    }
+                  />
+                </label>
+              );
+
               return (
                 <fieldset key={item.id}>
                   <legend>{item.original}</legend>
@@ -569,6 +584,49 @@ export function Closet({
                         change(item.id, { review: { ...review, choice } })
                       }
                     />
+                  )}
+                  {review && (
+                    <div className={s.photoTraits}>
+                      {detailField}
+                      {!!review?.suggestions.length && (
+                        <div className={s.detailSuggestions}>
+                          <p>
+                            Sugerencias para la imagen. Toca para añadirlas a la
+                            ficha.
+                          </p>
+                          {review.suggestions.map((detail) => {
+                            const applied = item.details
+                              .split(",")
+                              .some((value) => value.trim() === detail);
+                            return (
+                              <button
+                                key={detail}
+                                type="button"
+                                aria-pressed={applied}
+                                onClick={() =>
+                                  change(item.id, {
+                                    details: applied
+                                      ? item.details
+                                          .split(",")
+                                          .map((value) => value.trim())
+                                          .filter(
+                                            (value) =>
+                                              value && value !== detail,
+                                          )
+                                          .join(", ")
+                                      : [item.details.trim(), detail]
+                                          .filter(Boolean)
+                                          .join(", "),
+                                  })
+                                }
+                              >
+                                {detail}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
                   )}
                   {!review &&
                     item.imageReference &&
@@ -753,52 +811,7 @@ export function Closet({
                       }
                     />
                   </label>
-                  <label>
-                    Detalles
-                    <input
-                      value={item.details}
-                      placeholder={
-                        review ? "Estampado, cuello o cierre" : undefined
-                      }
-                      onChange={(e) =>
-                        change(item.id, { details: e.target.value })
-                      }
-                    />
-                  </label>
-                  {!!review?.suggestions.length && (
-                    <div className={s.detailSuggestions}>
-                      <p>Detalles sugeridos</p>
-                      {review.suggestions.map((detail) => {
-                        const applied = item.details
-                          .split(",")
-                          .some((value) => value.trim() === detail);
-                        return (
-                          <button
-                            key={detail}
-                            type="button"
-                            aria-pressed={applied}
-                            onClick={() =>
-                              change(item.id, {
-                                details: applied
-                                  ? item.details
-                                      .split(",")
-                                      .map((value) => value.trim())
-                                      .filter(
-                                        (value) => value && value !== detail,
-                                      )
-                                      .join(", ")
-                                  : [item.details.trim(), detail]
-                                      .filter(Boolean)
-                                      .join(", "),
-                              })
-                            }
-                          >
-                            {detail}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
+                  {!review && detailField}
                   {(editing || item.photo) && (
                     <button
                       type="button"

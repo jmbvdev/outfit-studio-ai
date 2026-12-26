@@ -1,10 +1,7 @@
 import { useState } from "react";
 import { ReferenceImage } from "./Catalog";
-import {
-  referenceFor,
-  type PhotoChoice,
-  type ReviewGarment,
-} from "./photoReview";
+import { referenceFor } from "./catalogReference";
+import type { PhotoChoice, ReviewGarment } from "./photoReview";
 import s from "./Studio.module.css";
 
 export function PhotoReviewPicture({
@@ -17,7 +14,7 @@ export function PhotoReviewPicture({
   onChoice: (choice: PhotoChoice) => void;
 }) {
   const reference = referenceFor(item);
-  const key = reference && reference.kind + "/" + reference.color;
+  const key = JSON.stringify(reference);
   const [failedKey, setFailedKey] = useState<string>();
   const failed = !!key && key === failedKey;
   const availableReference = failed ? undefined : reference;
@@ -30,17 +27,18 @@ export function PhotoReviewPicture({
         ? choice
         : fallback;
   const options = [
-    ...(item.photo ? [{ value: "cutout" as const, label: "Recorte" }] : []),
-    { value: "original" as const, label: "Foto original" },
     ...(availableReference
       ? [{ value: "reference" as const, label: "Imagen de referencia" }]
       : []),
+    ...(item.photo ? [{ value: "cutout" as const, label: "Recorte" }] : []),
+    { value: "original" as const, label: "Foto original" },
   ];
   return (
     <div className={s.photoReview}>
       <div className={s.preview + " " + s.photoReviewImage}>
         {selected === "reference" && availableReference ? (
           <ReferenceImage
+            key={key}
             reference={availableReference}
             onError={() => {
               setFailedKey(key);
@@ -80,7 +78,9 @@ export function PhotoReviewPicture({
         </p>
       ) : (
         !availableReference && (
-          <p>Sin imagen de referencia para este tipo y color.</p>
+          <p>
+            No hay una referencia para esta combinación. Puedes usar tu foto.
+          </p>
         )
       )}
     </div>

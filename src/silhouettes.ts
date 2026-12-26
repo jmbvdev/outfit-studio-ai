@@ -160,6 +160,11 @@ export function fabric(
     : item.color === "Blanco"
       ? "#34343a"
       : "#f5f2ee";
+  if (
+    item.details === "rayas horizontales" ||
+    item.details === "rayas verticales"
+  )
+    return `repeating-linear-gradient(${item.details === "rayas horizontales" ? 0 : 90}deg,${primary} 0 5%,${accent} 5% 8%)`;
   if (hasDetail(item, "rayas"))
     return `repeating-linear-gradient(90deg,${primary} 0 7px,${accent} 7px 10px)`;
   if (hasDetail(item, "cuadros"))
