@@ -19,7 +19,9 @@ export function visualSignature({
     light[i] =
       data[i * 4] * 0.21 + data[i * 4 + 1] * 0.72 + data[i * 4 + 2] * 0.07;
   }
-  if (count < light.length * 0.12) return;
+  // Thin accessories can have very little opaque area. Their shape is
+  // still useful even when there isn't enough fabric to score grain.
+  if (count < light.length * 0.025) return;
   const horizontal: number[] = [];
   const vertical: number[] = [];
   // Ignore the zipper, outer edge, neckline and hem. A robust percentile
@@ -90,7 +92,8 @@ export function textureHint(signature: number[]) {
 }
 
 export function visualDistance(photo: number[], candidate: number[]) {
-  let shape = Math.min(1, Math.abs(photo[0] - candidate[0]) / 60);
+  const aspect = Math.min(1, Math.abs(photo[0] - candidate[0]) / 60);
+  let shape = 0;
   for (let i = 1; i <= 6; i++)
     shape += Math.min(1, Math.abs(photo[i] - candidate[i]) / 35);
   let texture = 0;
@@ -98,5 +101,10 @@ export function visualDistance(photo: number[], candidate: number[]) {
     if (photo[i] < 0 || candidate[i] < 0) continue;
     texture += Math.min(1, Math.abs(photo[i] - candidate[i]) / 40);
   }
-  return shape / 7 + texture / 2 + Math.abs(photo[9] - candidate[9]) / 150;
+  // A strong line is useful evidence. Its absence is much less informative
+  // because low light hides plackets and seams on dark clothing.
+  const center = Math.abs(photo[9] - candidate[9]) / 150;
+  return (
+    aspect * 0.6 + shape / 6 + texture / 2 + center * Math.min(1, photo[9] / 50)
+  );
 }

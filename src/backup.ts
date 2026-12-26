@@ -1,4 +1,5 @@
 import { genders } from "./preferences";
+import catalogIndex from "./catalogIndex.json";
 import { situationNames } from "./situations";
 import { styleCues, seasons } from "./garments";
 import { kinds, colors, referencePatterns, type Garment } from "./garments";
@@ -46,7 +47,7 @@ function validReference(reference: unknown) {
         (typeof reference.base === "number" &&
           Number.isInteger(reference.base) &&
           reference.base >= 0 &&
-          reference.base <= 128)) &&
+          reference.base < catalogIndex.length)) &&
       (reference.pattern === undefined ||
         referencePatterns.some((pattern) => pattern === reference.pattern)) &&
       (reference.secondaryColor === undefined ||

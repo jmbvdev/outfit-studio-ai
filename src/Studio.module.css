@@ -998,6 +998,9 @@ fieldset .reviewSelection {
 .references .tint {
   padding: 0;
 }
+.finish {
+  text-align: center;
+}
 .references img {
   display: block;
   width: 100%;
