@@ -86,6 +86,20 @@ test("pairs complete shoes when a stride confuses left and right labels", () => 
   expect(photo(...scene.slice(1)).regions).toEqual([]);
 });
 
+test("requires two confident shoes under the trouser hems for extra support", () => {
+  const pair: Parameters<typeof photo> = [
+    [9, 14, 51, 10, 7],
+    [10, 37, 51, 10, 7],
+  ];
+  const full = photo([6, 18, 23, 26, 26], ...pair);
+  expect(full.regions.at(-1)?.strongShoePair).toBe(true);
+  expect(photo(...pair).regions[0].strongShoePair).toBeFalsy();
+  expect(
+    photo([6, 18, 23, 26, 26], pair[0], [10, 37, 51, 10, 7, 0.9]).regions.at(-1)
+      ?.strongShoePair,
+  ).toBeFalsy();
+});
+
 test("keeps touching shoes only with two distinct sides and leg support", () => {
   const touching: Parameters<typeof photo> = [
     [9, 20, 51, 10, 7],

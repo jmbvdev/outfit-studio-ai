@@ -116,15 +116,11 @@ it("keeps checkered shirts out of the shortlist when only wrinkles are visible",
   );
   const choices = referencesFor(shirt);
   expect(choices[0].base).toBe(112);
-  expect(choices).toHaveLength(3);
-  expect(
-    choices.every(({ base }) =>
-      [112, 0, 1, 2, 129, 130, 131, 132, 133, 134, 138, 139, 140].includes(
-        base,
-      ),
-    ),
-  ).toBe(true);
-  expect(choices.map((c) => c.base)).not.toContain(52);
+  expect(choices.map((c) => c.base).sort((a, b) => a - b)).toEqual([0, 2, 112]);
+  // The catalog includes a denim cut and denim finishes on plain cuts.
+  expect([1, 130, 133]).toContain(
+    referencesFor({ ...shirt, details: "denim" })[0].base,
+  );
   expect(referencesFor({ ...shirt, details: "cuadros" })[0].base).toBe(52);
 });
 

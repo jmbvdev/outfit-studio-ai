@@ -279,7 +279,24 @@ function rankCuts(item: MatchItem): Match[] {
   const preferredCut =
     item.gender && silhouette({ ...item, name: "", details: "" });
   const signature = item.review?.signature;
+  // Keep the three plain long-sleeve cuts distinct. A rough texture hint
+  // alone shouldn't replace two of them with the same denim silhouette.
+  const plainShirt =
+    item.kind === "Camisa" &&
+    item.gender === "Masculina" &&
+    standard === 112 &&
+    ![
+      "cuadros",
+      "manga corta",
+      "denim",
+      "lino",
+      "satén",
+      "pana",
+      "lona",
+      "sarga",
+    ].some((tag) => weights.has(tag));
   const ranked = Array.from(candidates).flatMap(([source, traits]) => {
+    if (plainShirt && source === 1) return [];
     // Exclude the whole silhouette, including its material variants.
     if (item.gender === "Masculina" && [113, 116, 117].includes(source))
       return [];
@@ -294,7 +311,7 @@ function rankCuts(item: MatchItem): Match[] {
       return [];
     const options = new Map<number, string | undefined>([
       [source, undefined],
-      ...(finishes.get(source) ?? []),
+      ...(plainShirt ? [] : (finishes.get(source) ?? [])),
     ]);
     return Array.from(options, ([id, finish]) => {
       const features = finish

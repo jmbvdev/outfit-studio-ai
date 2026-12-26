@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import {
+  openNeckline,
   fineVerticalStripes,
   taperedLegs,
   photoDetailSuggestions,
@@ -18,6 +19,17 @@ function pixels(shade: (x: number, y: number) => number) {
   }
   return { data, width, height };
 }
+
+it("recognizes a deep central opening flanked by cloth, but not a closed top or an empty mask", () => {
+  const top = pixels(() => 150);
+  expect(openNeckline(top)).toBe(false);
+  for (let y = 0; y < 28; y++)
+    for (let x = 0; x < 64; x++)
+      if (Math.abs(x - 31) < (28 - y) * 0.3) top.data[(y * 64 + x) * 4 + 3] = 0;
+  expect(openNeckline(top)).toBe(true);
+  top.data.fill(0);
+  expect(openNeckline(top)).toBe(false);
+});
 
 it("detects fine blue stripes across folds but ignores seams and transparent backgrounds", () => {
   const data = new Uint8ClampedArray(128 * 128 * 4);
