@@ -274,18 +274,37 @@ function buttonRow({ data, width, height }: Pixels) {
   });
 }
 
-// Compare the two collar tips with the shoulders. The opening can be
-// off-center on a worn garment. Ignore single-pixel mask spikes.
-function raisedCollar({ data, width, height }: Pixels) {
+function necklineProfile({ data, width, height }: Pixels) {
   const top = Array.from({ length: width }, (_, x) => {
     let y = 0;
     while (y < height && data[4 * (y * width + x) + 3] < 180) y++;
     return y / height;
   });
-  const at = (fraction: number) => {
+  return (fraction: number) => {
     const x = Math.round(fraction * width);
     return median(top.slice(x - 1, x + 2));
   };
+}
+
+// An open placket is a reason to double-check a layer, not a category.
+export function openNeckline(pixels: Pixels) {
+  const at = necklineProfile(pixels);
+  for (let x = 0.4; x <= 0.6; x += 0.02) {
+    const opening = at(x);
+    if (
+      opening >= 0.21 &&
+      opening <= 0.56 &&
+      Math.max(at(x - 0.13), at(x + 0.13)) < opening - 0.13
+    )
+      return true;
+  }
+  return false;
+}
+
+// Compare the two collar tips with the shoulders. The opening can be
+// off-center on a worn garment. Ignore single-pixel mask spikes.
+function raisedCollar(pixels: Pixels) {
+  const at = necklineProfile(pixels);
   for (let center = 0.4; center <= 0.61; center += 0.02) {
     const left = at(center - 0.11);
     const right = at(center + 0.11);

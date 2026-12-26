@@ -9,6 +9,7 @@ import { encodePhoto, samplePhoto, type PhotoDraft } from "./photo";
 import { colorsFromPhotoPixels, sceneWhitePoint } from "./photoColors";
 import {
   fineVerticalStripes,
+  openNeckline,
   photoDetailSuggestions,
   shortSleeveShape,
   taperedLegs,
@@ -218,6 +219,7 @@ export async function recognizePhoto(
   const names = new Map<GarmentRegion, string | undefined>();
   const candidates = new Map<GarmentRegion, Kind[]>();
   const stripes = new Map<GarmentRegion, { blueOnWhite: boolean }>();
+  let openCollar = false;
   if (toClassify.length) {
     const size = 3 * 224 * 224;
     const pixels = new Float32Array(toClassify.length * size);
@@ -226,6 +228,7 @@ export async function recognizePhoto(
       const crop = cropRegion(source, region, width, height);
       if (region.kind === "Parte de arriba") {
         const detail = samplePhoto(crop, 400);
+        if (region === upper && detail) openCollar = openNeckline(detail);
         const pattern = detail && fineVerticalStripes(detail);
         if (pattern) stripes.set(region, pattern);
       }
@@ -246,6 +249,7 @@ export async function recognizePhoto(
         const name = classifyCrop(region.kind, scores, {
           aspect: aspects[index],
           pairedShoes: region.kind === "Zapatos" && region.labels.length === 2,
+          strongShoePair: region.strongShoePair,
           pinstripes: stripes.has(region),
           longLayer,
           context: region.labels.length
@@ -265,18 +269,22 @@ export async function recognizePhoto(
       : regions.filter((region) => region !== overlappingTop);
   }
   const grid = { width, height, logits: segment.data };
-  // Use one extra pass only for an unresolved worn top. The unmasked
-  // rectangle retains the neckline and open placket lost in the cutout.
+  // JPEG resampling can turn an open shirt into a jacket or sweater vote.
+  // Let the unmasked view resolve that specific conflict.
+  const topName = upper && (names.get(upper) ?? upper.kind);
+  const uncertain = topName === "Parte de arriba";
   if (
     upper &&
     !detected.flatLay &&
     regions.includes(upper) &&
-    (names.get(upper) ?? upper.kind) === "Parte de arriba"
+    (uncertain ||
+      (openCollar && (topName === "Chaqueta" || topName === "Jersey")))
   ) {
     const box = regionBox(upper, grid, source.width, source.height, 0.03);
     const vote = await refineTop(source, box, signal, onRefine);
-    if (vote?.decisive) names.set(upper, vote.kind);
-    else if (vote)
+    if (vote?.decisive && (uncertain || vote.kind === "Camisa"))
+      names.set(upper, vote.kind);
+    else if (vote && uncertain)
       candidates.set(upper, [vote.kind, ...(candidates.get(upper) ?? [])]);
   }
   const scene = samplePhoto(source, 192);

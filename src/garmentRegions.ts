@@ -22,6 +22,7 @@ export type GarmentRegion = {
   pixels: number[];
   bounds: Bounds;
   classificationPixels?: number[];
+  strongShoePair?: boolean;
 };
 
 // For classification prefer the stable core of a shoe when the parser
@@ -272,6 +273,11 @@ export function garmentRegions(
       kind: "Zapatos",
       labels: [9, 10],
       pixels: [...leftShoe.pixels, ...rightShoe.pixels],
+      strongShoePair:
+        Math.min(leftShoe.confidence, rightShoe.confidence) >= 2 &&
+        nearFeet(leftShoe) &&
+        nearFeet(rightShoe) &&
+        (a.right < b.left || b.right < a.left),
       classificationPixels: [
         ...(leftShoe.classificationPixels ?? leftShoe.pixels),
         ...(rightShoe.classificationPixels ?? rightShoe.pixels),

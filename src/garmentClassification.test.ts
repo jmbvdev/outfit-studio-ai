@@ -31,6 +31,26 @@ it("keeps a verified pair on a near tie but rejects bare feet", () => {
   expect(footwear(0.38)).toBeUndefined();
 });
 
+it("retains a strong pair below the hems across small shifts in the footwear score", () => {
+  const classify = (margin: number, strongShoePair: boolean) => {
+    const text = Array(33).fill(0.35);
+    text[31] = text[32] = 0.35 - margin;
+    const worn = Array(12).fill(0.35);
+    worn[11] += 0.05;
+    return classifyCrop("Zapatos", scores(Array(10).fill(0.3), text, worn), {
+      aspect: 2,
+      longLayer: false,
+      pairedShoes: true,
+      strongShoePair,
+    });
+  };
+  expect(classify(-0.012, true)).toBe("Zapatos");
+  expect(classify(0.008, true)).toBe("Zapatos");
+  expect(classify(-0.012, false)).toBeUndefined();
+  expect(classify(-0.04, true)).toBeUndefined();
+  expect(classify(0.08, true)).toBe("Zapatillas");
+});
+
 it("keeps the top three visual alternatives within an uncertain garment's family", () => {
   const values = scores([
     0.72, 0.6, 0.82, 0.6, 0.75, 0.74, 0.96, 0.9, 0.95, 0.95,

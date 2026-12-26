@@ -115,6 +115,7 @@ export function classifyCrop(
     pinstripes = false,
     context,
     pairedShoes = false,
+    strongShoePair = false,
   }: {
     aspect: number;
     longLayer: boolean;
@@ -123,6 +124,7 @@ export function classifyCrop(
     pinstripes?: boolean;
     context?: GarmentContext;
     pairedShoes?: boolean;
+    strongShoePair?: boolean;
   },
 ): string | undefined {
   const text = scoresFor(textGroups, values);
@@ -133,6 +135,9 @@ export function classifyCrop(
   );
   if (kind === "Zapatos") {
     const margin = text[10].score - text[11].score;
+    // Resampling can flip a close footwear vote. Two separate, high-margin
+    // masks below the legs support a generic shoe card, not a specific style.
+    if (strongShoePair && Math.abs(margin) < 0.015) return kind;
     if (margin < 0) {
       // Only a geometrically verified pair can break a near tie with bare
       // feet. There is too little evidence to infer a specific style.
