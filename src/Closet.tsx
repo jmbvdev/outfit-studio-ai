@@ -102,6 +102,8 @@ export function Closet({
   }
   const editing =
     draft.length === 1 && data.garments.some((item) => item.id === draft[0].id);
+  const cropItem = cropping && draft.find((item) => item.id === cropping.id);
+  const cropSource = cropItem?.photo ?? cropItem?.review?.original;
   const photoReviewSource = draft.find((item) => item.review)?.review;
   const selectedDrafts = draft.filter(
     (item) => item.review?.selected !== false,
@@ -516,31 +518,51 @@ export function Closet({
           )}
         </Modal>
       )}
-      {draft.length > 0 && (
+      {cropping &&
+        cropItem &&
+        cropSource &&
+        (cropping.mode === "frame" ? (
+          <PhotoCrop
+            source={
+              cropItem.review?.choice === "original"
+                ? cropItem.review.original
+                : cropSource
+            }
+            onCancel={closeCrop}
+            onApply={(photo) => applyCrop(cropItem, photo)}
+          />
+        ) : (
+          <Modal title="Recorte guiado" garmentLayout close={closeCrop}>
+            <GuidedPhoto
+              source={cropItem.review?.original ?? cropSource}
+              onCancel={closeCrop}
+              onApply={(photo) => applyCrop(cropItem, photo)}
+            />
+          </Modal>
+        ))}
+      {draft.length > 0 && !cropping && (
         <Modal
           title={editing ? "Editar prenda" : "Revisar prendas"}
           garmentLayout
           actions={
-            !cropping && (
-              <>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => setDraft([])}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  form={garmentForm}
-                  className={s.primary}
-                  disabled={busy || selectedDrafts.length === 0}
-                >
-                  {busy && <span className={s.spinner} aria-hidden="true" />}
-                  {editing ? "Guardar cambios" : "Guardar prendas"}
-                </button>
-              </>
-            )
+            <>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setDraft([])}
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                form={garmentForm}
+                className={s.primary}
+                disabled={busy || selectedDrafts.length === 0}
+              >
+                {busy && <span className={s.spinner} aria-hidden="true" />}
+                {editing ? "Guardar cambios" : "Guardar prendas"}
+              </button>
+            </>
           }
           close={() => {
             if (busy) return;
@@ -555,7 +577,7 @@ export function Closet({
               void submit();
             }}
           >
-            {photoReviewSource && draft.length > 1 && !cropping && (
+            {photoReviewSource && draft.length > 1 && (
               <div
                 className={s.reviewJump}
                 role="group"
@@ -626,7 +648,7 @@ export function Closet({
                     </label>
                   )}
                   {review && classification}
-                  {review && cropping?.id !== item.id && (
+                  {review && (
                     <PhotoReviewPicture
                       item={item}
                       review={review}
@@ -699,73 +721,49 @@ export function Closet({
                       )}
                     </div>
                   )}
-                  {!review &&
-                    item.imageReference &&
-                    cropping?.id !== item.id && (
-                      <div className={s.preview + " " + s.photoReviewImage}>
-                        <Photo item={item} />
-                      </div>
-                    )}
-                  {!review &&
-                    !item.imageReference &&
-                    item.photo &&
-                    cropping?.id !== item.id && (
-                      <img
-                        className={s.preview}
-                        src={item.photo}
-                        alt="Fotografía de la prenda"
-                      />
-                    )}
-                  {source &&
-                    (cropping?.id === item.id ? (
-                      cropping.mode === "frame" ? (
-                        <PhotoCrop
-                          source={
-                            review?.choice === "original"
-                              ? review.original
-                              : source
-                          }
-                          onCancel={closeCrop}
-                          onApply={(photo) => applyCrop(item, photo)}
-                        />
-                      ) : (
-                        <GuidedPhoto
-                          source={review?.original ?? source}
-                          onCancel={closeCrop}
-                          onApply={(photo) => applyCrop(item, photo)}
-                        />
-                      )
-                    ) : (
-                      <div className={s.guidedEntry}>
-                        <button
-                          type="button"
-                          className={s.trySample}
-                          id={`crop-${item.id}-frame`}
-                          onClick={() =>
-                            setCropping({ id: item.id, mode: "frame" })
-                          }
-                        >
-                          Ajustar encuadre
-                        </button>
-                        {(editing || review) && (
-                          <>
-                            <button
-                              type="button"
-                              className={s.trySample}
-                              id={`crop-${item.id}-points`}
-                              onClick={() =>
-                                setCropping({ id: item.id, mode: "points" })
-                              }
-                            >
-                              Recorte guiado
-                            </button>
-                            <p>
-                              La primera vez, el recorte guiado descarga 44 MB.
-                            </p>
-                          </>
-                        )}
-                      </div>
-                    ))}
+                  {!review && item.imageReference && (
+                    <div className={s.preview + " " + s.photoReviewImage}>
+                      <Photo item={item} />
+                    </div>
+                  )}
+                  {!review && !item.imageReference && item.photo && (
+                    <img
+                      className={s.preview}
+                      src={item.photo}
+                      alt="Fotografía de la prenda"
+                    />
+                  )}
+                  {source && (
+                    <div className={s.guidedEntry}>
+                      <button
+                        type="button"
+                        className={s.trySample}
+                        id={`crop-${item.id}-frame`}
+                        onClick={() =>
+                          setCropping({ id: item.id, mode: "frame" })
+                        }
+                      >
+                        Ajustar encuadre
+                      </button>
+                      {(editing || review) && (
+                        <>
+                          <button
+                            type="button"
+                            className={s.trySample}
+                            id={`crop-${item.id}-points`}
+                            onClick={() =>
+                              setCropping({ id: item.id, mode: "points" })
+                            }
+                          >
+                            Recorte guiado
+                          </button>
+                          <p>
+                            La primera vez, el recorte guiado descarga 44 MB.
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  )}
                   {review && (!item.photo || item.kind === "Otra") && (
                     <p className={s.reviewNote}>
                       Si la prenda está tapada o se mezcla con otra, puedes
@@ -875,7 +873,7 @@ export function Closet({
                 </fieldset>
               );
             })}
-            {photoReviewSource && !cropping && (
+            {photoReviewSource && (
               <button
                 type="button"
                 className={s.trySample}
