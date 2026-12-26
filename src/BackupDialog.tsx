@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Download, HardDrive } from "lucide-react";
-import { parseBackup, serialize } from "./backup";
+import { parseBackup, downloadBackup } from "./backup";
 import { Modal } from "./Modal";
 import type { ScreenProps } from "./Closet";
 import type { Wardrobe } from "./storage";
@@ -12,14 +12,6 @@ export function Backup({ data, update }: ScreenProps) {
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  function download() {
-    const file = new Blob([serialize(data)], { type: "application/json" });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(file);
-    link.download = "vesti-" + new Date().toISOString().slice(0, 10) + ".json";
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  }
   async function review(file: File) {
     setPreview(undefined);
     setBusy(true);
@@ -68,7 +60,7 @@ export function Backup({ data, update }: ScreenProps) {
               Tu armario se guarda en este navegador. Descarga una copia para
               llevarlo a otro dispositivo.
             </p>
-            <button className={s.primary} onClick={download}>
+            <button className={s.primary} onClick={() => downloadBackup(data)}>
               <Download />
               Exportar JSON
             </button>

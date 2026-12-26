@@ -20,7 +20,13 @@ Pantalón beige
 
 Choose **Revisar prendas** to correct names, categories, colors or details. The original line stays with each item. Search and filter your saved clothes in **Mi armario**.
 
-Cards with matching names show extra details and, if needed, a number. These labels only appear in the wardrobe. They do not rename garments or change saved outfits. When cards share a catalog cut and color, **Ver mis fotos** shows the stored photos or cutouts for comparison. **Ver referencias** restores the catalog view. The review form flags an exact match on both category and stored image and leaves that card unchecked. Check it to keep both. It never merges or deletes items.
+Cards with matching names show extra details and, if needed, a number. These labels only appear in the wardrobe. When cards share a catalog cut and color, **Ver mis fotos** shows the stored photos or cutouts for comparison. **Ver referencias** restores the catalog view.
+
+### Duplicate garments
+
+New entries are checked against the wardrobe and the other selected cards. An exact match on the stored photo and category blocks saving that card. Two different crops can pass this check. Sharing a catalog reference alone is fine. If the name, category and colors match, add a distinguishing detail such as a brand or cut. For example, try entering `Zapatos negros` twice, then rename one pair `Zapatos negros de ante`. Capitalization, accents and extra spaces do not distinguish names.
+
+For existing matches, open **Armario → Revisar duplicados**. Choose the card to keep, select the other card and review the affected outfits. You can download a backup before confirming. The selected card keeps its own photo and details. The other card is removed. Saved outfits and variants use the retained garment, once if they previously included both. Nothing merges automatically.
 
 Search by synonym, material or cut. For example, enter **Bambas blancas** and search for **zapatillas**. A broad request like “sin botas” also rules out Chelsea boots. Try “camisa de lino y pantalón cargo sin botas” with matching clothes. Materials, cuts and patterns are editable under **Editar filtros**.
 

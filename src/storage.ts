@@ -1,7 +1,14 @@
 import { openDB } from "idb";
 import type { Garment } from "./garments";
 import type { Request } from "./outfits";
-import { learn, seedLearning, type Feedback, type Learning } from "./learning";
+import {
+  learn,
+  mergeLearning,
+  seedLearning,
+  type Feedback,
+  type Learning,
+} from "./learning";
+import type { GarmentMerge } from "./duplicates";
 export type PendingGarment = Omit<Garment, "photo"> & { photo?: never };
 export type OutfitCriteria = Pick<
   Request,
@@ -56,7 +63,7 @@ export async function load() {
 export async function save(
   revision: number,
   data: Wardrobe,
-  feedback?: Feedback,
+  feedback?: Feedback | GarmentMerge,
 ) {
   const tx = writeTransaction(await db);
   const current: RecordData | undefined = await tx.store.get("current");
@@ -66,7 +73,11 @@ export async function save(
     );
   const stored: Learning | undefined = await tx.store.get(learningKey);
   const baseline = stored ?? seedLearning(current?.data ?? emptyWardrobe);
-  const learning = feedback ? learn(baseline, feedback) : baseline;
+  const learning = !feedback
+    ? baseline
+    : "removeId" in feedback
+      ? mergeLearning(baseline, feedback)
+      : learn(baseline, feedback);
   if (!stored || learning !== baseline)
     await tx.store.put(learning, learningKey);
   const next = { revision: revision + 1, data };

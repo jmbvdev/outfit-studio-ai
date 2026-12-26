@@ -21,6 +21,7 @@ import { resumePage, watchUpdates } from "./updates";
 import { learn, type Feedback } from "./learning";
 import { LearningSettings } from "./LearningSettings";
 import { Closet } from "./Closet";
+import type { GarmentMerge } from "./duplicates";
 import { Backup } from "./BackupDialog";
 import {
   sampleActive,
@@ -133,10 +134,25 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
     setRecord((current) => ({ ...current, learning }));
     setLearningWarning(false);
   }
-  async function update(data: Wardrobe, feedback?: Feedback) {
+  async function update(data: Wardrobe, feedback?: Feedback | GarmentMerge) {
     if (demo) return false;
     try {
       setRecord(await save(record.revision, data, feedback));
+      if (
+        feedback &&
+        "removeId" in feedback &&
+        draft.chosen?.some((item) => item.id === feedback.removeId)
+      ) {
+        const chosen = draft.chosen.map((item) =>
+          item.id === feedback.removeId
+            ? { ...item, id: feedback.keep.id }
+            : item,
+        );
+        changeDraft({
+          ...draft,
+          chosen: [...new Map(chosen.map((item) => [item.id, item])).values()],
+        });
+      }
       return true;
     } catch (error) {
       window.alert(
