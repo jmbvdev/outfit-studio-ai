@@ -1350,6 +1350,13 @@ fieldset select,
 .guidedModes button {
   flex: 1;
 }
+.photoModes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.photoModes button:last-child {
+  grid-column: 1 / -1;
+}
 .guided .footer {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr);

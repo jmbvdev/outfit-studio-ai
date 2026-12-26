@@ -8,13 +8,20 @@ import {
   encodePhoto,
   hasTransparentBackground,
 } from "./photo";
-import type { PhotoColors } from "./photoColors";
+import { separatePhoto, type PhotoDraft } from "./separatePhoto";
 import s from "./Studio.module.css";
+
+const photoModes = [
+  ["single", "Prenda sola"],
+  ["worn", "Prenda puesta"],
+  ["separate", "Separar varias prendas"],
+] as const;
+type PhotoMode = (typeof photoModes)[number][0];
 
 export function PhotoEntry({
   accept,
 }: {
-  accept: (photo: string, name: string, colors?: PhotoColors) => void;
+  accept: (items: PhotoDraft[]) => void;
 }) {
   const active = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
@@ -23,12 +30,26 @@ export function PhotoEntry({
   const [result, setResult] = useState("");
   const [useOriginal, setUseOriginal] = useState(false);
   const [name, setName] = useState("");
-  const [worn, setWorn] = useState(false);
+  const [mode, setMode] = useState<PhotoMode>("single");
+  const worn = mode === "worn";
+  const separating = mode === "separate";
   const [adjusting, setAdjusting] = useState<"frame" | "points">();
   const [manual, setManual] = useState("");
   const adjustButton = useRef<HTMLButtonElement>(null);
   const guidedButton = useRef<HTMLButtonElement>(null);
   const preview = useRef<HTMLImageElement>(null);
+  function selectMode(next: PhotoMode) {
+    if (next === mode) return;
+    if (separating || next === "separate") {
+      setOriginal("");
+      setResult("");
+      setManual("");
+      setMessage("");
+      setUseOriginal(false);
+      setAdjusting(undefined);
+    }
+    setMode(next);
+  }
   function closeCrop() {
     setAdjusting(undefined);
     requestAnimationFrame(() =>
@@ -50,7 +71,20 @@ export function PhotoEntry({
     try {
       const image = await thumbnail(file);
       if (request.signal.aborted) return;
-      setOriginal(encodePhoto(image));
+      const encoded = encodePhoto(image);
+      setOriginal(encoded);
+      if (separating) {
+        try {
+          const garments = await separatePhoto(image, encoded, request.signal);
+          if (!request.signal.aborted) accept(garments);
+        } catch {
+          if (!request.signal.aborted)
+            setMessage(
+              "No se pudo separar la chaqueta del pantalón. Prueba otra foto de frente y de cuerpo entero, o elige Prenda puesta para recortar una sola.",
+            );
+        }
+        return;
+      }
       if (worn) {
         setAdjusting("points");
         return;
@@ -79,7 +113,9 @@ export function PhotoEntry({
     setManual(selected);
     closeCrop();
   }
-  const photo = manual || (useOriginal || !result ? original : result);
+  const photo = separating
+    ? ""
+    : manual || (useOriginal || !result ? original : result);
   if (adjusting === "points") {
     return (
       <GuidedPhoto source={original} onCancel={closeCrop} onApply={applyCrop} />
@@ -87,28 +123,29 @@ export function PhotoEntry({
   }
   return (
     <div className={s.list}>
-      <div className={s.guidedModes} role="group" aria-label="Tipo de foto">
-        <button
-          type="button"
-          aria-pressed={!worn}
-          disabled={busy}
-          onClick={() => setWorn(false)}
-        >
-          Prenda sola
-        </button>
-        <button
-          type="button"
-          aria-pressed={worn}
-          disabled={busy}
-          onClick={() => setWorn(true)}
-        >
-          Prenda puesta
-        </button>
+      <div
+        className={s.guidedModes + " " + s.photoModes}
+        role="group"
+        aria-label="Tipo de foto"
+      >
+        {photoModes.map(([value, name]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={mode === value}
+            disabled={busy}
+            onClick={() => selectMode(value)}
+          >
+            {name}
+          </button>
+        ))}
       </div>
       <p>
-        {worn
-          ? "Marca la prenda en la foto. La primera vez se descargan 44 MB para el recorte por puntos."
-          : "Fotografía una sola prenda. La foto se procesa en tu dispositivo."}
+        {separating
+          ? "Sube una foto de frente y de cuerpo entero con la chaqueta y el pantalón puestos. Los recortes se preparan en tu dispositivo."
+          : worn
+            ? "Marca la prenda en la foto. La primera vez se descargan 44 MB para el recorte por puntos."
+            : "Fotografía una sola prenda. La foto se procesa en tu dispositivo."}
       </p>
       {["Galería o archivo", "Cámara"].map((label, i) => (
         <label key={label} className={s.upload}>
@@ -128,9 +165,11 @@ export function PhotoEntry({
       {busy && (
         <p role="status" className={s.busyStatus}>
           <span className={s.spinner} aria-hidden="true" />
-          {worn
-            ? "Preparando la foto…"
-            : "Quitando el fondo… La primera vez se descargan unos 16 MB."}
+          {separating
+            ? "Separando la chaqueta y el pantalón…"
+            : worn
+              ? "Preparando la foto…"
+              : "Quitando el fondo… La primera vez se descargan unos 16 MB."}
         </p>
       )}
       {message && <p role="alert">{message}</p>}
@@ -204,7 +243,13 @@ export function PhotoEntry({
               className={s.primary}
               disabled={busy}
               onClick={() =>
-                accept(photo, name.trim(), detectPhotoColors(preview.current))
+                accept([
+                  {
+                    photo,
+                    name: name.trim(),
+                    colors: detectPhotoColors(preview.current),
+                  },
+                ])
               }
             >
               Revisar prenda

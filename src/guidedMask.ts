@@ -44,6 +44,7 @@ export function removeSmallIslands(
   pixels: Uint8Array,
   width: number,
   minimum: number,
+  anchors?: ReadonlySet<number>,
 ) {
   const height = pixels.length / width;
   const visited = new Uint8Array(pixels.length);
@@ -69,7 +70,12 @@ export function removeSmallIslands(
           component[size++] = next;
         }
     }
-    if (size >= minimum) kept += size;
+    if (
+      size >= minimum &&
+      (!anchors ||
+        component.subarray(0, size).some((index) => anchors.has(index)))
+    )
+      kept += size;
     else for (let i = 0; i < size; i++) pixels[component[i]] = 0;
   }
   return kept;
