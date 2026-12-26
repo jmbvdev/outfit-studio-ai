@@ -1,6 +1,12 @@
 import { colorsFromPhotoPixels, type PhotoColors } from "./photoColors";
 
-export type PhotoDraft = { photo: string; name: string; colors?: PhotoColors };
+export type PhotoDraft = {
+  photo: string;
+  name: string;
+  colors?: PhotoColors;
+  suggestedDetails?: string[];
+};
+export type PhotoIntake = { original: string; garments: PhotoDraft[] };
 
 function canvas(width: number, height: number) {
   const node = document.createElement("canvas");
@@ -11,7 +17,7 @@ function canvas(width: number, height: number) {
   return ctx;
 }
 
-export function detectPhotoColors(
+export function samplePhoto(
   image: HTMLImageElement | HTMLCanvasElement | null,
 ) {
   if (!image) return;
@@ -26,10 +32,17 @@ export function detectPhotoColors(
   try {
     const ctx = canvas(width, height);
     ctx.drawImage(image, 0, 0, width, height);
-    return colorsFromPhotoPixels(ctx.getImageData(0, 0, width, height).data);
+    return ctx.getImageData(0, 0, width, height);
   } catch {
     return undefined;
   }
+}
+
+export function detectPhotoColors(
+  image: HTMLImageElement | HTMLCanvasElement | null,
+) {
+  const sample = samplePhoto(image);
+  return sample ? colorsFromPhotoPixels(sample.data) : undefined;
 }
 
 export async function thumbnail(file: File) {

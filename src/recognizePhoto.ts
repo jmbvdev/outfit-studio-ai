@@ -1,7 +1,11 @@
 import { garmentRegions, type GarmentRegion } from "./garmentRegions";
+import { assignFlatParts, flatPhotoParts } from "./flatPhoto";
 import { regionOpacity } from "./garmentEdges";
 import { maskedPhoto, photoWithOpacity } from "./guidedCanvas";
-import { detectPhotoColors, encodePhoto, type PhotoDraft } from "./photo";
+import { encodePhoto, samplePhoto, type PhotoDraft } from "./photo";
+import { colorsFromPhotoPixels } from "./photoColors";
+import { photoDetailSuggestions } from "./photoDetails";
+import { kinds, type Kind } from "./garments";
 import type { ModelRequest, ModelResult } from "./garmentModel.worker";
 
 // Order of the reference prompts embedded in garment-tinyclip-vision.onnx.
@@ -108,6 +112,12 @@ function garmentHint(
   });
   if (kind === "Zapatos")
     return scores[10].score >= scores[11].score ? kind : undefined;
+  if (kind === "Prenda") {
+    const [best, second] = scores
+      .slice(0, 11)
+      .sort((a, b) => b.score - a.score);
+    return best.score - second.score >= 0.006 ? best.name : kind;
+  }
   const [best, second] = scores.slice(0, 6).sort((a, b) => b.score - a.score);
   if (longLayer && best.score - scores[1].score < 0.018) return "Abrigo";
   return best.score - second.score >= 0.004 ? best.name : kind;
@@ -135,9 +145,45 @@ export async function recognizePhoto(
   )
     throw new Error("Invalid garment mask");
 
-  const { regions, longLayer } = garmentRegions(segment.data, width, height);
+  const detected = garmentRegions(segment.data, width, height);
+  const { longLayer } = detected;
+  let regions = detected.regions;
+  if (detected.flatLay) {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (context) {
+      context.drawImage(source, 0, 0, width, height);
+      const parts = flatPhotoParts(context.getImageData(0, 0, width, height));
+      if (parts?.length) {
+        const mixed =
+          parts.length === 1 &&
+          detected.primaryRegions.some(
+            ({ kind, pixels }) =>
+              kind === "Parte de arriba" &&
+              pixels.length >= parts[0].pixels.length * 0.08,
+          ) &&
+          detected.primaryRegions.some(
+            ({ kind, pixels }) =>
+              kind === "Pantalón" &&
+              pixels.length >= parts[0].pixels.length * 0.08,
+          );
+        regions = mixed
+          ? []
+          : assignFlatParts(
+              parts,
+              detected.regions,
+              width,
+              height,
+              source.width / source.height,
+            );
+      }
+    }
+  }
   const toClassify = regions.filter(
-    ({ kind }) => kind === "Parte de arriba" || kind === "Zapatos",
+    ({ kind }) =>
+      kind === "Parte de arriba" || kind === "Zapatos" || kind === "Prenda",
   );
   const names = new Map<GarmentRegion, string | undefined>();
   if (toClassify.length) {
@@ -166,17 +212,28 @@ export async function recognizePhoto(
   }
   const grid = { width, height, logits: segment.data };
   return regions.flatMap((region) => {
-    const label = names.has(region) ? names.get(region) : region.kind;
+    let label = names.has(region) ? names.get(region) : region.kind;
     if (!label) return [];
-    const opacity = regionOpacity(region, grid, source.width, source.height);
+    const opacity = region.labels.length
+      ? regionOpacity(region, grid, source.width, source.height)
+      : undefined;
     const crop = opacity
       ? photoWithOpacity(source, opacity)
       : cropRegion(source, region, width, height);
+    if (
+      !region.labels.length &&
+      label === "Abrigo" &&
+      crop.width / crop.height > 0.72
+    )
+      label = "Chaqueta";
+    const sample = samplePhoto(crop);
+    const kind = Object.hasOwn(kinds, label) ? (label as Kind) : "Otra";
     return [
       {
         name: label,
         photo: encodePhoto(crop),
-        colors: detectPhotoColors(crop),
+        colors: sample && colorsFromPhotoPixels(sample.data),
+        suggestedDetails: sample && photoDetailSuggestions(sample, kind),
       },
     ];
   });

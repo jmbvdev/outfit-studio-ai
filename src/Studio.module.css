@@ -950,6 +950,71 @@ fieldset select,
   border-radius: 14px;
   padding: 12px;
 }
+.photoReview,
+.photoReviewImage,
+.reviewNote,
+.detailSuggestions,
+fieldset .reviewSelection {
+  grid-column: 1 / -1;
+}
+.photoReview {
+  display: grid;
+  gap: 8px;
+}
+.photoReviewImage {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.photoReviewImage img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+.photoReviewImage .tint {
+  padding: 0;
+}
+.photoOptions,
+.detailSuggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+}
+.photoOptions label,
+fieldset .reviewSelection {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+.photoOptions input,
+.reviewSelection input {
+  width: auto;
+  margin: 0;
+  accent-color: #111;
+}
+.photoReview p,
+.reviewNote,
+.detailSuggestions p {
+  margin: 0;
+  font-size: 14px;
+  color: #111b;
+}
+.detailSuggestions p {
+  flex-basis: 100%;
+}
+.detailSuggestions button {
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.detailSuggestions button[aria-pressed="true"] {
+  background: #111;
+  color: #fff;
+}
 .list label.upload {
   position: relative;
   display: flex;

@@ -1,6 +1,13 @@
 import { GuidedPhoto } from "./GuidedPhoto";
 import { PhotoCrop } from "./PhotoCrop";
 import { PhotoEntry } from "./PhotoEntry";
+import { PhotoReviewPicture } from "./PhotoReviewPicture";
+import {
+  completeReview,
+  photoReview,
+  reviewPhotoIntake,
+  type ReviewGarment,
+} from "./photoReview";
 import { GarmentFields } from "./GarmentFields";
 import { genders, type Gender } from "./preferences";
 import {
@@ -22,7 +29,6 @@ import {
 } from "./garments";
 import { matchesKind } from "./vocabulary";
 import { matchesColor } from "./colors";
-import { mergePhotoColors } from "./photoColors";
 import { ColorOptions } from "./ColorOptions";
 import { KindOptions } from "./KindOptions";
 import { Photo } from "./Catalog";
@@ -72,7 +78,7 @@ export function Closet({
   const garmentForm = useId();
   const [photograph, setPhotograph] = useState(false);
   const [text, setText] = useState("");
-  const [draft, setDraft] = useState<Garment[]>([]);
+  const [draft, setDraft] = useState<ReviewGarment[]>([]);
   const [gender, setGender] = useState("");
   const [settings, setSettings] = useState(false);
   const [kind, setKind] = useState<Kind | "">("");
@@ -93,6 +99,10 @@ export function Closet({
   }
   const editing =
     draft.length === 1 && data.garments.some((item) => item.id === draft[0].id);
+  const photoOriginal = draft.find((item) => item.review)?.review?.original;
+  const selectedDrafts = draft.filter(
+    (item) => item.review?.selected !== false,
+  );
   const searchTerm = useDeferredValue(query.trim());
   const searching = query.trim() !== searchTerm;
   const filtered = useMemo(() => {
@@ -114,41 +124,42 @@ export function Closet({
     setColor("");
     setGroup("");
   }
-  function change(id: string, patch: Partial<Garment>) {
+  function change(id: string, patch: Partial<ReviewGarment>) {
     setDraft((items) =>
       items.map((item) => (item.id === id ? { ...item, ...patch } : item)),
     );
   }
-  function discardPhotoDraft(id: string) {
-    const index = draft.findIndex((item) => item.id === id);
-    const next = draft[index + 1] ?? draft[index - 1];
-    setDraft((items) => items.filter((item) => item.id !== id));
-    if (next)
-      requestAnimationFrame(() =>
-        document.getElementById("review-name-" + next.id)?.focus(),
-      );
-  }
   async function submit() {
-    if (busy || cropping) return;
+    if (busy || cropping || !selectedDrafts.length) return;
     setBusy(true);
+    const confirmed = selectedDrafts.map(completeReview);
     const garments = editing
-      ? data.garments.map((item) => (item.id === draft[0].id ? draft[0] : item))
-      : [...draft, ...data.garments];
+      ? data.garments.map((item) =>
+          item.id === confirmed[0].id ? confirmed[0] : item,
+        )
+      : [...confirmed, ...data.garments];
     if (await update({ ...data, garments })) {
-      setDraft([]);
-      setAdding(false);
-      if (!editing) {
-        setPhotograph(false);
-        setText("");
-        resetFilters();
+      const remaining = draft.filter((item) => item.review?.selected === false);
+      setDraft(remaining);
+      if (remaining.length) {
+        requestAnimationFrame(() =>
+          document.getElementById("review-select-" + remaining[0].id)?.focus(),
+        );
+      } else {
+        setAdding(false);
+        if (!editing) {
+          setPhotograph(false);
+          setText("");
+          resetFilters();
+        }
+        // The form trigger disappears after adding from the welcome screen.
+        requestAnimationFrame(() =>
+          (
+            document.getElementById("garment-" + confirmed[0].id) ??
+            document.getElementById("wardrobe-title")
+          )?.focus(),
+        );
       }
-      // The form trigger disappears after adding from the welcome screen.
-      requestAnimationFrame(() =>
-        (
-          document.getElementById("garment-" + draft[0].id) ??
-          document.getElementById("wardrobe-title")
-        )?.focus(),
-      );
     }
     setBusy(false);
   }
@@ -438,28 +449,16 @@ export function Closet({
             </button>
           </div>
           {photograph ? (
-            <>
-              <PhotoEntry
-                accept={(photos) => {
-                  setDraft(
-                    photos.map(({ photo, name, colors: detected }) => {
-                      const item = parseGarment(name);
-                      return {
-                        ...item,
-                        ...mergePhotoColors(item, detected),
-                        photo,
-                        original: name || "Fotografía",
-                        gender:
-                          item.gender ??
-                          (preferences.length === 1
-                            ? preferences[0]
-                            : undefined),
-                      };
-                    }),
-                  );
-                }}
-              />
-            </>
+            <PhotoEntry
+              accept={(intake) =>
+                setDraft(
+                  reviewPhotoIntake(
+                    intake,
+                    preferences.length === 1 ? preferences[0] : undefined,
+                  ),
+                )
+              }
+            />
           ) : (
             <form
               id={garmentForm}
@@ -517,7 +516,7 @@ export function Closet({
                   type="submit"
                   form={garmentForm}
                   className={s.primary}
-                  disabled={busy}
+                  disabled={busy || selectedDrafts.length === 0}
                 >
                   {busy && <span className={s.spinner} aria-hidden="true" />}
                   {editing ? "Guardar cambios" : "Guardar prendas"}
@@ -538,171 +537,313 @@ export function Closet({
               void submit();
             }}
           >
-            {draft.map((item) => (
-              <fieldset key={item.id}>
-                <legend>Original · {item.original}</legend>
-                {item.photo && cropping?.id !== item.id && (
-                  <img
-                    className={s.preview}
-                    src={item.photo}
-                    alt="Fotografía de la prenda"
-                  />
-                )}
-                {item.photo &&
-                  (cropping?.id === item.id ? (
-                    cropping.mode === "frame" ? (
-                      <PhotoCrop
-                        source={item.photo}
-                        onCancel={closeCrop}
-                        onApply={(photo) => {
-                          change(item.id, { photo });
-                          closeCrop();
-                        }}
-                      />
-                    ) : (
-                      <GuidedPhoto
-                        source={item.photo}
-                        onCancel={closeCrop}
-                        onApply={(photo) => {
-                          change(item.id, { photo });
-                          closeCrop();
-                        }}
-                      />
-                    )
-                  ) : (
-                    <div className={s.guidedEntry}>
-                      <button
-                        type="button"
-                        className={s.trySample}
-                        id={`crop-${item.id}-frame`}
-                        onClick={() =>
-                          setCropping({ id: item.id, mode: "frame" })
+            {draft.map((item) => {
+              const review = item.review;
+              const source = item.photo ?? review?.original;
+              return (
+                <fieldset key={item.id}>
+                  <legend>{item.original}</legend>
+                  {review && (
+                    <label className={s.reviewSelection}>
+                      <input
+                        type="checkbox"
+                        id={"review-select-" + item.id}
+                        checked={review.selected}
+                        onChange={(event) =>
+                          change(item.id, {
+                            review: {
+                              ...review,
+                              selected: event.target.checked,
+                            },
+                          })
                         }
-                      >
-                        Ajustar encuadre
-                      </button>
-                      {editing && (
-                        <>
-                          <button
-                            type="button"
-                            className={s.trySample}
-                            id={`crop-${item.id}-points`}
-                            onClick={() =>
-                              setCropping({ id: item.id, mode: "points" })
-                            }
-                          >
-                            Aislar prenda por puntos
-                          </button>
-                          <p>
-                            La primera vez se descargan 44 MB para el recorte
-                            por puntos.
-                          </p>
-                        </>
-                      )}
-                    </div>
-                  ))}
-                <label>
-                  Nombre
-                  <input
-                    id={"review-name-" + item.id}
-                    required
-                    pattern=".*\S.*"
-                    value={item.name}
-                    onChange={(e) => change(item.id, { name: e.target.value })}
-                  />
-                </label>
-                <label>
-                  Categoría
-                  <select
-                    value={item.kind}
-                    onChange={(e) =>
-                      change(item.id, {
-                        kind: e.target.value as Garment["kind"],
-                      })
-                    }
-                  >
-                    <KindOptions allowUnknown />
-                  </select>
-                </label>
-                <label>
-                  Color
-                  <select
-                    value={item.color}
-                    onChange={(e) =>
-                      change(item.id, {
-                        color: e.target.value as Garment["color"],
-                        secondaryColor:
-                          e.target.value &&
-                          e.target.value !== item.secondaryColor
-                            ? item.secondaryColor
-                            : undefined,
-                      })
-                    }
-                  >
-                    <option value="">Sin definir</option>
-                    <ColorOptions />
-                  </select>
-                </label>
-                {item.color && (
-                  <label className={s.secondary}>
-                    Segundo color
+                      />
+                      Guardar {item.name || "esta ficha"}
+                    </label>
+                  )}
+                  {review && cropping?.id !== item.id && (
+                    <PhotoReviewPicture
+                      item={item}
+                      review={review}
+                      onChoice={(choice) =>
+                        change(item.id, { review: { ...review, choice } })
+                      }
+                    />
+                  )}
+                  {!review &&
+                    item.imageReference &&
+                    cropping?.id !== item.id && (
+                      <div className={s.preview + " " + s.photoReviewImage}>
+                        <Photo item={item} />
+                      </div>
+                    )}
+                  {!review &&
+                    !item.imageReference &&
+                    item.photo &&
+                    cropping?.id !== item.id && (
+                      <img
+                        className={s.preview}
+                        src={item.photo}
+                        alt="Fotografía de la prenda"
+                      />
+                    )}
+                  {source &&
+                    (cropping?.id === item.id ? (
+                      cropping.mode === "frame" ? (
+                        <PhotoCrop
+                          source={
+                            review?.choice === "original"
+                              ? review.original
+                              : source
+                          }
+                          onCancel={closeCrop}
+                          onApply={(photo) => {
+                            change(
+                              item.id,
+                              review
+                                ? {
+                                    photo,
+                                    review: { ...review, choice: "cutout" },
+                                  }
+                                : { photo, imageReference: undefined },
+                            );
+                            closeCrop();
+                          }}
+                        />
+                      ) : (
+                        <GuidedPhoto
+                          source={review?.original ?? source}
+                          onCancel={closeCrop}
+                          onApply={(photo) => {
+                            change(
+                              item.id,
+                              review
+                                ? {
+                                    photo,
+                                    review: { ...review, choice: "cutout" },
+                                  }
+                                : { photo, imageReference: undefined },
+                            );
+                            closeCrop();
+                          }}
+                        />
+                      )
+                    ) : (
+                      <div className={s.guidedEntry}>
+                        <button
+                          type="button"
+                          className={s.trySample}
+                          id={`crop-${item.id}-frame`}
+                          onClick={() =>
+                            setCropping({ id: item.id, mode: "frame" })
+                          }
+                        >
+                          Ajustar encuadre
+                        </button>
+                        {(editing || review) && (
+                          <>
+                            <button
+                              type="button"
+                              className={s.trySample}
+                              id={`crop-${item.id}-points`}
+                              onClick={() =>
+                                setCropping({ id: item.id, mode: "points" })
+                              }
+                            >
+                              Recorte guiado
+                            </button>
+                            <p>
+                              La primera vez, el recorte guiado descarga 44 MB.
+                            </p>
+                          </>
+                        )}
+                      </div>
+                    ))}
+                  {review && (!item.photo || item.kind === "Otra") && (
+                    <p className={s.reviewNote}>
+                      Si la prenda está tapada o se mezcla con otra, puedes
+                      aislarla con el recorte guiado y completar la ficha.
+                    </p>
+                  )}
+                  <label>
+                    Nombre
+                    <input
+                      id={"review-name-" + item.id}
+                      required={review?.selected !== false}
+                      pattern={
+                        review?.selected === false ? undefined : ".*\\S.*"
+                      }
+                      value={item.name}
+                      onChange={(e) =>
+                        change(item.id, { name: e.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Categoría
                     <select
-                      value={item.secondaryColor ?? ""}
+                      value={item.kind}
                       onChange={(e) =>
                         change(item.id, {
-                          secondaryColor: (e.target.value || undefined) as
-                            Color | undefined,
+                          kind: e.target.value as Garment["kind"],
                         })
                       }
                     >
-                      <option value="">Ninguno</option>
-                      <ColorOptions except={item.color} />
+                      <KindOptions allowUnknown />
                     </select>
                   </label>
-                )}
-                <GarmentFields
-                  item={item}
-                  change={(patch) => change(item.id, patch)}
-                />
-                <label>
-                  Detalles
-                  <input
-                    value={item.details}
-                    onChange={(e) =>
-                      change(item.id, { details: e.target.value })
-                    }
+                  <label>
+                    Color
+                    <select
+                      value={item.color}
+                      onChange={(e) =>
+                        change(item.id, {
+                          color: e.target.value as Garment["color"],
+                          secondaryColor:
+                            e.target.value &&
+                            e.target.value !== item.secondaryColor
+                              ? item.secondaryColor
+                              : undefined,
+                        })
+                      }
+                    >
+                      <option value="">Sin definir</option>
+                      <ColorOptions />
+                    </select>
+                  </label>
+                  {item.color && (
+                    <label className={s.secondary}>
+                      Segundo color
+                      <select
+                        value={item.secondaryColor ?? ""}
+                        onChange={(e) =>
+                          change(item.id, {
+                            secondaryColor: (e.target.value || undefined) as
+                              Color | undefined,
+                          })
+                        }
+                      >
+                        <option value="">Ninguno</option>
+                        <ColorOptions except={item.color} />
+                      </select>
+                    </label>
+                  )}
+                  <GarmentFields
+                    item={item}
+                    change={(patch) => change(item.id, patch)}
                   />
-                </label>
-                {(editing || item.photo) && (
-                  <button
-                    type="button"
-                    className={s.link}
-                    onClick={() => {
-                      const { kind, color, secondaryColor, details } =
-                        parseGarment(item.name);
-                      change(item.id, { kind, color, secondaryColor, details });
-                    }}
-                  >
-                    Volver a interpretar el nombre
-                  </button>
-                )}
-                {item.kind === "Otra" && (
-                  <span>
-                    Elige una categoría para incluirla en sugerencias.
-                  </span>
-                )}
-                {draft.length > 1 && item.photo && !cropping && (
-                  <button
-                    type="button"
-                    className={s.trySample}
-                    aria-label={`Quitar ${item.name} de la revisión`}
-                    onClick={() => discardPhotoDraft(item.id)}
-                  >
-                    Quitar de la revisión
-                  </button>
-                )}
-              </fieldset>
-            ))}
+                  <label>
+                    Talla
+                    <input
+                      maxLength={40}
+                      value={item.size ?? ""}
+                      onChange={(e) =>
+                        change(item.id, { size: e.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Composición
+                    <input
+                      maxLength={160}
+                      value={item.composition ?? ""}
+                      placeholder="Ej. 95 % algodón"
+                      onChange={(e) =>
+                        change(item.id, { composition: e.target.value })
+                      }
+                    />
+                  </label>
+                  <label>
+                    Detalles
+                    <input
+                      value={item.details}
+                      placeholder={
+                        review ? "Estampado, cuello o cierre" : undefined
+                      }
+                      onChange={(e) =>
+                        change(item.id, { details: e.target.value })
+                      }
+                    />
+                  </label>
+                  {!!review?.suggestions.length && (
+                    <div className={s.detailSuggestions}>
+                      <p>Detalles sugeridos</p>
+                      {review.suggestions.map((detail) => {
+                        const applied = item.details
+                          .split(",")
+                          .some((value) => value.trim() === detail);
+                        return (
+                          <button
+                            key={detail}
+                            type="button"
+                            aria-pressed={applied}
+                            onClick={() =>
+                              change(item.id, {
+                                details: applied
+                                  ? item.details
+                                      .split(",")
+                                      .map((value) => value.trim())
+                                      .filter(
+                                        (value) => value && value !== detail,
+                                      )
+                                      .join(", ")
+                                  : [item.details.trim(), detail]
+                                      .filter(Boolean)
+                                      .join(", "),
+                              })
+                            }
+                          >
+                            {detail}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {(editing || item.photo) && (
+                    <button
+                      type="button"
+                      className={s.link}
+                      onClick={() => {
+                        const { kind, color, secondaryColor, details } =
+                          parseGarment(item.name);
+                        change(item.id, {
+                          kind,
+                          color,
+                          secondaryColor,
+                          details,
+                        });
+                      }}
+                    >
+                      Volver a interpretar el nombre
+                    </button>
+                  )}
+                  {item.kind === "Otra" && (
+                    <span>
+                      Elige una categoría para incluirla en sugerencias.
+                    </span>
+                  )}
+                </fieldset>
+              );
+            })}
+            {photoOriginal && !cropping && (
+              <button
+                type="button"
+                className={s.trySample}
+                onClick={() => {
+                  const item = photoReview(
+                    photoOriginal,
+                    undefined,
+                    preferences.length === 1 ? preferences[0] : undefined,
+                  );
+                  setDraft((items) => [...items, item]);
+                  requestAnimationFrame(() =>
+                    document.getElementById("review-name-" + item.id)?.focus(),
+                  );
+                }}
+              >
+                Añadir otra ficha de esta foto
+              </button>
+            )}
             {editing && (
               <button type="button" onClick={() => void remove([draft[0]])}>
                 <Trash2 />
