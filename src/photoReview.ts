@@ -44,10 +44,28 @@ export function photoReview(
   };
 }
 
-export function reviewPhotoIntake({ original, garments }: PhotoIntake) {
-  return (garments.length ? garments : [undefined]).map((photo) =>
-    photoReview(original, photo),
+// The same catalog cut is not evidence that the underlying photos match.
+export function samePhoto(item: ReviewGarment, garments: Garment[]) {
+  const photo =
+    item.review?.choice === "original"
+      ? item.review.original
+      : (item.photo ?? item.review?.original);
+  if (!photo) return;
+  return garments.find(
+    (other) =>
+      other.id !== item.id && other.kind === item.kind && other.photo === photo,
   );
+}
+
+export function reviewPhotoIntake(
+  { original, garments }: PhotoIntake,
+  saved: Garment[] = [],
+) {
+  return (garments.length ? garments : [undefined]).map((photo) => {
+    const item = photoReview(original, photo);
+    if (item.review && samePhoto(item, saved)) item.review.selected = false;
+    return item;
+  });
 }
 
 export function completeReview({ review, ...garment }: ReviewGarment): Garment {

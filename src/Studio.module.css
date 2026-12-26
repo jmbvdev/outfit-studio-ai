@@ -248,6 +248,27 @@ textarea::placeholder {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(9px, 1vw, 18px);
 }
+.photoComparison {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.photoComparison button {
+  flex: none;
+  padding-inline: 0;
+  font-size: inherit;
+}
+.card .cardDetail {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: #555;
+  letter-spacing: normal;
+}
 .card {
   background: var(--pearl);
   width: 100%;

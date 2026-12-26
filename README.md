@@ -20,6 +20,8 @@ Pantalón beige
 
 Choose **Revisar prendas** to correct names, categories, colors or details. The original line stays with each item. Search and filter your saved clothes in **Mi armario**.
 
+Cards with matching names show extra details and, if needed, a number. These labels only appear in the wardrobe. They do not rename garments or change saved outfits. When cards share a catalog cut and color, **Ver mis fotos** shows the stored photos or cutouts for comparison. **Ver referencias** restores the catalog view. The review form flags an exact match on both category and stored image and leaves that card unchecked. Check it to keep both. It never merges or deletes items.
+
 Search by synonym, material or cut. For example, enter **Bambas blancas** and search for **zapatillas**. A broad request like “sin botas” also rules out Chelsea boots. Try “camisa de lino y pantalón cargo sin botas” with matching clothes. Materials, cuts and patterns are editable under **Editar filtros**.
 
 Existing items keep their original categories and manual corrections. To apply the latest vocabulary to an old entry, open it and choose **Volver a interpretar el nombre**. Review the fields before saving.
