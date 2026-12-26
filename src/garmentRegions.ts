@@ -13,7 +13,7 @@ const classes = {
   17: "Bufanda",
 } as const satisfies Record<number, Kind | "Parte de arriba">;
 
-export type RegionKind = (typeof classes)[keyof typeof classes];
+export type RegionKind = (typeof classes)[keyof typeof classes] | "Prenda";
 type Bounds = { left: number; top: number; right: number; bottom: number };
 export type GarmentRegion = {
   kind: RegionKind;
@@ -53,6 +53,7 @@ export function garmentRegions(
   const labels = new Uint8Array(size);
   const margins = new Float32Array(size);
   let hands = 0;
+  let face = 0;
   let handBottom = 0;
 
   for (let index = 0; index < size; index++) {
@@ -69,6 +70,7 @@ export function garmentRegions(
       }
     }
     margins[index] = best - second;
+    if (labels[index] === 11) face++;
     if (labels[index] === 14 || labels[index] === 15) {
       hands++;
       handBottom = Math.floor(index / width);
@@ -77,6 +79,8 @@ export function garmentRegions(
 
   const visited = new Uint8Array(size);
   const regions = new Map<number, GarmentRegion>();
+  const flatLay = face < size * 0.003 && hands < size * 0.003;
+  const extraComponents = new Map<number, GarmentRegion[]>();
   for (let index = 0; index < size; index++) {
     const label = labels[index];
     const kind = classes[label as keyof typeof classes];
@@ -118,13 +122,20 @@ export function garmentRegions(
       margin < pixels.length * (shoe ? 0.8 : 1.25)
     )
       continue;
-    if (pixels.length > (regions.get(label)?.pixels.length ?? 0))
-      regions.set(label, {
-        kind,
-        labels: [label],
-        pixels,
-        bounds: { left, top, right, bottom },
-      });
+    const region = {
+      kind,
+      labels: [label],
+      pixels,
+      bounds: { left, top, right, bottom },
+    };
+    const largest = regions.get(label);
+    if (!largest || pixels.length > largest.pixels.length)
+      regions.set(label, region);
+    if (flatLay && !shoe && !smallAccessory && pixels.length >= size * 0.016) {
+      const components = extraComponents.get(label) ?? [];
+      components.push(region);
+      extraComponents.set(label, components);
+    }
   }
   for (const [label, { pixels, bounds }] of regions) {
     if (isClipped(pixels, bounds, width, height)) regions.delete(label);
@@ -151,13 +162,48 @@ export function garmentRegions(
   }
 
   const upper = regions.get(4);
+  const separated = [...regions.values()];
+  const gap = Math.max(2, Math.round(Math.min(width, height) * 0.025));
+  // A second well-separated area can be another item in a flat lay.
+  // Preserve the single largest component per class for photos of a person.
+  for (const [label, candidates] of extraComponents) {
+    const primary = regions.get(label);
+    if (!primary) continue;
+    const kept = [primary];
+    for (const candidate of candidates.sort(
+      (a, b) => b.pixels.length - a.pixels.length,
+    )) {
+      const box = candidate.bounds;
+      if (
+        candidate === primary ||
+        isClipped(candidate.pixels, box, width, height)
+      )
+        continue;
+      if (
+        !kept.every(
+          ({ bounds }) =>
+            box.left - bounds.right >= gap ||
+            bounds.left - box.right >= gap ||
+            box.top - bounds.bottom >= gap ||
+            bounds.top - box.bottom >= gap,
+        )
+      )
+        continue;
+      kept.push(candidate);
+      separated.push(candidate);
+    }
+  }
   const longLayer =
     !!upper &&
     hands >= size * 0.0025 &&
     upper.bounds.bottom - handBottom >=
       (upper.bounds.bottom - upper.bounds.top) * 0.26;
   return {
-    regions: [...regions.values()].sort((a, b) => a.bounds.top - b.bounds.top),
+    regions: separated.sort((a, b) => a.bounds.top - b.bounds.top),
+    primaryRegions: [...regions.values()].sort(
+      (a, b) => a.bounds.top - b.bounds.top,
+    ),
+    flatLay,
     longLayer,
   };
 }

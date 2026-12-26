@@ -123,8 +123,8 @@ export function GuidedPhoto({
     <fieldset className={s.guided}>
       <legend>Recorte por puntos</legend>
       <p id={hint}>
-        Marca la prenda con «Conservar» y la camiseta con «Quitar». Con teclado,
-        mueve el punto con las flechas y pulsa Intro.
+        Marca la prenda con «Conservar» y las zonas sobrantes con «Quitar». Con
+        teclado, mueve el punto con las flechas y pulsa Intro.
       </p>
       <div className={s.guidedModes}>
         <button

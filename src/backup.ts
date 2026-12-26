@@ -41,6 +41,19 @@ function garment(value: unknown): value is Garment {
         /^data:image\/(?:webp;base64,UklGR|png;base64,iVBORw0KGgo)[A-Za-z0-9+/]+={0,2}$/.test(
           value.photo,
         ))) &&
+    (value.imageReference === undefined ||
+      (record(value.imageReference) &&
+        typeof value.imageReference.kind === "string" &&
+        Object.hasOwn(kinds, value.imageReference.kind) &&
+        value.imageReference.kind !== "Otra" &&
+        value.imageReference.kind !== "Complemento" &&
+        typeof value.imageReference.color === "string" &&
+        Object.hasOwn(colors, value.imageReference.color))) &&
+    (value.size === undefined ||
+      (typeof value.size === "string" && value.size.length <= 40)) &&
+    (value.composition === undefined ||
+      (typeof value.composition === "string" &&
+        value.composition.length <= 160)) &&
     filled(value.id) &&
     filled(value.original) &&
     filled(value.name) &&

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { thumbnail, type PhotoDraft } from "./photo";
+import { encodePhoto, thumbnail, type PhotoIntake } from "./photo";
 import { recognizePhoto } from "./recognizePhoto";
 import s from "./Studio.module.css";
 
 export function PhotoEntry({
   accept,
 }: {
-  accept: (items: PhotoDraft[]) => void;
+  accept: (intake: PhotoIntake) => void;
 }) {
   const active = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
@@ -27,17 +27,16 @@ export function PhotoEntry({
         setMessage("Elige una imagen JPG, PNG o WebP de hasta 20 MB.");
         return;
       }
-      const garments = await recognizePhoto(source, request.signal);
+      const original = encodePhoto(source);
+      const garments = await recognizePhoto(source, request.signal).catch(
+        () => [],
+      );
       if (request.signal.aborted) return;
-      if (garments.length) accept(garments);
-      else
-        setMessage(
-          "No se detectó ninguna prenda completa. Prueba otra foto donde se vean sus bordes.",
-        );
+      accept({ original, garments });
     } catch {
       if (!request.signal.aborted)
         setMessage(
-          "No se pudo analizar la foto. Vuelve a intentarlo o añade la prenda por texto.",
+          "No se pudo abrir la foto. Prueba otra imagen o añade la prenda por texto.",
         );
     } finally {
       if (!request.signal.aborted) setBusy(false);

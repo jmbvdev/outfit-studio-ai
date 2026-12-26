@@ -13,6 +13,33 @@ const data = { garments, outfits: [outfit] };
 it("round-trips the wardrobe and outfit references", () => {
   expect(parseBackup(serialize(data))).toEqual(data);
 });
+it("preserves an explicitly chosen catalog reference and manual photo details", () => {
+  const enriched = {
+    ...data,
+    garments: [
+      {
+        ...garments[0],
+        size: "M",
+        composition: "Lino",
+        imageReference: { kind: "Vestido" as const, color: "Negro" as const },
+      },
+      garments[1],
+    ],
+  };
+  expect(parseBackup(serialize(enriched))).toEqual(enriched);
+});
+it("rejects a malformed local catalog reference", () => {
+  const enriched = {
+    ...data,
+    garments: [
+      { ...garments[0], imageReference: { kind: "Otra", color: "Negro" } },
+      garments[1],
+    ],
+  };
+  expect(() =>
+    parseBackup(JSON.stringify({ version: 1, ...enriched })),
+  ).toThrow("Invalid backup format");
+});
 
 it("round-trips comparison metadata even if the original was deleted", () => {
   const variant = {

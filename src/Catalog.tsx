@@ -1,6 +1,13 @@
 import { silhouette, fabric } from "./silhouettes";
 import { Tag } from "lucide-react";
-import { colors, type Color, type Kind, type Garment } from "./garments";
+import { useState } from "react";
+import {
+  colors,
+  type CatalogReference,
+  type Color,
+  type Kind,
+  type Garment,
+} from "./garments";
 import s from "./Studio.module.css";
 
 type Images = Partial<Record<Color, string>>;
@@ -36,9 +43,18 @@ const catalog: Partial<Record<Kind, Images>> = {
   "Pantalón de vestir": { Negro: "trousers", Burdeos: "burgundy" },
   "Zapatillas de running": { Negro: "trainers" },
 };
-export function Photo({ item }: { item: Garment }) {
-  if (item.photo)
-    return <img loading="lazy" decoding="async" src={item.photo} alt="" />;
+function CatalogImage({
+  item,
+  alt = "",
+  onError,
+}: {
+  item: Pick<
+    Garment,
+    "kind" | "color" | "secondaryColor" | "name" | "details" | "gender"
+  >;
+  alt?: string;
+  onError?: () => void;
+}) {
   const images: Images = catalog[item.kind] ?? {};
   const exact = item.color && images[item.color];
   const id = silhouette(item);
@@ -67,14 +83,65 @@ export function Photo({ item }: { item: Garment }) {
           maskImage: "url(" + url + ")",
         }}
       >
-        <img decoding="async" src={url} alt="" />
+        <img decoding="async" src={url} alt={alt} onError={onError} />
       </span>
     );
   return (
     <img
       src={url}
-      alt=""
+      alt={alt}
+      onError={onError}
       style={{ filter: item.color ? undefined : "grayscale(1)" }}
     />
   );
+}
+
+export function ReferenceImage({
+  reference,
+  onError,
+}: {
+  reference: CatalogReference;
+  onError?: () => void;
+}) {
+  return (
+    <CatalogImage
+      item={{ ...reference, name: "", details: "" }}
+      alt="Imagen de referencia"
+      onError={onError}
+    />
+  );
+}
+
+function SavedReference({
+  item,
+  reference,
+}: {
+  item: Garment;
+  reference: CatalogReference;
+}) {
+  const [unavailable, setUnavailable] = useState(false);
+  if (!unavailable)
+    return (
+      <ReferenceImage
+        reference={reference}
+        onError={() => setUnavailable(true)}
+      />
+    );
+  if (item.photo)
+    return <img loading="lazy" decoding="async" src={item.photo} alt="" />;
+  return <CatalogImage item={item} />;
+}
+
+export function Photo({ item }: { item: Garment }) {
+  if (item.imageReference)
+    return (
+      <SavedReference
+        key={item.imageReference.kind + item.imageReference.color}
+        item={item}
+        reference={item.imageReference}
+      />
+    );
+  if (item.photo)
+    return <img loading="lazy" decoding="async" src={item.photo} alt="" />;
+  return <CatalogImage item={item} />;
 }

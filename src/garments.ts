@@ -5,6 +5,7 @@ export { kinds, type Kind, type Slot } from "./vocabulary";
 
 import { colors, colorNames, matchesColor, type Color } from "./colors";
 export { colors, type Color } from "./colors";
+export type CatalogReference = { kind: Kind; color: Color };
 export type Garment = {
   id: string;
   original: string;
@@ -14,6 +15,9 @@ export type Garment = {
   secondaryColor?: Color;
   details: string;
   photo?: string;
+  imageReference?: CatalogReference;
+  size?: string;
+  composition?: string;
   gender?: Gender;
   style?: string;
   season?: string;
@@ -87,7 +91,10 @@ const inherentDetails: Partial<Record<Kind, string>> = {
   "Mono corto": "corto",
 };
 
-export function hasDetail(item: Garment, detail: string) {
+export function hasDetail(
+  item: Pick<Garment, "kind" | "color" | "secondaryColor" | "details">,
+  detail: string,
+) {
   if (detail === "colores claros" || detail === "colores oscuros")
     return [item.color, item.secondaryColor].some((c) => {
       if (!c) return false;

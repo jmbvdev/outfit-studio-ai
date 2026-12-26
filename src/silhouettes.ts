@@ -107,7 +107,12 @@ const bases = {
   Complemento: 106,
 } satisfies Record<Exclude<Kind, "Otra">, number>;
 
-export function silhouette(item: Garment) {
+export function silhouette(
+  item: Pick<
+    Garment,
+    "kind" | "color" | "secondaryColor" | "name" | "details" | "gender"
+  >,
+) {
   const k = item.kind;
   if (k === "Otra") return;
   const has = (name: string) => hasDetail(item, name);
@@ -146,7 +151,9 @@ export function silhouette(item: Garment) {
   }
   return bases[k];
 }
-export function fabric(item: Garment) {
+export function fabric(
+  item: Pick<Garment, "kind" | "color" | "secondaryColor" | "details">,
+) {
   const primary = item.color ? colors[item.color][0] : "#aaa";
   const accent = item.secondaryColor
     ? colors[item.secondaryColor][0]

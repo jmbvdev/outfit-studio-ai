@@ -39,6 +39,14 @@ test("preserves complete dresses and skirts without requiring trousers", () => {
   expect(photo([5, 18, 32, 29, 24]).regions[0]?.kind).toBe("Falda");
 });
 
+test("keeps two separate flat-lay pieces of the same kind", () => {
+  expect(
+    photo([4, 6, 12, 19, 24], [4, 38, 13, 19, 24]).regions.map(
+      ({ kind }) => kind,
+    ),
+  ).toEqual(["Parte de arriba", "Parte de arriba"]);
+});
+
 test("pairs two complete shoes and skips a pair with a cut-off shoe", () => {
   const right: [number, number, number, number, number] = [9, 37, 53, 8, 8];
   const left: typeof right = [10, 18, 53, 7, 8];
