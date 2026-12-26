@@ -2,7 +2,11 @@ import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { Photo } from "./Catalog";
 import type { Garment } from "./garments";
-import { compareSavedOutfits, type OutfitPiece } from "./savedOutfits";
+import {
+  compareSavedOutfits,
+  outfitAncestors,
+  type OutfitPiece,
+} from "./savedOutfits";
 import type { Outfit } from "./storage";
 import s from "./Studio.module.css";
 
@@ -10,6 +14,7 @@ type Props = {
   outfit: Outfit;
   outfits: Outfit[];
   wardrobe: Map<string, Garment>;
+  compareWith?: string;
   back: () => void;
 };
 
@@ -56,26 +61,39 @@ function ComparisonGroup({
   );
 }
 
-export function OutfitComparison({ outfit, outfits, wardrobe, back }: Props) {
+export function OutfitComparison({
+  outfit,
+  outfits,
+  wardrobe,
+  compareWith,
+  back,
+}: Props) {
   const options = outfits.filter(({ id }) => id !== outfit.id);
+  const outfitsById = new Map(outfits.map((entry) => [entry.id, entry]));
+  const ancestors = outfitAncestors(outfit, outfitsById);
   const [selectedId, setSelectedId] = useState(
     () =>
-      options.find(({ id }) => id === outfit.variantOf)?.id ??
+      compareWith ??
+      ancestors[0] ??
       options.find(({ variantOf }) => variantOf === outfit.id)?.id ??
       "",
   );
   const selected = options.find(({ id }) => id === selectedId);
-  const selectedIsVariant = selected?.variantOf === outfit.id;
+  const selectedIsVariant =
+    !!selected && outfitAncestors(selected, outfitsById).includes(outfit.id);
   const original = selectedIsVariant ? outfit : selected;
   const variant = selectedIsVariant ? selected : outfit;
-  const related = !!original && variant?.variantOf === original.id;
+  const related = selectedIsVariant || ancestors.includes(selectedId);
   const diff =
-    original && variant && compareSavedOutfits(original, variant, wardrobe);
+    original &&
+    variant &&
+    compareSavedOutfits(original, variant, wardrobe, related);
 
   return (
     <div className={s.list}>
       <button type="button" className={s.comparisonBack} onClick={back}>
-        <ArrowLeft /> Volver al conjunto
+        <ArrowLeft />{" "}
+        {compareWith ? "Volver a Guardados" : "Volver al conjunto"}
       </button>
       <label>
         Comparar con

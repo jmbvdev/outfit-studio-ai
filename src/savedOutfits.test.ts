@@ -6,9 +6,11 @@ import {
   addSavedPiece,
   compareSavedOutfits,
   duplicateSavedOutfit,
+  groupSavedOutfits,
   makeSavedOutfit,
   removeSavedPiece,
   ownedAlternatives,
+  outfitAncestors,
   replaceOwnedPiece,
   pendingAlternatives,
   replacePendingPiece,
@@ -64,6 +66,52 @@ it("numbers additional copies and preserves older outfits without optional field
     garmentIds: [jacket.id],
     variantOf: original.id,
   });
+});
+
+it("groups direct copies and copies of variants under the original in saved order", () => {
+  const first = duplicateSavedOutfit(outfit, [outfit], "first");
+  const second = duplicateSavedOutfit(outfit, [outfit, first], "second");
+  const nested = duplicateSavedOutfit(first, [outfit, first, second], "nested");
+  const olderCopy = { ...outfit, id: "older-copy", name: "Cena (copia)" };
+  const renamed = { ...outfit, name: "Cena renombrada" };
+
+  expect(
+    groupSavedOutfits([nested, olderCopy, second, first, renamed]),
+  ).toEqual([
+    { original: olderCopy, variants: [] },
+    { original: renamed, variants: [nested, second, first] },
+  ]);
+  expect(groupSavedOutfits([nested, second, first])).toEqual([
+    { original: second, variants: [] },
+    { original: first, variants: [nested] },
+  ]);
+});
+
+it("keeps all saved outfits visible when an imported variant link is circular", () => {
+  const variant = duplicateSavedOutfit(outfit, [outfit], "variant");
+  const circular = { ...outfit, variantOf: variant.id };
+  expect(groupSavedOutfits([variant, circular])).toEqual([
+    { original: variant, variants: [] },
+    { original: circular, variants: [] },
+  ]);
+});
+
+it("uses tracked swaps throughout an original's variant group", () => {
+  const replacement = parseGarment("Chaqueta marrón");
+  const closet = byId(jacket, replacement);
+  const variant = duplicateSavedOutfit(outfit, [outfit], "variant");
+  const nested = duplicateSavedOutfit(variant, [variant, outfit], "nested");
+  const edited = replaceOwnedPiece(nested, closet, jacket.id, replacement.id);
+  const all = new Map(
+    [outfit, variant, edited].map((entry) => [entry.id, entry]),
+  );
+  const ancestors = outfitAncestors(edited, all);
+
+  expect(ancestors).toEqual([variant.id, outfit.id]);
+  expect(
+    compareSavedOutfits(outfit, edited, closet, ancestors.includes(outfit.id))
+      .changed,
+  ).toMatchObject([{ before: { item: jacket }, after: { item: replacement } }]);
 });
 
 it("distinguishes swaps from separate additions and removals in a variant", () => {
