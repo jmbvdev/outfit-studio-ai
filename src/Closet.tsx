@@ -580,8 +580,10 @@ export function Closet({
                     <PhotoReviewPicture
                       item={item}
                       review={review}
-                      onChoice={(choice) =>
-                        change(item.id, { review: { ...review, choice } })
+                      onChoice={(choice, chosenBase = review.chosenBase) =>
+                        change(item.id, {
+                          review: { ...review, choice, chosenBase },
+                        })
                       }
                     />
                   )}

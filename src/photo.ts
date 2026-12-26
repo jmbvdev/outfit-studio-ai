@@ -5,6 +5,7 @@ export type PhotoDraft = {
   name: string;
   colors?: PhotoColors;
   suggestedDetails?: string[];
+  signature?: number[];
 };
 export type PhotoIntake = { original: string; garments: PhotoDraft[] };
 

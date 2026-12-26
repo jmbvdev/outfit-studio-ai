@@ -5,6 +5,7 @@ import { maskedPhoto, photoWithOpacity } from "./guidedCanvas";
 import { encodePhoto, samplePhoto, type PhotoDraft } from "./photo";
 import { colorsFromPhotoPixels } from "./photoColors";
 import { photoDetailSuggestions, shortSleeveShape } from "./photoDetails";
+import { textureHint, visualSignature } from "./visualMatch";
 import { kinds, type Kind } from "./garments";
 import type { ModelRequest, ModelResult } from "./garmentModel.worker";
 
@@ -235,12 +236,21 @@ export async function recognizePhoto(
     )
       label = "Camiseta";
     const kind = Object.hasOwn(kinds, label) ? (label as Kind) : "Otra";
+    const signature = sample && visualSignature(sample);
+    const suggestedDetails = sample ? photoDetailSuggestions(sample, kind) : [];
+    const texture = signature && textureHint(signature);
+    if (
+      texture &&
+      !suggestedDetails.some((detail) => /rayas|cuadros/.test(detail))
+    )
+      suggestedDetails.push(texture);
     return [
       {
         name: label,
         photo: encodePhoto(crop),
         colors: sample && colorsFromPhotoPixels(sample.data),
-        suggestedDetails: sample && photoDetailSuggestions(sample, kind),
+        suggestedDetails,
+        signature,
       },
     ];
   });
