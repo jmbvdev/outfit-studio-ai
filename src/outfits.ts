@@ -1,24 +1,49 @@
 import {
   kinds,
   tokenize,
+  hasDetail,
   type Kind,
   type Color,
   type Garment,
   type Slot,
 } from "./garments";
 
-export type Rule = { exclude: boolean; kind?: Kind; color?: Color };
+import { matchesKind } from "./vocabulary";
+
+export type Rule = {
+  exclude: boolean;
+  kind?: Kind;
+  color?: Color;
+  details?: string[];
+};
 const styles = {
-  Casual: ["Vaquero", "Zapatillas", "Camiseta", "Sudadera", "Shorts"],
-  Formal: ["Camisa", "Pantalón", "Mocasines", "Blusa", "Zapatos", "Vestido"],
-  Deportivo: ["Zapatillas", "Sudadera", "Shorts", "Camiseta"],
+  Casual: ["Vaquero", "Cargo", "Zapatillas", "Camiseta", "Sudadera", "Shorts"],
+  Formal: [
+    "Camisa",
+    "Pantalón de vestir",
+    "Blazer",
+    "Chino",
+    "Mocasines",
+    "Blusa",
+    "Zapatos",
+    "Vestido",
+  ],
+  Deportivo: [
+    "Jogger",
+    "Leggings",
+    "Top deportivo",
+    "Zapatillas",
+    "Sudadera",
+    "Shorts",
+    "Camiseta",
+  ],
 } satisfies Record<string, Kind[]>;
 export type Style = keyof typeof styles | "";
 export const styleNames = Object.keys(styles) as Style[];
 export type Request = { rules: Rule[]; style: Style; unknown: string[] };
 
 const fillers = new Set(
-  "algo un una unos unas para ir a la el las los con de del mi mis quiero usar llevar poner ponerme necesito que sea y en look conjunto ropa outfit por favor me gustaria hoy manana".split(
+  "algo un una unos unas para ir a la el las los con de del mi mis quiero usar llevar poner ponerme necesito que sea y en combina combinar ponerle llevarme look conjunto ropa outfit por favor me gustaria hoy manana".split(
     " ",
   ),
 );
@@ -29,7 +54,7 @@ export function interpret(text: string): Request {
   let pending: Rule | undefined;
   let style: Style = "";
   let occasion: Style = "";
-  for (const { word, kind, color } of tokenize(text)) {
+  for (const { word, kind, color, detail } of tokenize(text)) {
     if (
       [
         "sin",
@@ -44,15 +69,14 @@ export function interpret(text: string): Request {
     ) {
       exclude = !["con", "incluye", "incluir"].includes(word);
       pending = undefined;
-    } else if (kind || color) {
-      if (pending && ((kind && !pending.kind) || (color && !pending.color))) {
-        if (kind) pending.kind = kind;
-        if (color) pending.color = color;
-        pending = undefined;
-      } else {
-        pending = { exclude, kind, color };
+    } else if (kind || color || detail) {
+      if (!pending || (kind && pending.kind) || (color && pending.color)) {
+        pending = { exclude };
         rules.push(pending);
       }
+      if (kind) pending.kind = kind;
+      if (color) pending.color = color;
+      if (detail) pending.details = [...(pending.details ?? []), detail];
     } else if (word === "y") {
       pending = undefined;
     } else if (["casual", "informal", "diario"].includes(word))
@@ -69,8 +93,9 @@ export function interpret(text: string): Request {
 
 function matches(item: Garment, rule: Rule) {
   return (
-    (!rule.kind || item.kind === rule.kind) &&
-    (!rule.color || item.color === rule.color)
+    (!rule.kind || matchesKind(item.kind, rule.kind)) &&
+    (!rule.color || item.color === rule.color) &&
+    (!rule.details || rule.details.every((detail) => hasDetail(item, detail)))
   );
 }
 export function accepts(items: Garment[], rules: Rule[]) {
@@ -93,7 +118,9 @@ export function swapOptions(
   );
 }
 export function describe(rule: Rule) {
-  return [rule.kind, rule.color].filter(Boolean).join(" · ");
+  return [rule.kind, rule.color, ...(rule.details ?? [])]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 const slotNames: Record<Slot, string> = {
@@ -135,7 +162,11 @@ export function suggest(garments: Garment[], { rules, style }: Request) {
     .map((base) => [...base, ...extras.filter((slot) => slots.includes(slot))])
     .filter((layout) => slots.every((slot) => layout.includes(slot)));
   const favorites: Kind[] = style ? styles[style] : [];
-  const score = (item: Garment) => Number(favorites.includes(item.kind));
+  const score = (item: Garment) =>
+    Number(
+      (style === "Formal" && item.kind === "Pantalón") ||
+        favorites.some((kind) => matchesKind(item.kind, kind)),
+    );
   let best: Garment[] = [];
   let bestScore = -1;
   let gap = "";

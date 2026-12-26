@@ -10,9 +10,11 @@ import {
   SlidersHorizontal,
   Plus,
 } from "lucide-react";
+import { KindOptions } from "./KindOptions";
+import { details } from "./details";
 import type { ScreenProps } from "./Closet";
 import { Photo } from "./Catalog";
-import { kinds, colorNames, kindNames, type Garment } from "./garments";
+import { kinds, colorNames, type Garment } from "./garments";
 import {
   interpret,
   suggest,
@@ -90,11 +92,7 @@ function Filters({
             }
           >
             <option value="">Categoría</option>
-            {kindNames
-              .filter((kind) => kind !== "Otra")
-              .map((k) => (
-                <option key={k}>{k}</option>
-              ))}
+            <KindOptions />
           </select>
           <select
             aria-label={"Color " + (index + 1)}
@@ -119,6 +117,50 @@ function Filters({
           >
             <X />
           </button>
+          <div className={s.attributes}>
+            {rule.details?.map((detail, i) => (
+              <button
+                type="button"
+                key={i}
+                aria-label={"Quitar " + detail}
+                onClick={() =>
+                  patch(index, {
+                    details: rule.details?.filter((_, j) => i !== j),
+                  })
+                }
+              >
+                {detail}
+                <X size={15} />
+              </button>
+            ))}
+            <select
+              aria-label={"Añadir detalle " + (index + 1)}
+              value=""
+              onChange={(e) =>
+                patch(index, {
+                  details: [...(rule.details ?? []), e.target.value],
+                })
+              }
+            >
+              <option value="" disabled>
+                + Detalle
+              </option>
+              {Object.entries(details).map(([group, entries]) => (
+                <optgroup key={group} label={group}>
+                  {entries
+                    .map((entry) => entry.split("|")[0])
+                    .map((label) => (
+                      <option
+                        key={label}
+                        disabled={rule.details?.includes(label)}
+                      >
+                        {label}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+          </div>
         </div>
       ))}
       <button
@@ -348,7 +390,9 @@ export function Planner({
             <Filters request={filters} change={setFilters} />
             <button
               className={s.primary}
-              disabled={filters.rules.some((rule) => !rule.kind && !rule.color)}
+              disabled={filters.rules.some(
+                (rule) => !rule.kind && !rule.color && !rule.details?.length,
+              )}
               onClick={() => {
                 change(filters);
                 setApplied(true);

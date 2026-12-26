@@ -3,7 +3,7 @@ import { colors, type Color, type Kind, type Garment } from "./garments";
 import s from "./Studio.module.css";
 
 type Images = Partial<Record<Color, string>>;
-const catalog: Record<Kind, Images> = {
+const catalog: Partial<Record<Kind, Images>> = {
   Camisa: { Blanco: "shirt", Azul: "blue-shirt" },
   Camiseta: { Blanco: "white-tee", Negro: "tee" },
   Blusa: { Blanco: "blouse" },
@@ -25,10 +25,18 @@ const catalog: Record<Kind, Images> = {
   Abrigo: { Azul: "coat" },
   Bolso: { Negro: "bag" },
   Complemento: { Beige: "scarf" },
-  Otra: {},
+  Blazer: { Camel: "blazer", Negro: "black-blazer" },
+  Chino: { Beige: "chinos" },
+  Bufanda: { Beige: "scarf" },
+  Tacones: { Negro: "pumps" },
+  Botines: { Marrón: "boots" },
+  "Botas Chelsea": { Marrón: "boots" },
+  "Sudadera con capucha": { Verde: "hoodie" },
+  "Pantalón de vestir": { Negro: "trousers", Burdeos: "burgundy" },
+  "Zapatillas de running": { Negro: "trainers" },
 };
 export function Photo({ item }: { item: Garment }) {
-  const images = catalog[item.kind];
+  const images: Images = catalog[item.kind] ?? {};
   const exact = item.color && images[item.color];
   const image = exact || Object.values(images)[0];
   if (
