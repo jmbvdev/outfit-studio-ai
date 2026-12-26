@@ -1,6 +1,6 @@
 import { removeSmallIslands, type PhotoMark } from "./guidedMask";
 
-type MaskPair = { jacket: Uint8Array; trousers: Uint8Array };
+export type MaskPair = { jacket: Uint8Array; trousers: Uint8Array };
 
 export function separationMarks({ data, width, height }: ImageData) {
   function point(y: number, position: number, keep = true): PhotoMark {
@@ -31,7 +31,28 @@ export function separationMarks({ data, width, height }: ImageData) {
   };
 }
 
-function cleanMask(mask: Uint8Array, photo: ImageData, marks: PhotoMark[]) {
+export function maskBounds(pixels: Uint8Array, width: number, height: number) {
+  let left = width;
+  let right = 0;
+  let top = height;
+  let bottom = 0;
+  for (let index = 0; index < pixels.length; index++) {
+    if (!pixels[index]) continue;
+    const x = index % width;
+    const y = Math.floor(index / width);
+    left = Math.min(left, x);
+    right = Math.max(right, x + 1);
+    top = Math.min(top, y);
+    bottom = Math.max(bottom, y + 1);
+  }
+  return { left, right, top, bottom };
+}
+
+export function cleanMask(
+  mask: Uint8Array,
+  photo: ImageData,
+  marks: PhotoMark[],
+) {
   const { data, width, height } = photo;
   const pixels = mask.map((alpha, index) =>
     data[index * 4 + 3] >= 100 ? alpha : 0,
@@ -45,25 +66,13 @@ function cleanMask(mask: Uint8Array, photo: ImageData, marks: PhotoMark[]) {
   );
   if ([...anchors].some((index) => !pixels[index])) return;
   const count = removeSmallIslands(pixels, width, 1, anchors);
-  let left = width;
-  let right = 0;
-  let top = height;
-  let bottom = 0;
-  for (let index = 0; index < pixels.length; index++) {
-    if (!pixels[index]) continue;
-    const x = index % width;
-    const y = Math.floor(index / width);
-    left = Math.min(left, x);
-    right = Math.max(right, x);
-    top = Math.min(top, y);
-    bottom = Math.max(bottom, y);
-  }
+  const { left, right, top, bottom } = maskBounds(pixels, width, height);
   return {
     pixels,
     count,
-    width: (right - left + 1) / width,
+    width: (right - left) / width,
     top: top / height,
-    bottom: (bottom + 1) / height,
+    bottom: bottom / height,
     area: count / pixels.length,
   };
 }

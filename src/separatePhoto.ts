@@ -1,3 +1,11 @@
+import {
+  chooseExtraMask,
+  matchesExposedTone,
+  shirtTarget,
+  shoeTargets,
+  trimShirtTail,
+  type ExtraMaskTarget,
+} from "./extraGarmentMasks";
 import { decodedPixels, encodeGuidedMask, guidedPixels } from "./guidedCanvas";
 import type { GuidedRequest, GuidedResponse } from "./guided.worker";
 import { cutout, detectPhotoColors, hasTransparentBackground } from "./photo";
@@ -11,6 +19,7 @@ function send(
   message: GuidedRequest,
   signal: AbortSignal,
   transfer: Transferable[] = [],
+  waitMs = 60000,
 ) {
   return new Promise<GuidedResponse>((resolve, reject) => {
     function cleanUp() {
@@ -23,7 +32,7 @@ function send(
       cleanUp();
       reject(new Error("Cannot separate this photo"));
     }
-    const timeout = setTimeout(fail, 60000);
+    const timeout = setTimeout(fail, waitMs);
     if (signal.aborted) {
       fail();
       return;
@@ -90,13 +99,45 @@ export async function separatePhoto(
       trousers.type === "result" &&
       chooseSeparatedMasks(photo, marks, jacket.masks, trousers.masks);
     if (!masks) throw new Error("No reliable pair of garment masks");
+    const pieces: [string, Uint8Array][] = [
+      ["Chaqueta", masks.jacket],
+      ["Pantalón", masks.trousers],
+    ];
+
+    const refineExtra = async (target: ExtraMaskTarget) => {
+      try {
+        const result = await send(
+          worker,
+          { type: "refine", marks: target.marks },
+          signal,
+          [],
+          10000,
+        );
+        if (result.type === "result")
+          return chooseExtraMask(photo, masks, target, result.masks);
+      } catch (error) {
+        if (signal.aborted) throw error;
+      }
+    };
+
+    const shirt = shirtTarget(photo, masks);
+    if (shirt) {
+      const pixels = await refineExtra(shirt);
+      if (pixels)
+        pieces.splice(1, 0, ["Camiseta", trimShirtTail(photo, pixels)]);
+    }
+    const shoes = shoeTargets(photo, masks);
+    if (shoes) {
+      const left = await refineExtra(shoes[0]);
+      const right = left && (await refineExtra(shoes[1]));
+      if (left && right && !matchesExposedTone(photo, masks, [left, right]))
+        pieces.push([
+          "Zapatos",
+          left.map((alpha, index) => alpha || right[index]),
+        ]);
+    }
     return await Promise.all(
-      (
-        [
-          ["Chaqueta", masks.jacket],
-          ["Pantalón", masks.trousers],
-        ] as const
-      ).map(async ([name, mask]) => {
+      pieces.map(async ([name, mask]) => {
         const crop = encodeGuidedMask(subject, mask);
         const colors = detectPhotoColors(await decode(crop));
         return { name, photo: crop, colors };
