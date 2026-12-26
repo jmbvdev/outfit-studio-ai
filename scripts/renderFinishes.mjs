@@ -1,5 +1,6 @@
 // Offline catalog build. Run indexCatalog.mjs afterwards. These grayscale
 // luminance maps are blended with the selected color in Catalog.tsx.
+import { Buffer } from "node:buffer";
 import { createRequire } from "node:module";
 import { finishes } from "../src/catalogFinishes.ts";
 

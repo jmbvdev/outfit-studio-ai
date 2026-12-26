@@ -1,6 +1,24 @@
 import { expect, it } from "vitest";
-import { completeReview, photoReview } from "./photoReview";
+import { completeReview, photoReview, reviewPhotoIntake } from "./photoReview";
 import { referenceFor } from "./catalogReference";
+
+it("uses the photo gender as an editable default for each detected garment", () => {
+  const intake = {
+    original: "original",
+    garments: [
+      { photo: "top", name: "Camiseta" },
+      { photo: "bottom", name: "Shorts" },
+    ],
+  };
+  const [tee, shorts] = reviewPhotoIntake(intake, "Unisex");
+  expect(completeReview({ ...tee, gender: "Femenina" }).gender).toBe(
+    "Femenina",
+  );
+  expect(completeReview(shorts).gender).toBe("Unisex");
+  expect(
+    reviewPhotoIntake(intake).every(({ gender }) => gender === undefined),
+  ).toBe(true);
+});
 
 it("keeps the detected cutout as the fallback behind the chosen reference", () => {
   const item = photoReview("original", {
