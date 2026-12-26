@@ -270,7 +270,11 @@ function rankCuts(item: MatchItem): Match[] {
     item.gender && silhouette({ ...item, name: "", details: "" });
   const signature = item.review?.signature;
   const ranked = Array.from(candidates).flatMap(([source, traits]) => {
-    if (ref.pattern?.startsWith("rayas") && traits.includes("cuadros"))
+    if (
+      traits.includes("cuadros") &&
+      (ref.pattern?.startsWith("rayas") ||
+        (item.kind === "Camisa" && ref.pattern !== "cuadros"))
+    )
       return [];
     const options = new Map<number, string | undefined>([
       [source, undefined],

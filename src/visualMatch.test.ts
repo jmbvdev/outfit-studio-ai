@@ -102,6 +102,24 @@ it("respects the chosen trouser fit over the pose and the detected fit", () => {
   expect(referencesFor({ ...pants, details: "wide leg" })[0].base).toBe(124);
 });
 
+it("keeps checkered shirts out of the shortlist when only wrinkles are visible", () => {
+  const shirt = photoReview(
+    "original",
+    {
+      name: "Camisa",
+      photo: "cutout",
+      colors: { color: "Gris perla" },
+      suggestedDetails: ["textura rugosa"],
+      signature: [133, 17, 59, 76, 68, 56, 30, 45, 83, 26],
+    },
+    "Masculina",
+  );
+  const choices = referencesFor(shirt);
+  expect(choices[0].base).toBe(112);
+  expect(choices.map((c) => c.base)).not.toContain(52);
+  expect(referencesFor({ ...shirt, details: "cuadros" })[0].base).toBe(52);
+});
+
 it("uses the actual image to break a tie between high collars", () => {
   const jacket = photoReview("original", {
     photo: "cutout",

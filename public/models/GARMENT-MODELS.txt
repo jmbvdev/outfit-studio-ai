@@ -1,3 +1,18 @@
+Fashion ViT-B/16 (clothes_image_detection)
+Fine-tuned weights by dima806, based on google/vit-base-patch16-224-in21k.
+Source: https://huggingface.co/dima806/clothes_image_detection/tree/649dbb348805d6b711a6da28dc58531259280b77
+License: Apache License 2.0, see FASHION-VIT-LICENSE.txt.
+Original model.safetensors SHA-256:
+23a080e7e8acf4c1d4e7f178e05dbec278d9a1156545ebd583c53dcfcf2495d1
+Modified for vesti.ai: exported the inference graph to ONNX for one 224 x 224
+image, quantized encoder matrix weights to 4 bits per value in blocks of 64,
+and kept only the class token after the last attention operation.
+The output uses the original 15 label indices. No user photos were used for training.
+fashion-vit-885fcfa4.onnx (51,307,140 bytes) SHA-256:
+885fcfa439ae9a6f0df5a94d2db781db3e5ffc6aa4da7fd2f3fced27215648db
+Rebuild with Python 3.13, numpy 2.5.5 and onnx 1.20.1:
+python scripts/exportFashion.py model.safetensors fashion-vit-885fcfa4.onnx
+
 SegFormer B0 clothes
 Fine-tuned weights by Mateusz Dziemian (mattmdjaga), published under the MIT license.
 https://huggingface.co/mattmdjaga/segformer_b0_clothes
