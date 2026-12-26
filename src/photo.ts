@@ -1,3 +1,5 @@
+import { colorsFromPhotoPixels } from "./photoColors";
+
 function canvas(width: number, height: number) {
   const node = document.createElement("canvas");
   node.width = width;
@@ -5,6 +7,39 @@ function canvas(width: number, height: number) {
   const ctx = node.getContext("2d");
   if (!ctx) throw new Error("Missing canvas");
   return ctx;
+}
+
+export function detectPhotoColors(image: HTMLImageElement | null) {
+  if (!image?.naturalWidth || !image.naturalHeight) return;
+  const scale = Math.min(
+    1,
+    96 / Math.max(image.naturalWidth, image.naturalHeight),
+  );
+  const width = Math.max(1, Math.round(image.naturalWidth * scale));
+  const height = Math.max(1, Math.round(image.naturalHeight * scale));
+  try {
+    const ctx = canvas(width, height);
+    ctx.drawImage(image, 0, 0, width, height);
+    return colorsFromPhotoPixels(ctx.getImageData(0, 0, width, height).data);
+  } catch {
+    return undefined;
+  }
+}
+
+export function hasTransparentBackground(source: HTMLCanvasElement) {
+  const size = 32;
+  const ctx = canvas(size, size);
+  ctx.drawImage(source, 0, 0, size, size);
+  const { data } = ctx.getImageData(0, 0, size, size);
+  const last = size * size - 1;
+  const corners = [0, size - 1, last - size + 1, last];
+  if (corners.filter((index) => data[index * 4 + 3] <= 32).length < 3)
+    return false;
+  let clear = 0;
+  for (let offset = 3; offset < data.length; offset += 4) {
+    if (data[offset] <= 32) clear++;
+  }
+  return clear >= (size * size) / 20;
 }
 
 export async function thumbnail(file: File) {
