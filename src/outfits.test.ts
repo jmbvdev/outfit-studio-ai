@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { parseGarment } from "./garments";
-import { interpret, suggest, swapOptions } from "./outfits";
+import { optionalJacket, interpret, suggest, swapOptions } from "./outfits";
 
 const wardrobe = [
   "Blusa rosa",
@@ -166,4 +166,23 @@ it("keeps garment phrases separate from the weather", () => {
   expect(interpret("una cena de trabajo en tonos tierra").contexts).toContain(
     "Tonos tierra",
   );
+});
+
+it("offers an uncertain layer without treating it as warm or overriding exclusions", () => {
+  const closet = ["camisa", "vaqueros", "botines", "chaqueta camel"].map(
+    parseGarment,
+  );
+  const request = interpret("un día de invierno");
+  const { items } = suggest(closet, request);
+  expect(items).toEqual(closet.slice(0, 3));
+  expect(optionalJacket(closet, items!, request)).toBe(closet[3]);
+  for (const query of [
+    "invierno sin chaqueta",
+    "invierno sin camel",
+    "frío sin abrigo",
+    "verano",
+  ]) {
+    expect(optionalJacket(closet, items!, interpret(query))).toBeUndefined();
+  }
+  expect(optionalJacket(closet, closet, request)).toBeUndefined();
 });
