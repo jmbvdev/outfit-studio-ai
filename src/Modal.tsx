@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, useRef, type MouseEvent, type ReactNode } from "react";
 import { X } from "lucide-react";
 import s from "./Studio.module.css";
 
@@ -39,6 +39,18 @@ function openGarmentDialog(dialog: HTMLDialogElement | null) {
   };
 }
 
+function onBackdrop(event: MouseEvent<HTMLDialogElement>) {
+  const dialog = event.currentTarget;
+  if (event.target !== dialog) return false;
+  const { left, top, right, bottom } = dialog.getBoundingClientRect();
+  return (
+    event.clientX < left ||
+    event.clientX >= right ||
+    event.clientY < top ||
+    event.clientY >= bottom
+  );
+}
+
 export function Modal({
   title,
   children,
@@ -53,11 +65,23 @@ export function Modal({
   actions?: ReactNode;
 }) {
   const heading = useId();
+  const pressedOutside = useRef(false);
   return (
     <dialog
       ref={garmentLayout ? openGarmentDialog : open}
       className={garmentLayout ? s.garmentDialog : undefined}
       aria-labelledby={heading}
+      onPointerDown={(event) => {
+        pressedOutside.current = event.button === 0 && onBackdrop(event);
+      }}
+      onPointerCancel={() => {
+        pressedOutside.current = false;
+      }}
+      onClick={(event) => {
+        const dismiss = pressedOutside.current && onBackdrop(event);
+        pressedOutside.current = false;
+        if (dismiss) close();
+      }}
       onCancel={(event) => {
         event.preventDefault();
         close();

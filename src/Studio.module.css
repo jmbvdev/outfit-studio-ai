@@ -1077,11 +1077,15 @@ fieldset .reviewSelection {
   background: #111;
   color: #fff;
 }
-.list label.upload {
+.list label.upload,
+.list button.upload {
   position: relative;
   display: flex;
   justify-content: center;
   align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
   min-height: 46px;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -1095,6 +1099,32 @@ fieldset .reviewSelection {
   inset: 0;
   opacity: 0;
   cursor: pointer;
+}
+.camera {
+  display: grid;
+  gap: 12px;
+}
+.camera video {
+  display: block;
+  width: 100%;
+  max-height: min(60dvh, 550px);
+  object-fit: contain;
+  background: #111;
+  border-radius: 14px;
+}
+.cameraActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cameraActions button {
+  min-width: 44px;
+  min-height: 46px;
+  padding-inline: 8px;
+}
+.cameraActions .primary {
+  flex: 1;
+  font-size: 16px;
 }
 
 .reasons {
@@ -1340,39 +1370,107 @@ fieldset .reviewSelection {
   gap: 8px;
 }
 .crop {
-  min-width: 0;
   display: grid;
-  gap: 10px;
+  gap: 16px;
+}
+.cropStage {
+  background: var(--pearl);
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  overflow: hidden;
+  min-width: 0;
 }
 .cropFrame {
   position: relative;
   width: fit-content;
   max-width: 100%;
   overflow: hidden;
-  background: var(--pearl);
 }
 .cropFrame img {
   display: block;
   max-width: 100%;
-  max-height: 48dvh;
+  max-height: clamp(148px, 100dvh - 390px, 46dvh);
   width: auto;
   height: auto;
 }
 .cropFrame span {
   position: absolute;
   border: 2px solid #fff;
-  box-shadow: 0 0 0 1000px #1118;
+  box-shadow:
+    0 0 0 1000px #1118,
+    inset 0 0 0 1px #1116;
   pointer-events: none;
 }
+.cropControls {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px clamp(14px, 5vw, 32px);
+}
+.cropControls p {
+  grid-column: 1 / -1;
+  font-size: 15px;
+  margin-bottom: 8px;
+}
+.cropControls span {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 15px;
+  font-weight: 600;
+}
+.cropControls small {
+  font-size: 14px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
 .crop input[type="range"] {
+  display: block;
+  height: 44px;
   width: 100%;
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
   accent-color: #111;
-  padding-inline: 0;
+}
+@media (min-width: 801px) {
+  .cropFrame img {
+    max-height: clamp(148px, 90dvh - 390px, 46dvh);
+  }
+}
+@media (min-width: 540px) and (max-height: 500px) {
+  .crop {
+    grid-template-columns: 2fr 3fr;
+    align-items: start;
+  }
+  .cropStage {
+    position: sticky;
+    top: 0;
+  }
+  .cropFrame img {
+    max-height: calc(100dvh - 164px);
+  }
+  .cropControls p:not([role="alert"]) {
+    display: none;
+  }
+  .camera {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .cameraActions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .camera video {
+    max-height: calc(100dvh - 150px);
+  }
 }
 
 .guided,
 .guidedEntry {
   display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   min-width: 0;
 }

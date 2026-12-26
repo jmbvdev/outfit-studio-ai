@@ -50,6 +50,25 @@ export function detectPhotoColors(
   return sample ? colorsFromPhotoPixels(sample.data) : undefined;
 }
 
+export function cameraFrame(video: HTMLVideoElement) {
+  if (!video.videoWidth || !video.videoHeight) throw new Error("Missing frame");
+  return resizePhoto(video, video.videoWidth, video.videoHeight);
+}
+
+function resizePhoto(
+  image: ImageBitmap | HTMLVideoElement,
+  width: number,
+  height: number,
+) {
+  const scale = Math.min(1, 960 / Math.max(width, height));
+  const ctx = canvas(
+    Math.max(1, Math.round(width * scale)),
+    Math.max(1, Math.round(height * scale)),
+  );
+  ctx.drawImage(image, 0, 0, ctx.canvas.width, ctx.canvas.height);
+  return ctx.canvas;
+}
+
 export async function thumbnail(file: File) {
   if (
     file.size > 20 * 1024 * 1024 ||
@@ -58,13 +77,7 @@ export async function thumbnail(file: File) {
     throw new Error("Unsupported photo");
   const image = await createImageBitmap(file);
   try {
-    const scale = Math.min(1, 960 / Math.max(image.width, image.height));
-    const ctx = canvas(
-      Math.max(1, Math.round(image.width * scale)),
-      Math.max(1, Math.round(image.height * scale)),
-    );
-    ctx.drawImage(image, 0, 0, ctx.canvas.width, ctx.canvas.height);
-    return ctx.canvas;
+    return resizePhoto(image, image.width, image.height);
   } finally {
     image.close();
   }
