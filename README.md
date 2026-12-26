@@ -70,7 +70,7 @@ Open **Preferencias de moda → Aprendizaje local** to pause learning and stop a
 
 Try **Something casual for a rainy afternoon**, **Un look oversize con mis black sneakers**, or **Quiero algo minimalista, sin vaqueros ni colores claros**. Light and dark exclusions use the brightness of either shade. The parser uses bilingual phrase lists, including collection-qualified names, and flags unknown words.
 
-Under **Preferencias de moda**, select one or more collections to prioritize. A single preference fills the optional field for new garments. **Todas** resets the preference. A request like **Something feminine and minimalist** overrides the default for that outfit. Use the wardrobe filters to find unclassified items. Material and cut selectors edit the details field.
+Under **Preferencias de moda**, choose which collections to prioritize when planning an outfit. Selecting all three is equivalent to **Todas**. Neither gives classified garments an advantage. These preferences never label new garments. You can include a collection in a description such as “camisa de hombre” or set it on the garment itself. A request like **Something feminine and minimalist** overrides the default for that outfit. Use the wardrobe filters to find unclassified items. Material and cut selectors edit the details field.
 
 ## Drafts
 
@@ -98,7 +98,7 @@ Saved references retain the cut, pattern, optional texture and fallback photo. J
 
 Use **Recorte guiado** on the original photo if garments overlap, or **Añadir otra ficha de esta foto** to recover an item the detector missed. When automatic separation fails, the original is available in a manual card. Select the cards you want to confirm and choose **Guardar prendas**. Unselected cards stay open for review.
 
-Before selecting the file, you can choose **Género de las prendas de esta foto**. The choice fills each card and can be edited per garment. **Sin clasificar** leaves the field empty. The selector starts with your wardrobe preference when you have chosen exactly one.
+Open **Por foto** and choose **Galería o archivo** or **Cámara**. Review each detected garment separately. The optional **Género de la prenda** field starts at **Sin clasificar**. Changing it on one card leaves the other cards alone.
 
 The browser downloads about 4.4 MB for the [quantized SegFormer B0 model](https://huggingface.co/Xenova/segformer_b0_clothes/tree/a2489ea8e7ec1ee912190546bad31a4906ccca76/onnx) and 9.12 MB for the [TinyCLIP](https://huggingface.co/wkcn/TinyCLIP-ViT-8M-16-Text-3M-YFCC15M) classifier on demand, plus the shared ONNX Runtime Web assets. Both run in local WebAssembly workers. For photos of clothes being worn, the detector combines the crop, catalog examples, and the parser's arm and leg regions to distinguish summer garments. The image stays in the browser. If a category is unclear, choose it on the review card. Each crop is sampled for the main color and an optional second color.
 

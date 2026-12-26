@@ -407,8 +407,9 @@ export function Closet({
         <Modal title="Preferencias de moda" close={() => setSettings(false)}>
           <div className={s.list}>
             <p>
-              Prioriza estas prendas al crear conjuntos. Tu armario seguirá
-              mostrando todas.
+              Elige qué prendas priorizar al crear conjuntos. Con «Todas» se
+              incluyen por igual las prendas sin clasificar. Puedes asignar el
+              género en cada ficha.
             </p>
             <label className={s.row}>
               Todas
@@ -484,12 +485,7 @@ export function Closet({
           </div>
           {photograph ? (
             <PhotoEntry
-              initialGender={
-                preferences.length === 1 ? preferences[0] : undefined
-              }
-              accept={(intake, gender) =>
-                setDraft(reviewPhotoIntake(intake, gender))
-              }
+              accept={(intake) => setDraft(reviewPhotoIntake(intake))}
             />
           ) : (
             <form
@@ -501,17 +497,7 @@ export function Closet({
                   text
                     .split("\n")
                     .filter((line) => line.trim())
-                    .map((line) => {
-                      const garment = parseGarment(line);
-                      return {
-                        ...garment,
-                        gender:
-                          garment.gender ??
-                          (preferences.length === 1
-                            ? preferences[0]
-                            : undefined),
-                      };
-                    }),
+                    .map(parseGarment),
                 );
               }}
             >
@@ -895,11 +881,7 @@ export function Closet({
                 type="button"
                 className={s.trySample}
                 onClick={() => {
-                  const item = photoReview(
-                    photoReviewSource.original,
-                    undefined,
-                    photoReviewSource.initialGender,
-                  );
+                  const item = photoReview(photoReviewSource.original);
                   setDraft((items) => [...items, item]);
                   requestAnimationFrame(() =>
                     document.getElementById("review-name-" + item.id)?.focus(),

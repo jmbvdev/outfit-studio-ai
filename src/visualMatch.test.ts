@@ -65,17 +65,14 @@ it.each([
 ] as const)(
   "keeps the %s shirt cut and the narrow stripe spacing",
   (gender, base) => {
-    const shirt = photoReview(
-      "original",
-      {
-        name: "Camisa",
-        photo: "cutout",
-        colors: { color: "Blanco", secondaryColor: "Azul" },
-        suggestedDetails: ["rayas finas verticales"],
-        signature: [82, 13, 60, 76, 87, 62, 17, 64, 49, 28],
-      },
-      gender,
-    );
+    const shirt = photoReview("original", {
+      name: "Camisa",
+      photo: "cutout",
+      colors: { color: "Blanco", secondaryColor: "Azul" },
+      suggestedDetails: ["rayas finas verticales"],
+      signature: [82, 13, 60, 76, 87, 62, 17, 64, 49, 28],
+    });
+    shirt.gender = gender;
     expect(referencesFor(shirt)[0]).toMatchObject({
       base,
       pattern: "rayas finas verticales",
@@ -88,32 +85,26 @@ it.each([
 );
 
 it("respects the chosen trouser fit over the pose and the detected fit", () => {
-  const pants = photoReview(
-    "original",
-    {
-      name: "Pantalón beige",
-      photo: "cutout",
-      suggestedDetails: ["slim fit"],
-      signature: [55, 14, 45, 48, 60, 40, 14, 38, 34, 3],
-    },
-    "Masculina",
-  );
+  const pants = photoReview("original", {
+    name: "Pantalón beige",
+    photo: "cutout",
+    suggestedDetails: ["slim fit"],
+    signature: [55, 14, 45, 48, 60, 40, 14, 38, 34, 3],
+  });
+  pants.gender = "Masculina";
   expect(referencesFor(pants)[0].base).toBe(125);
   expect(referencesFor({ ...pants, details: "wide leg" })[0].base).toBe(124);
 });
 
 it("keeps checkered shirts out of the shortlist when only wrinkles are visible", () => {
-  const shirt = photoReview(
-    "original",
-    {
-      name: "Camisa",
-      photo: "cutout",
-      colors: { color: "Gris perla" },
-      suggestedDetails: ["textura rugosa"],
-      signature: [133, 17, 59, 76, 68, 56, 30, 45, 83, 26],
-    },
-    "Masculina",
-  );
+  const shirt = photoReview("original", {
+    name: "Camisa",
+    photo: "cutout",
+    colors: { color: "Gris perla" },
+    suggestedDetails: ["textura rugosa"],
+    signature: [133, 17, 59, 76, 68, 56, 30, 45, 83, 26],
+  });
+  shirt.gender = "Masculina";
   const choices = referencesFor(shirt);
   expect(choices[0].base).toBe(112);
   expect(choices.map((c) => c.base).sort((a, b) => a - b)).toEqual([0, 2, 112]);
@@ -125,15 +116,12 @@ it("keeps checkered shirts out of the shortlist when only wrinkles are visible",
 });
 
 it("filters every fallback and variant by the selected cut while keeping explicit categories", () => {
-  const item = photoReview(
-    "original",
-    {
-      name: "Prenda",
-      photo: "cutout",
-      candidates: ["Camisa", "Vestido", "Falda"],
-    },
-    "Masculina",
-  );
+  const item = photoReview("original", {
+    name: "Prenda",
+    photo: "cutout",
+    candidates: ["Camisa", "Vestido", "Falda"],
+  });
+  item.gender = "Masculina";
   expect(referencesFor(item).map(({ kind }) => kind)).toEqual([
     "Camisa",
     "Pantalón",

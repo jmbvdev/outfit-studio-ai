@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { completeReview, photoReview, reviewPhotoIntake } from "./photoReview";
 import { referenceFor, referencesFor } from "./catalogReference";
 
-it("uses the photo gender as an editable default for each detected garment", () => {
+it("keeps gender independent across detected and manually added cards", () => {
   const intake = {
     original: "original",
     garments: [
@@ -10,14 +10,14 @@ it("uses the photo gender as an editable default for each detected garment", () 
       { photo: "bottom", name: "Shorts" },
     ],
   };
-  const [tee, shorts] = reviewPhotoIntake(intake, "Unisex");
+  const [tee, shorts] = reviewPhotoIntake(intake);
+  expect(tee.gender).toBeUndefined();
   expect(completeReview({ ...tee, gender: "Femenina" }).gender).toBe(
     "Femenina",
   );
-  expect(completeReview(shorts).gender).toBe("Unisex");
-  expect(
-    reviewPhotoIntake(intake).every(({ gender }) => gender === undefined),
-  ).toBe(true);
+  expect(completeReview(shorts).gender).toBeUndefined();
+  expect(completeReview({ ...shorts, gender: "Unisex" }).gender).toBe("Unisex");
+  expect(photoReview(intake.original).gender).toBeUndefined();
 });
 
 it("keeps the detected cutout as the fallback behind the chosen reference", () => {
@@ -105,15 +105,12 @@ it("uses the name as a hint without changing an explicitly unknown category", ()
 });
 
 it("keeps three plausible cuts and the chosen one without inventing fields", () => {
-  const item = photoReview(
-    "original",
-    {
-      name: "Parte de arriba",
-      photo: "cutout",
-      candidates: ["Jersey", "Camisa", "Polo"],
-    },
-    "Masculina",
-  );
+  const item = photoReview("original", {
+    name: "Parte de arriba",
+    photo: "cutout",
+    candidates: ["Jersey", "Camisa", "Polo"],
+  });
+  item.gender = "Masculina";
   const options = referencesFor(item);
   expect(options.map((o) => o.kind)).toEqual(["Jersey", "Camisa", "Polo"]);
   expect(options[1]).toMatchObject({ base: 112, approximate: true });
@@ -132,11 +129,12 @@ it("keeps three plausible cuts and the chosen one without inventing fields", () 
 });
 
 it("keeps a family fallback when the classifier has no votes", () => {
-  const item = photoReview(
-    "original",
-    { photo: "cutout", name: "Parte de arriba", colors: { color: "Blanco" } },
-    "Masculina",
-  );
+  const item = photoReview("original", {
+    photo: "cutout",
+    name: "Parte de arriba",
+    colors: { color: "Blanco" },
+  });
+  item.gender = "Masculina";
   expect(referencesFor(item).map((r) => r.kind)).toEqual([
     "Camisa",
     "Camiseta",
