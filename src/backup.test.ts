@@ -144,3 +144,17 @@ it("preserves valid saved criteria for pending swaps and rejects invalid ones", 
     ).toThrow();
   }
 });
+
+it("round-trips saved criteria in a fully owned outfit using version 2", () => {
+  const completed = makeSavedOutfit(
+    outfit.id,
+    outfit.name,
+    garments.map((item) => ({ item, owned: true })),
+    interpret("formal sin zapatillas"),
+  );
+  const copy = { garments, outfits: [completed] };
+  const contents = serialize(copy);
+  expect(JSON.parse(contents).version).toBe(2);
+  expect(parseBackup(contents)).toEqual(copy);
+  expect(() => parseBackup(JSON.stringify({ version: 1, ...copy }))).toThrow();
+});

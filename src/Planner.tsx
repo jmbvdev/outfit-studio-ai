@@ -1,6 +1,8 @@
 import {
   makeSavedOutfit,
+  ownedAlternatives,
   pendingAlternatives,
+  replaceOwnedPiece,
   replacePendingPiece,
   savedPieces,
   type OutfitPiece,
@@ -257,10 +259,10 @@ function Filters({
 
 function OutfitPieces({
   pieces,
-  onChangePending,
+  onChangePiece,
 }: {
   pieces: OutfitPiece[];
-  onChangePending?: (id: string) => void;
+  onChangePiece?: (item: OutfitPiece) => void;
 }) {
   const ordered = [
     ...pieces.filter((piece) => piece.owned),
@@ -280,12 +282,12 @@ function OutfitPieces({
           <div className={s.ideaCaption}>
             <span>{owned ? "En tu armario" : "Te falta"}</span>
             <strong>{item.name}</strong>
-            {!owned && onChangePending && (
+            {onChangePiece && (
               <button
                 type="button"
                 className={s.trySample}
                 aria-label={"Cambiar " + item.name}
-                onClick={() => onChangePending(item.id)}
+                onClick={() => onChangePiece({ item, owned })}
               >
                 Cambiar
               </button>
@@ -956,16 +958,26 @@ function SavedOutfitDetail({
   save: (next: Outfit) => Promise<boolean>;
 }) {
   const [draft, setDraft] = useState<Outfit>();
-  const [swappingId, setSwappingId] = useState<string>();
+  const [swapping, setSwapping] = useState<OutfitPiece>();
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const editButton = useRef<HTMLButtonElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
   const displayed = draft ?? outfit;
-  const target = draft?.pending?.find((piece) => piece.id === swappingId);
+  const pieces = savedPieces(displayed, wardrobe);
+  const target =
+    draft && swapping
+      ? pieces.find(
+          (piece) =>
+            piece.item.id === swapping.item.id &&
+            piece.owned === swapping.owned,
+        )
+      : undefined;
   const changed =
     !!draft &&
-    (draft.name.trim() !== outfit.name || draft.pending !== outfit.pending);
+    (draft.name.trim() !== outfit.name ||
+      draft.garmentIds !== outfit.garmentIds ||
+      draft.pending !== outfit.pending);
 
   function finishEditing() {
     setDraft(undefined);
@@ -988,7 +1000,7 @@ function SavedOutfitDetail({
   function exit() {
     if (saving) return;
     if (target) {
-      setSwappingId(undefined);
+      setSwapping(undefined);
       return;
     }
     if (draft) {
@@ -1002,7 +1014,9 @@ function SavedOutfitDetail({
     <Modal
       title={
         target
-          ? "Cambiar prenda pendiente"
+          ? target.owned
+            ? "Cambiar prenda del armario"
+            : "Cambiar prenda pendiente"
           : draft
             ? "Editar conjunto"
             : outfit.name
@@ -1011,18 +1025,41 @@ function SavedOutfitDetail({
     >
       {target && draft ? (
         <div className={s.list}>
-          <p>Reemplaza «{target.name}» por otra pieza para el conjunto.</p>
+          <p>
+            Reemplaza «{target.item.name}» por{" "}
+            {target.owned
+              ? "otra prenda de tu armario"
+              : "otra sugerencia para el conjunto"}
+            .
+          </p>
           <SwapOptions
-            key={target.id}
-            options={pendingAlternatives(draft, wardrobe, target)}
-            emptyMessage="El catálogo no tiene otra sugerencia que encaje con el conjunto y sus filtros."
+            key={target.item.id}
+            options={
+              target.owned
+                ? ownedAlternatives(draft, wardrobe, target.item.id)
+                : pendingAlternatives(draft, wardrobe, target.item)
+            }
+            emptyMessage={
+              target.owned
+                ? "No hay otra prenda de este tipo en tu armario que cumpla los filtros."
+                : "El catálogo no tiene otra sugerencia que encaje con el conjunto y sus filtros."
+            }
             close={() => {
-              setSwappingId(undefined);
+              setSwapping(undefined);
               requestAnimationFrame(() => saveButton.current?.focus());
             }}
             apply={(replacement) => {
-              setDraft(replacePendingPiece(draft, target.id, replacement));
-              setSwappingId(undefined);
+              setDraft(
+                target.owned
+                  ? replaceOwnedPiece(
+                      draft,
+                      wardrobe,
+                      target.item.id,
+                      replacement.id,
+                    )
+                  : replacePendingPiece(draft, target.item.id, replacement),
+              );
+              setSwapping(undefined);
               requestAnimationFrame(() => saveButton.current?.focus());
             }}
           />
@@ -1047,8 +1084,8 @@ function SavedOutfitDetail({
             />
           </label>
           <OutfitPieces
-            pieces={savedPieces(displayed, wardrobe)}
-            onChangePending={saving ? undefined : setSwappingId}
+            pieces={pieces}
+            onChangePiece={saving ? undefined : setSwapping}
           />
           <div className={s.footer}>
             <button type="button" disabled={saving} onClick={finishEditing}>
@@ -1067,7 +1104,7 @@ function SavedOutfitDetail({
       ) : (
         <div className={s.list + " " + s.savedDetail}>
           {saved && <p role="status">Cambios guardados.</p>}
-          <OutfitPieces pieces={savedPieces(displayed, wardrobe)} />
+          <OutfitPieces pieces={pieces} />
           <button
             type="button"
             className={s.primary}
