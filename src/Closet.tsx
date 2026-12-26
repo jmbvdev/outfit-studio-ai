@@ -119,6 +119,15 @@ export function Closet({
       items.map((item) => (item.id === id ? { ...item, ...patch } : item)),
     );
   }
+  function discardPhotoDraft(id: string) {
+    const index = draft.findIndex((item) => item.id === id);
+    const next = draft[index + 1] ?? draft[index - 1];
+    setDraft((items) => items.filter((item) => item.id !== id));
+    if (next)
+      requestAnimationFrame(() =>
+        document.getElementById("review-name-" + next.id)?.focus(),
+      );
+  }
   async function submit() {
     if (busy || cropping) return;
     setBusy(true);
@@ -591,6 +600,7 @@ export function Closet({
                 <label>
                   Nombre
                   <input
+                    id={"review-name-" + item.id}
                     required
                     pattern=".*\S.*"
                     value={item.name}
@@ -676,6 +686,16 @@ export function Closet({
                   <span>
                     Elige una categoría para incluirla en sugerencias.
                   </span>
+                )}
+                {draft.length > 1 && item.photo && !cropping && (
+                  <button
+                    type="button"
+                    className={s.trySample}
+                    aria-label={`Quitar ${item.name} de la revisión`}
+                    onClick={() => discardPhotoDraft(item.id)}
+                  >
+                    Quitar de la revisión
+                  </button>
                 )}
               </fieldset>
             ))}

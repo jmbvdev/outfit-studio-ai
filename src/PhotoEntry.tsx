@@ -142,7 +142,7 @@ export function PhotoEntry({
       </div>
       <p>
         {separating
-          ? "Sube una foto de frente y de cuerpo entero con la chaqueta y el pantalón puestos. Los recortes se preparan en tu dispositivo."
+          ? "Sube una foto de frente y de cuerpo entero. Si se ven la camiseta bajo la chaqueta y los dos zapatos, también se intentarán recortar en tu dispositivo."
           : worn
             ? "Marca la prenda en la foto. La primera vez se descargan 44 MB para el recorte por puntos."
             : "Fotografía una sola prenda. La foto se procesa en tu dispositivo."}
@@ -166,7 +166,7 @@ export function PhotoEntry({
         <p role="status" className={s.busyStatus}>
           <span className={s.spinner} aria-hidden="true" />
           {separating
-            ? "Separando la chaqueta y el pantalón…"
+            ? "Separando las prendas…"
             : worn
               ? "Preparando la foto…"
               : "Quitando el fondo… La primera vez se descargan unos 16 MB."}
