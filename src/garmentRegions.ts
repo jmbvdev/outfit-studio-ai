@@ -17,6 +17,7 @@ export type RegionKind = (typeof classes)[keyof typeof classes];
 type Bounds = { left: number; top: number; right: number; bottom: number };
 export type GarmentRegion = {
   kind: RegionKind;
+  labels: readonly number[];
   pixels: number[];
   bounds: Bounds;
 };
@@ -120,6 +121,7 @@ export function garmentRegions(
     if (pixels.length > (regions.get(label)?.pixels.length ?? 0))
       regions.set(label, {
         kind,
+        labels: [label],
         pixels,
         bounds: { left, top, right, bottom },
       });
@@ -137,6 +139,7 @@ export function garmentRegions(
     const b = rightShoe.bounds;
     regions.set(9, {
       kind: "Zapatos",
+      labels: [9, 10],
       pixels: [...leftShoe.pixels, ...rightShoe.pixels],
       bounds: {
         left: Math.min(a.left, b.left),

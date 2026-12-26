@@ -1,4 +1,5 @@
 import { photoFit } from "./guidedMask";
+import type { PhotoBox } from "./garmentEdges";
 import { encodePhoto } from "./photo";
 
 function canvas(width: number, height: number) {
@@ -77,4 +78,21 @@ export function maskedPhoto(
 
 export function encodeGuidedMask(image: HTMLImageElement, mask: Uint8Array) {
   return encodePhoto(maskedPhoto(image, mask));
+}
+
+export function photoWithOpacity(
+  source: HTMLCanvasElement,
+  { box, alpha }: { box: PhotoBox; alpha: Uint8ClampedArray },
+) {
+  const mask = canvas(box.width, box.height);
+  const pixels = mask.createImageData(box.width, box.height);
+  for (let index = 0; index < alpha.length; index++)
+    pixels.data[index * 4 + 3] = alpha[index];
+  mask.putImageData(pixels, 0, 0);
+
+  const ctx = canvas(box.width, box.height);
+  ctx.drawImage(source, -box.x, -box.y);
+  ctx.globalCompositeOperation = "destination-in";
+  ctx.drawImage(mask.canvas, 0, 0);
+  return ctx.canvas;
 }
