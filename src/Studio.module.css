@@ -1350,6 +1350,12 @@ fieldset select,
   padding: 4px 0 20px;
 }
 
+.savedActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .pieceActions {
   display: flex;
   flex-wrap: wrap;
