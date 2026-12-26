@@ -1,5 +1,6 @@
 import { garmentRegions, type GarmentRegion } from "./garmentRegions";
-import { maskedPhoto } from "./guidedCanvas";
+import { regionOpacity } from "./garmentEdges";
+import { maskedPhoto, photoWithOpacity } from "./guidedCanvas";
 import { detectPhotoColors, encodePhoto, type PhotoDraft } from "./photo";
 import type { ModelRequest, ModelResult } from "./garmentModel.worker";
 
@@ -135,40 +136,42 @@ export async function recognizePhoto(
     throw new Error("Invalid garment mask");
 
   const { regions, longLayer } = garmentRegions(segment.data, width, height);
-  const crops = regions.map((region) => ({
-    name: region.kind,
-    crop: cropRegion(source, region, width, height),
-  }));
-  const toClassify = crops.filter(
-    ({ name }) => name === "Parte de arriba" || name === "Zapatos",
+  const toClassify = regions.filter(
+    ({ kind }) => kind === "Parte de arriba" || kind === "Zapatos",
   );
-  const names = new Map<HTMLCanvasElement, string | undefined>();
+  const names = new Map<GarmentRegion, string | undefined>();
   if (toClassify.length) {
     const size = 3 * 224 * 224;
     const pixels = new Float32Array(toClassify.length * size);
-    toClassify.forEach(({ crop }, index) =>
-      pixels.set(modelPixels(crop, "classify"), index * size),
-    );
+    toClassify.forEach((region, index) => {
+      const crop = cropRegion(source, region, width, height);
+      pixels.set(modelPixels(crop, "classify"), index * size);
+    });
     const result = await runModel(
       { task: "classify", pixels, batch: toClassify.length },
       signal,
     ).catch(() => undefined);
     signal.throwIfAborted();
     if (result?.data.length === toClassify.length * hintCount)
-      toClassify.forEach(({ name, crop }, index) =>
+      toClassify.forEach((region, index) =>
         names.set(
-          crop,
+          region,
           garmentHint(
-            name,
+            region.kind,
             result.data.subarray(index * hintCount, (index + 1) * hintCount),
             longLayer,
           ),
         ),
       );
   }
-  return crops.flatMap(({ name, crop }) => {
-    const label = names.has(crop) ? names.get(crop) : name;
+  const grid = { width, height, logits: segment.data };
+  return regions.flatMap((region) => {
+    const label = names.has(region) ? names.get(region) : region.kind;
     if (!label) return [];
+    const opacity = regionOpacity(region, grid, source.width, source.height);
+    const crop = opacity
+      ? photoWithOpacity(source, opacity)
+      : cropRegion(source, region, width, height);
     return [
       {
         name: label,
