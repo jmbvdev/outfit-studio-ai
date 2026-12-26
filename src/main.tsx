@@ -5,7 +5,9 @@ import { Shirt, Sparkle, Bookmark, Plus, Search } from "lucide-react";
 import { Planner, Saved } from "./Planner";
 import "@fontsource-variable/dm-sans";
 import "@fontsource/instrument-serif/latin-400.css";
-import { load, save, type Wardrobe } from "./storage";
+import { changeLearning, load, save, type Wardrobe } from "./storage";
+import { learn, type Feedback } from "./learning";
+import { LearningSettings } from "./LearningSettings";
 import { Closet } from "./Closet";
 import { Backup } from "./BackupDialog";
 import {
@@ -34,6 +36,7 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
       );
   }
   const [record, setRecord] = useState(initial);
+  const [learningWarning, setLearningWarning] = useState(false);
   const [page, setPage] = useState("Armario");
   const [adding, setAdding] = useState(false);
   const [search, setSearch] = useState(false);
@@ -73,10 +76,33 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
         document.getElementById("request")?.focus({ preventScroll: true }),
       );
   }
-  async function update(data: Wardrobe) {
+  async function storeSwap(feedback: Feedback) {
+    if (demo || !record.learning.enabled) return;
+    try {
+      const learning = await changeLearning((current) =>
+        learn(current, feedback),
+      );
+      setRecord((current) => ({ ...current, learning }));
+      setLearningWarning(false);
+    } catch {
+      setLearningWarning(true);
+    }
+  }
+  async function configureLearning(
+    setting: { enabled: boolean } | { reset: true },
+  ) {
+    const learning = await changeLearning((current) =>
+      "reset" in setting
+        ? { ...current, history: [] }
+        : { ...current, enabled: setting.enabled },
+    );
+    setRecord((current) => ({ ...current, learning }));
+    setLearningWarning(false);
+  }
+  async function update(data: Wardrobe, feedback?: Feedback) {
     if (demo) return false;
     try {
-      setRecord(await save(record.revision, data));
+      setRecord(await save(record.revision, data, feedback));
       return true;
     } catch (error) {
       window.alert(
@@ -162,6 +188,12 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
               }
               preferences={preferences}
               prefer={prefer}
+              learningSettings={
+                <LearningSettings
+                  learning={record.learning}
+                  configure={configureLearning}
+                />
+              }
               data={data}
               update={update}
               demo={demo}
@@ -176,6 +208,9 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
                 draft={draft}
                 setDraft={changeDraft}
                 draftWarning={draftWarning}
+                learning={demo ? undefined : record.learning}
+                learningWarning={!demo && learningWarning}
+                storeSwap={storeSwap}
                 startWardrobe={() => leaveDemo(true)}
                 data={data}
                 update={update}

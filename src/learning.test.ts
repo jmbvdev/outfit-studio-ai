@@ -6,6 +6,7 @@ import {
   learningScore,
   outfitFeedback,
   swapFeedback,
+  seedLearning,
 } from "./learning";
 import { interpret, rankedSwaps, suggest } from "./outfits";
 import { sampleGarments } from "./sampleWardrobe";
@@ -88,4 +89,25 @@ describe("local outfit learning", () => {
     expect(profile.history).toHaveLength(60);
     expect(learningScore(white, request, profile)).toBeLessThan(2);
   });
+});
+
+it("learns from existing personal outfits without counting old sample garments", () => {
+  const profile = seedLearning({
+    garments: [...wardrobe, ...sampleGarments],
+    outfits: [
+      {
+        id: "personal",
+        name: "A personal outfit",
+        garmentIds: [white.id, trousers.id, shoes.id],
+      },
+      {
+        id: "sample",
+        name: "Old demo",
+        garmentIds: sampleGarments.slice(0, 3).map((item) => item.id),
+      },
+    ],
+  });
+  expect(profile.history).toHaveLength(1);
+  expect(learningScore(white, request, profile)).toBeGreaterThan(0);
+  expect(learningScore(sampleGarments[0], request, profile)).toBe(0);
 });

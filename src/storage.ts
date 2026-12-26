@@ -1,32 +1,61 @@
 import { openDB } from "idb";
 import type { Garment } from "./garments";
+import { learn, seedLearning, type Feedback, type Learning } from "./learning";
 export type Outfit = { id: string; name: string; garmentIds: string[] };
 export type Wardrobe = { garments: Garment[]; outfits: Outfit[] };
 type RecordData = { revision: number; data: Wardrobe };
+const learningKey = "learning.v1";
+const emptyWardrobe: Wardrobe = { garments: [], outfits: [] };
 const db = openDB("outfit-studio", 1, {
   upgrade(database) {
     database.createObjectStore("wardrobe");
   },
 });
-export async function load(): Promise<RecordData> {
-  const record = await (await db).get("wardrobe", "current");
+export async function load() {
+  const tx = (await db).transaction("wardrobe");
+  const [record, profile]: [RecordData | undefined, Learning | undefined] =
+    await Promise.all([tx.store.get("current"), tx.store.get(learningKey)]);
+  const data = {
+    garments: record?.data.garments ?? [],
+    outfits: record?.data.outfits ?? [],
+  };
   return {
     revision: record?.revision ?? 0,
-    data: {
-      garments: record?.data.garments ?? [],
-      outfits: record?.data.outfits ?? [],
-    },
+    data,
+    learning: profile ?? seedLearning(data),
   };
 }
-export async function save(revision: number, data: Wardrobe) {
+export async function save(
+  revision: number,
+  data: Wardrobe,
+  feedback?: Feedback,
+) {
   const tx = (await db).transaction("wardrobe", "readwrite");
   const current: RecordData | undefined = await tx.store.get("current");
   if ((current?.revision ?? 0) !== revision)
     throw new Error(
       "El armario ha cambiado en otra pestaña. Recarga antes de continuar.",
     );
+  const stored: Learning | undefined = await tx.store.get(learningKey);
+  const baseline = stored ?? seedLearning(current?.data ?? emptyWardrobe);
+  const learning = feedback ? learn(baseline, feedback) : baseline;
+  if (!stored || learning !== baseline)
+    await tx.store.put(learning, learningKey);
   const next = { revision: revision + 1, data };
   await tx.store.put(next, "current");
+  await tx.done;
+  return { ...next, learning };
+}
+
+export async function changeLearning(change: (current: Learning) => Learning) {
+  const tx = (await db).transaction("wardrobe", "readwrite");
+  const stored: Learning | undefined = await tx.store.get(learningKey);
+  const record: RecordData | undefined = stored
+    ? undefined
+    : await tx.store.get("current");
+  const current = stored ?? seedLearning(record?.data ?? emptyWardrobe);
+  const next = change(current);
+  await tx.store.put(next, learningKey);
   await tx.done;
   return next;
 }

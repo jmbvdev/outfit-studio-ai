@@ -1,3 +1,4 @@
+import type { Wardrobe } from "./storage";
 import type { Garment } from "./garments";
 import type { Request } from "./outfits";
 import { kinds } from "./vocabulary";
@@ -103,4 +104,18 @@ export function learningScore(
     if (similar) points += 0.18 * weight;
   }
   return Math.max(-1.1, Math.min(1.5, points));
+}
+
+export function seedLearning(data: Wardrobe): Learning {
+  const garments = new Map(data.garments.map((item) => [item.id, item]));
+  return data.outfits
+    .slice(0, historyLimit)
+    .reverse()
+    .reduce((profile, outfit) => {
+      const items = outfit.garmentIds.flatMap((id) => {
+        const item = garments.get(id);
+        return item ? [item] : [];
+      });
+      return learn(profile, outfitFeedback(items));
+    }, initialLearning);
 }

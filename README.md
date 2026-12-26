@@ -44,6 +44,12 @@ Tap a garment to edit or delete it. The bundled WebP cutouts represent typical g
 
 Saved outfits refer to the current garments. Edits are reflected in saved outfits. Deleting a garment also removes outfits that use it, after confirmation.
 
+## Local learning
+
+Save an outfit or confirm a garment swap to influence future suggestions. The planner starts with this wardrobe's saved outfits. It favors selected items and, slightly, similar items in the same slot. A swap lowers the priority of the replaced item. Repeating the same swap does not increase its weight. Preferences count most in similar situations, and explicit filters still apply first. Look under **Por qué este conjunto** for pieces favored by earlier choices.
+
+Open **Preferencias de moda → Aprendizaje local** to pause learning and stop applying the history. You can also clear the history while keeping your clothes and saved outfits. The last 60 distinct choices stay in IndexedDB. They do not include request text or photos and are not exported with wardrobe backups. The sample wardrobe does not contribute to learning.
+
 ## Languages and preferences
 
 Try **Something casual for a rainy afternoon**, **Un look oversize con mis black sneakers**, or **Quiero algo minimalista, sin vaqueros ni colores claros**. Light and dark exclusions use the brightness of either shade. The parser uses bilingual phrase lists, including collection-qualified names, and flags unknown words.
