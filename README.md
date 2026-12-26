@@ -1,12 +1,14 @@
-# Outfit Studio AI
+# vesti.ai
 
-Outfit Studio is a text-only wardrobe planner. The interface is in Spanish and your wardrobe lives in this browser.
+vesti.ai is a wardrobe planner with text entry and a local clothing catalog. The interface is in Spanish and your wardrobe lives in this browser.
 
 ## Run locally
 
 Use Node.js 22.12+ and npm. Run `npm ci` and `npm run dev`, then open the local address Vite prints.
 
-Paste one item per line in **Añadir prendas**.
+The first visit opens a sample wardrobe. Choose **Empezar vacío** below the gallery to clear the sample, or add your own items to replace it. Saving a sample outfit keeps the clothes as well.
+
+Use **Añadir prendas** (the plus on mobile) and paste one item per line.
 
 ```text
 Camisa blanca de lino
@@ -24,8 +26,10 @@ The app uses React, TypeScript, Vite, CSS Modules and IndexedDB. Run `npm run li
 
 ## Put together an outfit
 
-In **Crear conjunto**, try “algo casual para cenar con mi camisa blanca y sin zapatillas”. Check the filters and ask for a suggestion. The white shirt is required and sneakers are excluded, even when you swap shoes. Try changing the jeans to the beige trousers. Give the outfit a name and reopen it in **Guardados**.
+Open **Crear** on mobile or use the right pane on desktop. In **Crear conjunto**, try “algo casual para cenar con mi camisa blanca y sin zapatillas”. Review the chips, adjust filters with the sliders and send the request. The white shirt is required and sneakers are excluded, even when you swap shoes. Try changing the jeans to the beige trousers. Give the outfit a name and reopen it in **Guardados**.
 
 The parser recognizes a limited Spanish vocabulary. It flags unfamiliar words for review. A complete outfit needs shoes and either a top and bottom or a dress or jumpsuit. Outerwear and accessories are added on request. The planner ranks eligible combinations by how many of their pieces match the preferred style, as a fraction of the outfit.
+
+Tap a garment to edit or delete it. The bundled WebP cutouts represent typical garments. When an exact color is missing, the app tints the matching silhouette. A tag stands in for an unknown shape.
 
 Saved outfits refer to the current garments. Edits are reflected in saved outfits. Deleting a garment also removes outfits that use it, after confirmation.

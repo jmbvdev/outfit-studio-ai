@@ -1,48 +1,56 @@
 import { useState } from "react";
+import { Search, SlidersHorizontal, Trash2, Plus } from "lucide-react";
 import {
-  ArrowRight,
-  Pencil,
-  Search,
-  Shirt,
-  Trash2,
-  WandSparkles,
-} from "lucide-react";
-import {
+  kinds,
   kindNames,
   colorNames,
-  colors,
   normalize,
   parseGarment,
   type Garment,
 } from "./garments";
+import { Photo } from "./Catalog";
 import type { Wardrobe } from "./storage";
 import { Modal } from "./Modal";
 import s from "./Studio.module.css";
 
-const examples = [
-  "Camisa blanca de lino",
-  "Vaqueros azules rectos",
-  "Zapatillas negras",
-  "Mocasines marrones",
-  "Pantalón beige",
-  "Camiseta verde",
-];
 export type ScreenProps = {
   data: Wardrobe;
   update: (next: Wardrobe) => Promise<boolean>;
 };
-
-export function Closet({ data, update }: ScreenProps) {
+type Props = ScreenProps & {
+  demo: boolean;
+  adding: boolean;
+  setAdding: (show: boolean) => void;
+  search: boolean;
+};
+const groups = [
+  ["Todo", ""],
+  ["Tops", "top"],
+  ["Pantalones", "bottom"],
+  ["Calzado", "shoes"],
+  ["Accesorios", "extra"],
+];
+export function Closet({
+  data,
+  update,
+  demo,
+  adding,
+  setAdding,
+  search,
+}: Props) {
   const [text, setText] = useState("");
   const [draft, setDraft] = useState<Garment[]>([]);
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState("");
+  const [group, setGroup] = useState("");
   const [color, setColor] = useState("");
+  const [filters, setFilters] = useState(false);
   const [busy, setBusy] = useState(false);
   const editing =
     draft.length === 1 && data.garments.some((item) => item.id === draft[0].id);
   const filtered = data.garments.filter(
     (item) =>
+      (!group || group === kinds[item.kind][0]) &&
       (!kind || kind === item.kind) &&
       (!color || color === item.color) &&
       normalize(
@@ -53,6 +61,7 @@ export function Closet({ data, update }: ScreenProps) {
     setQuery("");
     setKind("");
     setColor("");
+    setGroup("");
   }
   function change(id: string, patch: Partial<Garment>) {
     setDraft((items) =>
@@ -63,9 +72,10 @@ export function Closet({ data, update }: ScreenProps) {
     setBusy(true);
     const garments = editing
       ? data.garments.map((item) => (item.id === draft[0].id ? draft[0] : item))
-      : [...draft, ...data.garments];
+      : [...draft, ...(demo ? [] : data.garments)];
     if (await update({ ...data, garments })) {
       setDraft([]);
+      setAdding(false);
       if (!editing) {
         setText("");
         resetFilters();
@@ -83,72 +93,63 @@ export function Closet({ data, update }: ScreenProps) {
       : "";
     if (!window.confirm("¿Eliminar «" + item.name + "» del armario?" + warning))
       return;
-    await update({
-      ...data,
-      garments: data.garments.filter((g) => g.id !== item.id),
-      outfits,
-    });
+    if (
+      await update({
+        outfits,
+        garments: data.garments.filter((g) => g.id !== item.id),
+      })
+    )
+      setDraft([]);
   }
   return (
-    <>
-      <section className={s.hero}>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            setDraft(
-              text
-                .split("\n")
-                .filter((line) => line.trim())
-                .map(parseGarment),
-            );
-          }}
-        >
-          <h1>Añadir prendas</h1>
-          <label htmlFor="clothes">Escribe una prenda por línea.</label>
-          <textarea
-            id="clothes"
-            rows={4}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            placeholder={examples.slice(0, 3).join("\n")}
+    <section className={s.closet}>
+      <div className={s.heading}>
+        <h1>Mi armario</h1>
+        {demo && <span className={s.sample}>Ejemplo</span>}
+        <label className={s.search} data-show={search || !!query}>
+          <Search />
+          <input
+            type="search"
+            aria-label="Buscar prendas"
+            placeholder="Buscar prendas"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
           />
-          <div className={s.actions}>
-            <button className={s.primary} disabled={!text.trim()}>
-              Revisar prendas <ArrowRight />
-            </button>
+        </label>
+      </div>
+      <div className={s.tabs}>
+        <div>
+          {groups.map(([name, slot]) => (
             <button
-              type="button"
-              className={s.link}
-              onClick={() =>
-                setText([text.trim(), ...examples].filter(Boolean).join("\n"))
-              }
+              key={name}
+              aria-pressed={group === slot && !kind}
+              onClick={() => {
+                setGroup(slot);
+                setKind("");
+                if (!slot) setColor("");
+              }}
             >
-              <WandSparkles />
-              Usar ejemplo
+              {name}
             </button>
-          </div>
-        </form>
-        <img src="/rack.png" alt="" />
-      </section>
-      <div className={s.toolbar}>
-        <h2>
-          Mi armario <span className={s.count}>{data.garments.length}</span>
-        </h2>
+          ))}
+        </div>
+        <button
+          aria-label="Más filtros"
+          aria-expanded={filters}
+          onClick={() => setFilters(!filters)}
+        >
+          <SlidersHorizontal />
+        </button>
+      </div>
+      {(filters || kind || color) && (
         <div className={s.filters}>
-          <label className={s.search}>
-            <Search />
-            <input
-              type="search"
-              aria-label="Buscar prendas"
-              placeholder="Buscar prendas…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-            />
-          </label>
           <select
             aria-label="Filtrar por categoría"
             value={kind}
-            onChange={(e) => setKind(e.target.value)}
+            onChange={(e) => {
+              setKind(e.target.value);
+              setGroup("");
+            }}
           >
             <option value="">Categoría</option>
             {kindNames.map((k) => (
@@ -165,57 +166,80 @@ export function Closet({ data, update }: ScreenProps) {
               <option key={c}>{c}</option>
             ))}
           </select>
+          <button onClick={resetFilters}>Limpiar</button>
         </div>
+      )}
+      <div className={s.gallery}>
+        {filtered.map((item) => (
+          <button
+            key={item.id}
+            className={s.card}
+            onClick={() => setDraft([item])}
+            aria-label={"Editar " + item.name}
+          >
+            <div className={s.picture}>
+              <Photo item={item} />
+            </div>
+            <span>{item.name}</span>
+          </button>
+        ))}
       </div>
-      {!filtered.length ? (
+      {!filtered.length && (
         <div className={s.empty}>
-          <Shirt />
           {data.garments.length ? (
             <>
-              <strong>Sin coincidencias</strong>
-              <button className={s.link} onClick={resetFilters}>
-                Quitar filtros
-              </button>
+              <p>Sin coincidencias</p>
+              <button onClick={resetFilters}>Quitar filtros</button>
             </>
           ) : (
-            <>
-              <strong>Tu armario está vacío</strong>
-              <span>Las prendas que guardes aparecerán aquí.</span>
-            </>
+            <button className={s.primary} onClick={() => setAdding(true)}>
+              <Plus />
+              Añadir prendas
+            </button>
           )}
         </div>
-      ) : (
-        <div className={s.grid}>
-          {filtered.map((item) => (
-            <article key={item.id}>
-              <div className={s.row}>
-                <strong>{item.name}</strong>
-                <button
-                  onClick={() => setDraft([item])}
-                  aria-label={"Editar " + item.name}
-                >
-                  <Pencil />
-                </button>
-              </div>
-              <div className={s.row}>
-                <span className={s.meta}>
-                  {item.color && (
-                    <i style={{ background: colors[item.color][0] }} />
-                  )}
-                  {[item.kind, item.color, item.details]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-                <button
-                  onClick={() => remove(item)}
-                  aria-label={"Eliminar " + item.name}
-                >
-                  <Trash2 />
-                </button>
-              </div>
-            </article>
-          ))}
+      )}
+      {demo && (
+        <div className={s.notice}>
+          Armario de ejemplo ·{" "}
+          <button onClick={() => update({ garments: [], outfits: [] })}>
+            Empezar vacío
+          </button>
         </div>
+      )}
+      {adding && !draft.length && (
+        <Modal title="Añadir prendas" close={() => setAdding(false)}>
+          <form
+            className={s.list}
+            onSubmit={(event) => {
+              event.preventDefault();
+              setDraft(
+                text
+                  .split("\n")
+                  .filter((line) => line.trim())
+                  .map(parseGarment),
+              );
+            }}
+          >
+            <label>
+              Escribe una prenda por línea
+              <textarea
+                rows={6}
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                placeholder={
+                  "Camisa blanca de lino\nVaqueros azules\nMocasines negros"
+                }
+              />
+            </label>
+            {demo && (
+              <p>Al guardar, tus prendas sustituirán al armario de ejemplo.</p>
+            )}
+            <button className={s.primary} disabled={!text.trim()}>
+              Revisar prendas
+            </button>
+          </form>
+        </Modal>
       )}
       {draft.length > 0 && (
         <Modal
@@ -287,6 +311,19 @@ export function Closet({ data, update }: ScreenProps) {
                 )}
               </fieldset>
             ))}
+            {editing && (
+              <button type="button" onClick={() => remove(draft[0])}>
+                <Trash2 />
+                Eliminar prenda
+              </button>
+            )}
+            {demo && (
+              <p>
+                {editing
+                  ? "Al editar, conservarás el armario de ejemplo."
+                  : "Estas prendas sustituirán a las de ejemplo."}
+              </p>
+            )}
             <div className={s.footer}>
               <button type="button" onClick={() => setDraft([])}>
                 Cancelar
@@ -298,6 +335,6 @@ export function Closet({ data, update }: ScreenProps) {
           </form>
         </Modal>
       )}
-    </>
+    </section>
   );
 }

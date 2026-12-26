@@ -35,12 +35,14 @@ export const colors = {
   Azul: ["#628bc0", "azul(?:es)?(?: marino)?|celestes?"],
   Gris: ["#aaa9af", "gris(?:es)?"],
   Beige: ["#dfcdb1", "beiges?|crema|crudos?|arena"],
-  Marrón: ["#986245", "marron(?:es)?|cafe|camel"],
+  Marrón: ["#986245", "marron(?:es)?|cafe"],
+  Camel: ["#b68862", "camel"],
   Verde: ["#739574", "verdes?|caqui|kaki"],
   Amarillo: ["#f3d168", "amarill[oa]s?|mostaza"],
   Rosa: ["#e997b0", "rosas?|rosad[oa]s?"],
   Morado: ["#9976cc", "morad[oa]s?|violetas?|lilas?"],
-  Rojo: ["#bc4347", "roj[oa]s?|burdeos|granate"],
+  Rojo: ["#bc4347", "roj[oa]s?"],
+  Burdeos: ["#652931", "burdeos|granate"],
   Naranja: ["#f58b53", "naranjas?"],
 };
 export type Color = keyof typeof colors;

@@ -1,11 +1,23 @@
 import { useState } from "react";
-import { Bookmark, ArrowRight, Plus, Trash2, X, Sparkles } from "lucide-react";
+import {
+  Bookmark,
+  Trash2,
+  X,
+  Send,
+  ArrowLeft,
+  Check,
+  ArrowRightLeft,
+  SlidersHorizontal,
+  Plus,
+} from "lucide-react";
 import type { ScreenProps } from "./Closet";
-import { colorNames, kindNames, colors, type Garment } from "./garments";
+import { Photo } from "./Catalog";
+import { kinds, colorNames, kindNames, type Garment } from "./garments";
 import {
   interpret,
   suggest,
   swapOptions,
+  describe,
   styleNames,
   type Rule,
   type Request,
@@ -33,7 +45,6 @@ function Filters({
   }
   return (
     <>
-      <h2>Revisa los filtros</h2>
       {unknown.length > 0 && (
         <p role="status">
           No he reconocido «{unknown.join(" ")}». Solo se aplicarán los filtros
@@ -124,170 +135,277 @@ function Filters({
   );
 }
 
-function Item({ item }: { item: Garment }) {
+const demoText = "Para cenar con mi camisa blanca y sin zapatillas";
+function Composition({
+  items,
+  swap,
+}: {
+  items: Garment[];
+  swap?: (item: Garment) => void;
+}) {
   return (
-    <div>
-      <strong>{item.name}</strong>
-      <div className={s.meta}>
-        {item.color && <i style={{ background: colors[item.color][0] }} />}
-        {[item.kind, item.color, item.details].filter(Boolean).join(" · ")}
-      </div>
+    <div className={s.composition} data-count={items.length}>
+      {items.map((item) => (
+        <div
+          key={item.id}
+          data-slot={kinds[item.kind][0]}
+          title={item.name}
+          role="group"
+          aria-label={item.name}
+        >
+          <Photo item={item} />
+          {swap && (
+            <button
+              type="button"
+              aria-label={"Cambiar " + item.name}
+              onClick={() => swap(item)}
+            >
+              <ArrowRightLeft />
+            </button>
+          )}
+        </div>
+      ))}
     </div>
   );
 }
+function Swap({
+  item,
+  options,
+  apply,
+  close,
+}: {
+  item: Garment;
+  options: Garment[];
+  apply: (item: Garment) => void;
+  close: () => void;
+}) {
+  const [selected, select] = useState(options[0]);
+  return (
+    <Modal
+      title={
+        kinds[item.kind][0] === "shoes" ? "Cambiar calzado" : "Cambiar prenda"
+      }
+      close={close}
+    >
+      <div className={s.current}>
+        <Photo item={item} />
+      </div>
+      {selected ? (
+        <>
+          <div className={s.options}>
+            {options.map((option) => (
+              <button
+                key={option.id}
+                className={s.card}
+                aria-pressed={option === selected}
+                onClick={() => select(option)}
+              >
+                <div className={s.picture}>
+                  <Photo item={option} />
+                </div>
+                <span>{option.name}</span>
+                {option === selected && <Check />}
+              </button>
+            ))}
+          </div>
+          <div className={s.footer}>
+            <button className={s.primary} onClick={() => apply(selected)}>
+              Usar {selected.name.toLowerCase()}
+            </button>
+          </div>
+        </>
+      ) : (
+        <p className={s.list}>
+          No hay otra prenda que cumpla los filtros. Ajusta la petición o añade
+          más prendas.
+        </p>
+      )}
+    </Modal>
+  );
+}
 
-export function Planner({ data, update, navigate }: Props) {
-  const [text, setText] = useState("");
-  const [request, setRequest] = useState<Request>();
-  const [error, setError] = useState("");
-  const [items, setItems] = useState<Garment[]>([]);
+export function Planner({
+  data,
+  update,
+  navigate,
+  demo,
+}: Props & { demo: boolean }) {
+  const [text, setText] = useState(demo ? demoText : "");
+  const [request, setRequest] = useState(() => interpret(text));
+  const [applied, setApplied] = useState(demo);
+  const [filters, setFilters] = useState<Request>();
+  const [swapping, setSwapping] = useState<Garment>();
+  const [chosen, setChosen] = useState<Garment[]>();
+  const [saving, setSaving] = useState(false);
   const [name, setName] = useState("");
+  const result = applied ? suggest(data.garments, request) : undefined;
+  const items = chosen ?? result?.items;
+  function change(next: Request) {
+    setRequest(next);
+    setApplied(false);
+    setChosen(undefined);
+  }
   async function save() {
     const outfit = {
       id: crypto.randomUUID(),
       name: name.trim(),
-      garmentIds: items.map((item) => item.id),
+      garmentIds: items!.map((item) => item.id),
     };
     if (await update({ ...data, outfits: [outfit, ...data.outfits] }))
       navigate("Guardados");
   }
-  function review() {
-    if (!request) {
-      setRequest(interpret(text));
-      return;
-    }
-    if (request.rules.some((rule) => !rule.kind && !rule.color)) {
-      setError("Elige una categoría o un color en cada filtro.");
-      return;
-    }
-    const result = suggest(data.garments, request);
-    if (result.error) {
-      setError(result.error);
-      return;
-    }
-    setItems(result.items ?? []);
-    setError("");
+  function remove(index: number) {
+    change({ ...request, rules: request.rules.filter((_, i) => index !== i) });
   }
   return (
-    <div className={s.panel}>
-      <h1>Crear conjunto</h1>
-      {!data.garments.length ? (
-        <>
-          <p>Guarda prendas en tu armario para poder combinarlas.</p>
-          <button className={s.primary} onClick={() => navigate("Mi armario")}>
-            Ir al armario
-          </button>
-        </>
-      ) : items.length && request ? (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void save();
-          }}
+    <section className={s.panel}>
+      <div className={s.heading}>
+        <button
+          className={s.mobile}
+          aria-label="Volver al armario"
+          onClick={() => navigate("Armario")}
         >
-          <button type="button" className={s.link} onClick={() => setItems([])}>
-            ← Ajustar filtros
+          <ArrowLeft />
+        </button>
+        <h1>Crear conjunto</h1>
+        <button
+          aria-label="Ver guardados"
+          onClick={() => navigate("Guardados")}
+        >
+          <Bookmark />
+        </button>
+      </div>
+      <form
+        className={s.prompt}
+        onSubmit={(event) => {
+          event.preventDefault();
+          setApplied(true);
+          setChosen(undefined);
+        }}
+      >
+        <textarea
+          id="request"
+          aria-label="Petición de conjunto"
+          rows={2}
+          placeholder="¿Qué te apetece llevar?"
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+            change(interpret(event.target.value));
+          }}
+        />
+        <button aria-label="Ver propuesta">
+          <Send />
+        </button>
+      </form>
+      <div className={s.chips}>
+        {request.rules.map((rule, index) => (
+          <button
+            key={index}
+            onClick={() => remove(index)}
+            aria-label={"Quitar " + describe(rule)}
+          >
+            {rule.exclude
+              ? "Sin " + describe(rule).toLowerCase()
+              : describe(rule)}{" "}
+            <X />
           </button>
-          {items.map((item, index) => {
-            const options = swapOptions(
-              data.garments,
-              items,
-              item,
-              request.rules,
-            );
-            return (
-              <article className={s.row} key={item.id}>
-                <Item item={item} />
-                {options.length > 0 ? (
-                  <select
-                    aria-label={"Cambiar " + item.name}
-                    value=""
-                    onChange={(e) => {
-                      const replacement = options.find(
-                        (option) => option.id === e.target.value,
-                      );
-                      if (replacement)
-                        setItems(
-                          items.map((entry, i) =>
-                            i === index ? replacement : entry,
-                          ),
-                        );
-                    }}
-                  >
-                    <option disabled value="">
-                      Cambiar
-                    </option>
-                    {options.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.name}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <span className={s.meta}>Sin alternativas</span>
-                )}
-              </article>
-            );
-          })}
-          <label>
-            Nombre del conjunto
-            <input
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Cena del viernes"
-            />
-          </label>
-          <button disabled={!name.trim()} className={s.primary}>
-            <Bookmark />
+        ))}
+        {request.style && (
+          <button onClick={() => change({ ...request, style: "" })}>
+            {request.style}
+            <X />
+          </button>
+        )}
+        <button aria-label="Editar filtros" onClick={() => setFilters(request)}>
+          <SlidersHorizontal />
+        </button>
+      </div>
+      {request.unknown.length > 0 && (
+        <p role="status">
+          No se aplicará «{request.unknown.join(" ")}». Puedes editar los
+          filtros.
+        </p>
+      )}
+      {result?.error && <p role="alert">{result.error}</p>}
+      {items ? (
+        <>
+          <Composition items={items} swap={setSwapping} />
+          <button className={s.primary} onClick={() => setSaving(true)}>
             Guardar conjunto
           </button>
-        </form>
+        </>
       ) : (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            review();
-          }}
-        >
-          <label>
-            ¿Qué te apetece llevar?
-            <textarea
-              rows={3}
-              value={text}
-              placeholder="Algo casual para cenar con mi camisa blanca y sin zapatillas"
-              onChange={(event) => {
-                setText(event.target.value);
-                setRequest(undefined);
-                setError("");
-              }}
-            />
-          </label>
-          {request && (
-            <Filters
-              request={request}
-              change={(next) => {
-                setRequest(next);
-                setError("");
-              }}
-            />
-          )}
-          {error && <p role="alert">{error}</p>}
-          <button className={s.primary}>
-            {request ? (
-              <>
-                <Sparkles />
-                Ver propuesta
-              </>
-            ) : (
-              <>
-                Revisar filtros <ArrowRight />
-              </>
-            )}
+        !applied && (
+          <button className={s.primary} onClick={() => setApplied(true)}>
+            Crear propuesta
           </button>
-        </form>
+        )
       )}
-    </div>
+      {filters && (
+        <Modal title="Editar filtros" close={() => setFilters(undefined)}>
+          <div className={s.list}>
+            <Filters request={filters} change={setFilters} />
+            <button
+              className={s.primary}
+              disabled={filters.rules.some((rule) => !rule.kind && !rule.color)}
+              onClick={() => {
+                change(filters);
+                setApplied(true);
+                setFilters(undefined);
+              }}
+            >
+              Aplicar filtros
+            </button>
+          </div>
+        </Modal>
+      )}
+      {swapping && items && (
+        <Swap
+          item={swapping}
+          options={swapOptions(data.garments, items, swapping, request.rules)}
+          close={() => setSwapping(undefined)}
+          apply={(replacement) => {
+            setChosen(
+              items.map((item) =>
+                item.id === swapping.id ? replacement : item,
+              ),
+            );
+            setSwapping(undefined);
+          }}
+        />
+      )}
+      {saving && (
+        <Modal title="Guardar conjunto" close={() => setSaving(false)}>
+          <form
+            className={s.list}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void save();
+            }}
+          >
+            <p>{items?.map((item) => item.name).join(" · ")}</p>
+            <label>
+              Nombre del conjunto
+              <input
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Cena del viernes"
+              />
+            </label>
+            {demo && (
+              <p>
+                Al guardar conservarás las prendas del ejemplo en tu armario.
+              </p>
+            )}
+            <button className={s.primary} disabled={!name.trim()}>
+              Guardar
+            </button>
+          </form>
+        </Modal>
+      )}
+    </section>
   );
 }
 
@@ -306,40 +424,33 @@ export function Saved({ data, update, navigate }: Props) {
       });
   }
   return (
-    <>
-      <div className={s.toolbar}>
+    <section className={s.saved}>
+      <div className={s.heading}>
         <h1>Guardados</h1>
-        <button
-          className={s.primary}
-          onClick={() => navigate("Crear conjunto")}
-        >
+        <button onClick={() => navigate("Crear")}>
           <Plus />
           Crear conjunto
         </button>
       </div>
       {!data.outfits.length ? (
-        <div className={s.empty}>
-          <Bookmark />
-          <strong>Aún no hay conjuntos guardados</strong>
-        </div>
+        <div className={s.empty}>Aún no hay conjuntos guardados.</div>
       ) : (
-        <div className={s.grid}>
+        <div className={s.gallery}>
           {data.outfits.map((outfit) => (
             <article key={outfit.id}>
-              <div className={s.row}>
-                <strong>{outfit.name}</strong>
-                <button
-                  aria-label={"Eliminar " + outfit.name}
-                  onClick={() => remove(outfit)}
-                >
-                  <Trash2 />
-                </button>
-              </div>
-              <p className={s.meta}>
-                {outfit.garmentIds.map((id) => byId.get(id)?.name).join(" · ")}
-              </p>
-              <button className={s.link} onClick={() => setOpen(outfit)}>
-                Abrir <ArrowRight />
+              <button className={s.card} onClick={() => setOpen(outfit)}>
+                <div className={s.thumbs}>
+                  {outfit.garmentIds.map((id) => (
+                    <Photo key={id} item={byId.get(id)!} />
+                  ))}
+                </div>
+                <span>{outfit.name}</span>
+              </button>
+              <button
+                aria-label={"Eliminar " + outfit.name}
+                onClick={() => remove(outfit)}
+              >
+                <Trash2 />
               </button>
             </article>
           ))}
@@ -349,13 +460,14 @@ export function Saved({ data, update, navigate }: Props) {
         <Modal title={open.name} close={() => setOpen(undefined)}>
           <div className={s.list}>
             {open.garmentIds.map((id) => (
-              <article key={id}>
-                <Item item={byId.get(id)!} />
-              </article>
+              <div className={s.savedItem} key={id}>
+                <Photo item={byId.get(id)!} />
+                {byId.get(id)!.name}
+              </div>
             ))}
           </div>
         </Modal>
       )}
-    </>
+    </section>
   );
 }

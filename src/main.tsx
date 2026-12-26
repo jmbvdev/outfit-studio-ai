@@ -1,21 +1,45 @@
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Shirt, Sparkles, Bookmark } from "lucide-react";
+import { Shirt, Sparkle, Bookmark, Plus, Search } from "lucide-react";
 import { Planner, Saved } from "./Planner";
 import "@fontsource-variable/dm-sans";
-import "@fontsource/dm-serif-display/latin-400.css";
+import "@fontsource/instrument-serif/latin-400.css";
 import { load, save, type Wardrobe } from "./storage";
 import { Closet } from "./Closet";
+import { parseGarment } from "./garments";
 import s from "./Studio.module.css";
 
+const screens = [
+  ["Armario", Shirt],
+  ["Crear", Sparkle],
+  ["Guardados", Bookmark],
+] as const;
+const examples = [
+  "Camisa blanca",
+  "Pantalón burdeos",
+  "Mocasines negros",
+  "Vaqueros azules",
+  "Bolso negro",
+  "Chaqueta camel",
+  "Botines marrones",
+  "Sandalias negras",
+  "Zapatillas blancas",
+].map(parseGarment);
 function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
   const [record, setRecord] = useState(initial);
-  const [page, setPage] = useState("Mi armario");
-  const screens = [
-    ["Mi armario", Shirt],
-    ["Crear conjunto", Sparkles],
-    ["Guardados", Bookmark],
-  ] as const;
+  const [page, setPage] = useState("Armario");
+  const [adding, setAdding] = useState(false);
+  const [search, setSearch] = useState(false);
+  const demo = record.revision === 0;
+  const data = demo ? { garments: examples, outfits: [] } : record.data;
+  function navigate(next: string) {
+    setPage(next);
+    window.scrollTo(0, 0);
+    if (next === "Crear")
+      requestAnimationFrame(() =>
+        document.getElementById("request")?.focus({ preventScroll: true }),
+      );
+  }
   async function update(data: Wardrobe) {
     try {
       setRecord(await save(record.revision, data));
@@ -29,19 +53,17 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
       return false;
     }
   }
+
   return (
     <>
-      <header>
+      <header className={page === "Crear" ? s.creating : ""}>
         <div className={s.wrap}>
-          <div className={s.logo}>
-            <Shirt size={32} />
-            Outfit Studio <small>AI</small>
-          </div>
+          <div className={s.logo}>vesti.ai</div>
           <nav>
             {screens.map(([name, Icon]) => (
               <button
                 key={name}
-                onClick={() => setPage(name)}
+                onClick={() => navigate(name)}
                 aria-current={page === name ? "page" : undefined}
               >
                 <Icon />
@@ -49,15 +71,52 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
               </button>
             ))}
           </nav>
+          <div className={s.actions}>
+            <button
+              className={s.mobile}
+              aria-label="Buscar"
+              onClick={() => {
+                navigate("Armario");
+                setSearch(!search);
+              }}
+            >
+              <Search />
+            </button>
+            <button
+              aria-label="Añadir prendas"
+              className={s.add}
+              onClick={() => {
+                navigate("Armario");
+                setAdding(true);
+              }}
+            >
+              <Plus />
+              <span>Añadir prendas</span>
+            </button>
+          </div>
         </div>
       </header>
       <main className={s.wrap}>
-        {page === "Mi armario" && <Closet data={record.data} update={update} />}
-        {page === "Crear conjunto" && (
-          <Planner data={record.data} update={update} navigate={setPage} />
-        )}
-        {page === "Guardados" && (
-          <Saved data={record.data} update={update} navigate={setPage} />
+        {page === "Guardados" ? (
+          <Saved data={data} update={update} navigate={navigate} />
+        ) : (
+          <div className={s.workspace} data-page={page}>
+            <Closet
+              data={data}
+              update={update}
+              demo={demo}
+              adding={adding}
+              setAdding={setAdding}
+              search={search}
+            />
+            <Planner
+              key={record.revision}
+              data={data}
+              update={update}
+              navigate={navigate}
+              demo={demo}
+            />
+          </div>
         )}
       </main>
     </>
