@@ -42,7 +42,9 @@ Try “cena de trabajo con lluvia a 8 °C” and “paseo a 30 grados”. Temper
 
 To make a variant, open an outfit in **Guardados** and choose **Duplicar conjunto**. The app saves a separate copy with the same wardrobe links, pending pieces, and filters, then opens it for editing. Cancelling an edit keeps the saved copy.
 
-Choose **Comparar conjuntos** in a saved outfit to see which pieces were swapped, added, or removed. New variants open their original by default, even if it has been renamed. From an original, the comparison opens its newest variant when available. For earlier copies or when the original has been deleted, choose another saved outfit. Manual comparisons pair different pieces only when there is one unmatched item from each outfit in the same category.
+Linked variants appear under their original in **Guardados**. Choose **Comparar** beside a variant to see what was swapped, added, or removed from that original. Copies of variants stay in the same group. Deleting the original keeps the variants in **Guardados**.
+
+You can also choose **Comparar conjuntos** inside a saved outfit. New variants open their original by default, even if it has been renamed. From an original, the comparison opens its newest variant when available. Earlier copies without a saved link remain standalone. To compare one, choose the original manually. You can also choose a different reference when the original has been deleted. Manual comparisons pair different pieces only when there is one unmatched item from each outfit in the same category.
 
 Tap a garment to edit or delete it. The bundled WebP cutouts represent typical garments. Every recognized type has a local cutout. The browser blends a neutral texture with the chosen colors while retaining highlights and shadows. Shapes and fabrics are illustrative. A tag stands in for an unknown shape.
 

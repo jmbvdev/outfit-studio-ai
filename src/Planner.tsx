@@ -2,6 +2,7 @@ import {
   addablePieces,
   addSavedPiece,
   duplicateSavedOutfit,
+  groupSavedOutfits,
   makeSavedOutfit,
   removeSavedPiece,
   ownedAlternatives,
@@ -904,13 +905,76 @@ export function Planner({
   );
 }
 
+function SavedOutfitCard({
+  outfit,
+  wardrobe,
+  open,
+  remove,
+  comparison,
+}: {
+  outfit: Outfit;
+  wardrobe: Map<string, Garment>;
+  open: () => void;
+  remove: () => void;
+  comparison?: { originalName: string; open: () => void };
+}) {
+  const pieces = savedPieces(outfit, wardrobe);
+  const missing = pieces.filter((piece) => !piece.owned).length;
+  return (
+    <article className={comparison ? s.savedVariant : undefined}>
+      <button type="button" className={s.card} onClick={open}>
+        <div className={s.thumbs}>
+          {pieces.slice(0, comparison ? 3 : 5).map(({ item, owned }) => (
+            <Photo
+              key={(owned ? "owned-" : "pending-") + item.id}
+              item={item}
+            />
+          ))}
+        </div>
+        <span>
+          {outfit.name}
+          {pieces.length > 5 && !missing && (
+            <small className={s.savedCounts}>{pieces.length} prendas</small>
+          )}
+          {missing > 0 && (
+            <small className={s.savedCounts}>
+              {pieces.length - missing} en tu armario · {missing}{" "}
+              {missing === 1 ? "pendiente" : "pendientes"}
+            </small>
+          )}
+        </span>
+      </button>
+      {comparison && (
+        <button
+          type="button"
+          className={s.trySample}
+          aria-label={`Comparar ${outfit.name} con ${comparison.originalName}`}
+          onClick={comparison.open}
+        >
+          Comparar
+        </button>
+      )}
+      <button
+        type="button"
+        className={s.savedDelete}
+        aria-label={"Eliminar " + outfit.name}
+        onClick={remove}
+      >
+        <Trash2 />
+      </button>
+    </article>
+  );
+}
+
 export function Saved({ data, update, navigate }: Props) {
   const [selection, setSelection] = useState<{
     id: string;
     startEditing?: boolean;
+    compareWith?: string;
   }>();
   const open = data.outfits.find((outfit) => outfit.id === selection?.id);
   const byId = new Map(data.garments.map((item) => [item.id, item]));
+  const groups = groupSavedOutfits(data.outfits);
   async function duplicate(outfit: Outfit) {
     const copy = duplicateSavedOutfit(
       outfit,
@@ -923,9 +987,13 @@ export function Saved({ data, update, navigate }: Props) {
   }
 
   function remove(outfit: Outfit) {
+    const hasVariants = data.outfits.some(
+      ({ variantOf }) => variantOf === outfit.id,
+    );
     if (
       window.confirm(
-        "¿Eliminar el conjunto «" + outfit.name + "»? Conservarás las prendas.",
+        `¿Eliminar el conjunto «${outfit.name}»? Conservarás las prendas.` +
+          (hasVariants ? " Sus variantes seguirán en Guardados." : ""),
       )
     )
       void update({
@@ -948,47 +1016,41 @@ export function Saved({ data, update, navigate }: Props) {
         <div className={s.empty}>Aún no hay conjuntos guardados.</div>
       ) : (
         <div className={s.gallery}>
-          {data.outfits.map((outfit) => {
-            const pieces = savedPieces(outfit, byId);
-            const missing = pieces.filter((piece) => !piece.owned).length;
-            return (
-              <article key={outfit.id}>
-                <button
-                  className={s.card}
-                  onClick={() => setSelection({ id: outfit.id })}
-                >
-                  <div className={s.thumbs}>
-                    {pieces.slice(0, 5).map(({ item, owned }) => (
-                      <Photo
-                        key={(owned ? "owned-" : "pending-") + item.id}
-                        item={item}
-                      />
+          {groups.map(({ original, variants }) => (
+            <div className={s.savedGroup} key={original.id}>
+              <SavedOutfitCard
+                outfit={original}
+                wardrobe={byId}
+                open={() => setSelection({ id: original.id })}
+                remove={() => remove(original)}
+              />
+              {variants.length > 0 && (
+                <div className={s.savedVariants}>
+                  <h2>Variantes</h2>
+                  <ul aria-label={`Variantes de ${original.name}`}>
+                    {variants.map((variant) => (
+                      <li key={variant.id}>
+                        <SavedOutfitCard
+                          outfit={variant}
+                          wardrobe={byId}
+                          open={() => setSelection({ id: variant.id })}
+                          remove={() => remove(variant)}
+                          comparison={{
+                            originalName: original.name,
+                            open: () =>
+                              setSelection({
+                                id: variant.id,
+                                compareWith: original.id,
+                              }),
+                          }}
+                        />
+                      </li>
                     ))}
-                  </div>
-                  <span>
-                    {outfit.name}
-                    {pieces.length > 5 && !missing && (
-                      <small className={s.savedCounts}>
-                        {pieces.length} prendas
-                      </small>
-                    )}
-                    {missing > 0 && (
-                      <small className={s.savedCounts}>
-                        {pieces.length - missing} en tu armario · {missing}{" "}
-                        {missing === 1 ? "pendiente" : "pendientes"}
-                      </small>
-                    )}
-                  </span>
-                </button>
-                <button
-                  aria-label={"Eliminar " + outfit.name}
-                  onClick={() => remove(outfit)}
-                >
-                  <Trash2 />
-                </button>
-              </article>
-            );
-          })}
+                  </ul>
+                </div>
+              )}
+            </div>
+          ))}
         </div>
       )}
       {open && (
@@ -998,6 +1060,7 @@ export function Saved({ data, update, navigate }: Props) {
           outfits={data.outfits}
           wardrobe={byId}
           startEditing={selection?.startEditing}
+          compareWith={selection?.compareWith}
           close={() => setSelection(undefined)}
           duplicate={() => duplicate(open)}
           save={(next) =>
@@ -1019,6 +1082,7 @@ function SavedOutfitDetail({
   outfits,
   wardrobe,
   startEditing,
+  compareWith,
   close,
   duplicate,
   save,
@@ -1027,12 +1091,13 @@ function SavedOutfitDetail({
   outfits: Outfit[];
   wardrobe: Map<string, Garment>;
   startEditing?: boolean;
+  compareWith?: string;
   close: () => void;
   duplicate: () => Promise<void>;
   save: (next: Outfit) => Promise<boolean>;
 }) {
   const [draft, setDraft] = useState(() => (startEditing ? outfit : undefined));
-  const [comparing, setComparing] = useState(false);
+  const [comparing, setComparing] = useState(!!compareWith);
   const [picker, setPicker] = useState<
     { type: "add" } | { type: "swap"; piece: OutfitPiece }
   >();
@@ -1100,6 +1165,10 @@ function SavedOutfitDetail({
 
   function exit() {
     if (saving) return;
+    if (compareWith) {
+      close();
+      return;
+    }
     if (comparing) {
       setComparing(false);
       requestAnimationFrame(() => compareButton.current?.focus());
@@ -1138,6 +1207,7 @@ function SavedOutfitDetail({
           outfit={outfit}
           outfits={outfits}
           wardrobe={wardrobe}
+          compareWith={compareWith}
           back={exit}
         />
       ) : draft && picker?.type === "add" ? (

@@ -600,10 +600,12 @@ fieldset select,
 .saved article {
   position: relative;
 }
-.saved article > button:last-child {
+.savedDelete {
   position: absolute;
   bottom: 4px;
   right: 5px;
+  min-width: 44px;
+  min-height: 44px;
 }
 .saved .card > span {
   margin-right: 48px;
@@ -1346,6 +1348,66 @@ fieldset select,
   font-size: 13px;
   font-weight: 400;
 }
+.savedGroup {
+  min-width: 0;
+  align-self: start;
+}
+
+.savedVariants {
+  margin: 12px 0 0 8px;
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+}
+
+.savedVariants h2 {
+  margin: 0 0 8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.savedVariants ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.savedVariant {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.savedVariant .card {
+  grid-column: 1 / -1;
+  border-radius: 11px 11px 0 0;
+}
+
+.savedVariant .thumbs {
+  height: 74px;
+  padding: 6px;
+}
+
+.savedVariant .card > span {
+  margin: 0 10px 10px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.savedVariant > .trySample {
+  justify-self: start;
+  max-width: 100%;
+  padding-inline: 5px;
+  overflow-wrap: anywhere;
+}
+
+.savedVariant > .savedDelete {
+  position: static;
+}
+
 .savedDetail {
   padding: 4px 0 20px;
 }

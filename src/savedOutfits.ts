@@ -87,6 +87,45 @@ export function duplicateSavedOutfit(
   return { ...structuredClone(outfit), id, name, variantOf: outfit.id };
 }
 
+export function outfitAncestors(
+  outfit: Outfit,
+  byId: ReadonlyMap<string, Outfit>,
+): string[] {
+  const seen = new Set([outfit.id]);
+  const ancestors: string[] = [];
+  let parentId = outfit.variantOf;
+  while (parentId) {
+    const parent = byId.get(parentId);
+    if (!parent) break;
+    if (seen.has(parentId)) return [];
+    seen.add(parentId);
+    ancestors.push(parentId);
+    parentId = parent.variantOf;
+  }
+  return ancestors;
+}
+
+export function groupSavedOutfits(outfits: Outfit[]) {
+  const byId = new Map(outfits.map((outfit) => [outfit.id, outfit]));
+  const originals: Outfit[] = [];
+  const variantsByOriginal = new Map<string, Outfit[]>();
+  for (const outfit of outfits) {
+    const ancestors = outfitAncestors(outfit, byId);
+    const originalId = ancestors[ancestors.length - 1];
+    if (!originalId) {
+      originals.push(outfit);
+    } else {
+      const variants = variantsByOriginal.get(originalId) ?? [];
+      variants.push(outfit);
+      variantsByOriginal.set(originalId, variants);
+    }
+  }
+  return originals.map((original) => ({
+    original,
+    variants: variantsByOriginal.get(original.id) ?? [],
+  }));
+}
+
 function samePiece(garment: Garment, suggestion: Garment) {
   return (
     garment.kind === suggestion.kind &&
@@ -143,6 +182,7 @@ export function compareSavedOutfits(
   original: Outfit,
   variant: Outfit,
   wardrobe: Map<string, Garment>,
+  related = variant.variantOf === original.id,
 ) {
   const before = savedPieces(original, wardrobe);
   const after = savedPieces(variant, wardrobe);
@@ -150,7 +190,6 @@ export function compareSavedOutfits(
   const afterIds = new Set(after.map(({ item }) => item.id));
   const removed = before.filter(({ item }) => !afterIds.has(item.id));
   const added = after.filter(({ item }) => !beforeIds.has(item.id));
-  const related = variant.variantOf === original.id;
   const beforeKey = related
     ? (piece: SavedPiece) => slotFor(original, storedPieceId(piece))
     : (piece: SavedPiece) => kinds[piece.item.kind][0];
