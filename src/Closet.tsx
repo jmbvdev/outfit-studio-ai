@@ -9,6 +9,7 @@ import {
   completeReview,
   photoReview,
   reviewPhotoIntake,
+  samePhoto,
   type ReviewGarment,
 } from "./photoReview";
 import { GarmentClassification, GarmentFields } from "./GarmentFields";
@@ -35,6 +36,7 @@ import { matchesColor } from "./colors";
 import { ColorOptions } from "./ColorOptions";
 import { KindOptions } from "./KindOptions";
 import { Photo } from "./Catalog";
+import { wardrobeDisplay } from "./wardrobeDisplay";
 import type { Wardrobe } from "./storage";
 import { Modal } from "./Modal";
 import s from "./Studio.module.css";
@@ -88,6 +90,7 @@ export function Closet({
   const [group, setGroup] = useState("");
   const [color, setColor] = useState<Color | "">("");
   const [filters, setFilters] = useState(false);
+  const [comparePhotos, setComparePhotos] = useState(false);
   const [busy, setBusy] = useState(false);
   const [cropping, setCropping] = useState<{
     id: string;
@@ -122,6 +125,11 @@ export function Closet({
     );
   }, [searchTerm, data.garments, gender, group, kind, color]);
   const hasFilters = Boolean(group || kind || color || gender);
+  const { labels, shared } = useMemo(
+    () => wardrobeDisplay(data.garments),
+    [data.garments],
+  );
+  const canCompare = !demo && filtered.some((item) => shared.has(item.id));
   function resetFilters() {
     setGender("");
     setQuery("");
@@ -346,6 +354,22 @@ export function Closet({
                     : " prendas encontradas")
                 : ""}
           </p>
+          {canCompare && (
+            <div className={s.photoComparison}>
+              <span>
+                {comparePhotos
+                  ? "Tus fotos guardadas"
+                  : "Hay prendas con la misma referencia."}
+              </span>
+              <button
+                type="button"
+                className={s.trySample}
+                onClick={() => setComparePhotos(!comparePhotos)}
+              >
+                {comparePhotos ? "Ver referencias" : "Ver mis fotos"}
+              </button>
+            </div>
+          )}
           <div className={s.gallery} aria-busy={searching}>
             {filtered.map((item) =>
               demo ? (
@@ -361,13 +385,29 @@ export function Closet({
                   className={s.card}
                   onClick={() => setDraft([item])}
                   id={"garment-" + item.id}
-                  aria-label={"Editar " + item.name}
+                  aria-label={["Editar " + item.name, labels.get(item.id)]
+                    .filter(Boolean)
+                    .join(", ")}
                 >
                   <div className={s.picture}>
-                    <Photo item={item} />
+                    {comparePhotos && shared.has(item.id) ? (
+                      <img
+                        src={item.photo}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <Photo item={item} />
+                    )}
                   </div>
                   <span>
                     {item.name}
+                    {labels.get(item.id) && (
+                      <small className={s.cardDetail}>
+                        {labels.get(item.id)}
+                      </small>
+                    )}
                     {isSampleGarment(item.id) && <small>De ejemplo</small>}
                   </span>
                 </button>
@@ -487,7 +527,9 @@ export function Closet({
           </div>
           {photograph ? (
             <PhotoEntry
-              accept={(intake) => setDraft(reviewPhotoIntake(intake))}
+              accept={(intake) =>
+                setDraft(reviewPhotoIntake(intake, data.garments))
+              }
             />
           ) : (
             <form
@@ -604,6 +646,7 @@ export function Closet({
             )}
             {draft.map((item) => {
               const review = item.review;
+              const existing = review && samePhoto(item, data.garments);
               const source = item.photo ?? review?.original;
               const classification = (
                 <GarmentClassification
@@ -646,6 +689,14 @@ export function Closet({
                       />
                       Guardar {item.name || "esta ficha"}
                     </label>
+                  )}
+                  {existing && (
+                    <p className={s.reviewNote} role="status">
+                      Ya usaste esta foto en «{existing.name}».{" "}
+                      {review?.selected
+                        ? "Si guardas esta ficha tendrás otra prenda."
+                        : "Marca la casilla si quieres guardar otra ficha."}
+                    </p>
                   )}
                   {review && classification}
                   {review && (

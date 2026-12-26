@@ -138,7 +138,7 @@ export function GarmentClassification({
           referencias y guardar la ficha.
         </p>
       )}
-      {review && !confirmCategory && (
+      {review && !confirmCategory && !review.needsCategory && (
         <p className={s.reviewNote}>
           {item.gender === "Unisex"
             ? "Unisex prioriza cortes neutros cuando están disponibles."

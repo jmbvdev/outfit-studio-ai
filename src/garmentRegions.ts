@@ -221,8 +221,14 @@ export function garmentRegions(
       extraComponents.set(label, components);
     }
   }
-  for (const [label, { pixels, bounds }] of regions) {
-    if (isClipped(pixels, bounds, width, height)) regions.delete(label);
+  let partialTop: GarmentRegion | undefined;
+  for (const [label, region] of regions) {
+    if (!isClipped(region.pixels, region.bounds, width, height)) continue;
+    // A close camera shot may cut through the sleeves or hem. Keep only a
+    // substantial, confident top for opt-in review, never a small fragment.
+    if (!flatLay && label === 4 && region.pixels.length >= size * 0.1)
+      partialTop = region;
+    regions.delete(label);
   }
 
   // Prefer two complete components. Weaker predictions or two identical
@@ -344,6 +350,7 @@ export function garmentRegions(
     upper.bounds.bottom - handBottom >=
       (upper.bounds.bottom - upper.bounds.top) * 0.26;
   return {
+    partialTop: separated.length ? undefined : partialTop,
     regions: separated.sort((a, b) => a.bounds.top - b.bounds.top),
     primaryRegions: [...regions.values()].sort(
       (a, b) => a.bounds.top - b.bounds.top,

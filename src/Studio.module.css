@@ -248,6 +248,27 @@ textarea::placeholder {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(9px, 1vw, 18px);
 }
+.photoComparison {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.photoComparison button {
+  flex: none;
+  padding-inline: 0;
+  font-size: inherit;
+}
+.card .cardDetail {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: #555;
+  letter-spacing: normal;
+}
 .card {
   background: var(--pearl);
   width: 100%;
@@ -1104,10 +1125,13 @@ fieldset .reviewSelection {
   display: grid;
   gap: 12px;
 }
+.cameraHint {
+  font-size: 15px;
+}
 .camera video {
   display: block;
   width: 100%;
-  max-height: min(60dvh, 550px);
+  max-height: min(60dvh, 100dvh - 280px, 550px);
   object-fit: contain;
   background: #111;
   border-radius: 14px;
@@ -1456,6 +1480,9 @@ fieldset .reviewSelection {
   }
   .camera {
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .cameraHint {
+    display: none;
   }
   .cameraActions {
     flex-direction: column-reverse;

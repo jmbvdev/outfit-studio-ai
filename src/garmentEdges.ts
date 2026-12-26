@@ -89,3 +89,43 @@ export function regionOpacity(
   if (visiblePixels < detectedArea * 0.72) return;
   return { box, alpha };
 }
+
+// A close-up of plain fabric can leave holes in the mask near the sleeves.
+// Only extend a consistent fabric color from connected, high-confidence pixels.
+export function recoverFabric(alpha: Uint8ClampedArray, pixels: ImageData) {
+  const { width, data } = pixels;
+  const sums = [0, 0, 0];
+  let count = 0;
+  for (let i = 0; i < alpha.length; i++) {
+    if (alpha[i] < 240) continue;
+    for (let c = 0; c < 3; c++) sums[c] += data[i * 4 + c];
+    count++;
+  }
+  if (!count) return;
+  const mean = sums.map((sum) => sum / count);
+  const similar = (i: number) =>
+    Math.abs(data[4 * i] - data[4 * i + 2] - (mean[0] - mean[2])) < 22 &&
+    Math.abs(data[4 * i] - mean[0]) < 32 &&
+    Math.abs(data[4 * i + 1] - mean[1]) < 32 &&
+    Math.abs(data[4 * i + 2] - mean[2]) < 32;
+  const queue = new Uint32Array(alpha.length);
+  const seen = new Uint8Array(alpha.length);
+  let tail = 0;
+  function visit(i: number) {
+    if (i < 0 || i >= seen.length || seen[i] || !similar(i)) return;
+    seen[i] = 1;
+    queue[tail++] = i;
+  }
+  for (let i = 0; i < alpha.length; i++) if (alpha[i] >= 240) visit(i);
+  if (tail < count * 0.8) return;
+  const seeds = tail;
+  for (let head = 0; head < tail; head++) {
+    const i = queue[head];
+    if (i % width) visit(i - 1);
+    if ((i + 1) % width) visit(i + 1);
+    visit(i - width);
+    visit(i + width);
+    if (tail > seeds * 1.5) return;
+  }
+  for (let i = seeds; i < tail; i++) alpha[queue[i]] = 255;
+}

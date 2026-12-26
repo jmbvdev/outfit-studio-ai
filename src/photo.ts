@@ -3,6 +3,7 @@ import type { Kind } from "./garments";
 
 export type PhotoDraft = {
   photo: string;
+  partial?: boolean;
   name: string;
   colors?: PhotoColors;
   suggestedDetails?: string[];

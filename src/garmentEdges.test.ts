@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { regionOpacity } from "./garmentEdges";
+import { recoverFabric, regionOpacity } from "./garmentEdges";
 import type { GarmentRegion } from "./garmentRegions";
 
 const width = 8;
@@ -7,6 +7,17 @@ const height = 5;
 const photoWidth = 96;
 const photoHeight = 60;
 const size = width * height;
+
+test("fills small connected holes in plain fabric but avoids disconnected clutter and background spill", () => {
+  const alpha = new Uint8ClampedArray([255, 0, 255, 255, 0, 0]);
+  const data = new Uint8ClampedArray(24);
+  data[16] = 200;
+  recoverFabric(alpha, { width: 6, data } as ImageData);
+  expect([...alpha]).toEqual([255, 255, 255, 255, 0, 0]);
+  alpha.fill(0, 2);
+  recoverFabric(alpha, { width: 6, data } as ImageData);
+  expect([...alpha]).toEqual([255, 255, 0, 0, 0, 0]);
+});
 
 const region: GarmentRegion = {
   kind: "Parte de arriba",

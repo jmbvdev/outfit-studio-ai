@@ -122,23 +122,28 @@ export function PhotoReviewPicture({
             {finishLabels.get(availableReference.base)}
           </p>
         )}
-      <div
-        role="radiogroup"
-        aria-label="Imagen para la ficha"
-        className={s.photoOptions}
-      >
-        {options.map(({ value, label }) => (
-          <label key={value}>
-            <input
-              type="radio"
-              name={"photo-" + item.id}
-              checked={value === selected}
-              onChange={() => onChoice(value)}
-            />
-            {label}
-          </label>
-        ))}
-      </div>
+      {options.length > 1 && (
+        <div
+          role="radiogroup"
+          aria-label="Imagen para la ficha"
+          className={s.photoOptions}
+        >
+          {options.map(({ value, label }) => (
+            <label key={value}>
+              <input
+                type="radio"
+                name={"photo-" + item.id}
+                checked={value === selected}
+                onChange={() => onChoice(value)}
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+      )}
+      {!availableReference && review.needsCategory && (
+        <p>Elige una categoría o escribe el nombre para ver referencias.</p>
+      )}
       {selected === "reference" && review.texture && (
         <label className={s.reviewSelection}>
           <input
