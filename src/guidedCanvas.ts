@@ -10,12 +10,6 @@ function canvas(width: number, height: number) {
   return ctx;
 }
 
-export function decodedPixels(image: HTMLImageElement) {
-  const ctx = canvas(image.naturalWidth, image.naturalHeight);
-  ctx.drawImage(image, 0, 0);
-  return ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height);
-}
-
 export function guidedPixels(image: HTMLImageElement) {
   const size = 1024;
   const fit = photoFit(image.naturalWidth, image.naturalHeight);
@@ -37,18 +31,27 @@ export function guidedPixels(image: HTMLImageElement) {
   return input;
 }
 
-export function encodeGuidedMask(image: HTMLImageElement, mask: Uint8Array) {
-  const width = image.naturalWidth;
-  const height = image.naturalHeight;
-  const alpha = canvas(width, height);
-  const pixels = alpha.createImageData(width, height);
-  let left = width,
-    top = height,
+export function maskedPhoto(
+  image: HTMLImageElement | HTMLCanvasElement,
+  mask: Uint8Array,
+  maskWidth?: number,
+  maskHeight?: number,
+) {
+  const width =
+    image instanceof HTMLCanvasElement ? image.width : image.naturalWidth;
+  const height =
+    image instanceof HTMLCanvasElement ? image.height : image.naturalHeight;
+  const columns = maskWidth ?? width;
+  const rows = maskHeight ?? height;
+  const alpha = canvas(columns, rows);
+  const pixels = alpha.createImageData(columns, rows);
+  let left = columns,
+    top = rows,
     right = 0,
     bottom = 0;
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const index = y * width + x;
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < columns; x++) {
+      const index = y * columns + x;
       if (!mask[index]) continue;
       pixels.data[4 * index + 3] = 255;
       left = Math.min(left, x);
@@ -57,16 +60,21 @@ export function encodeGuidedMask(image: HTMLImageElement, mask: Uint8Array) {
       bottom = Math.max(bottom, y);
     }
   }
-  if (right <= left || bottom <= top) throw new Error("Empty crop");
+  if (mask.length !== columns * rows || left === columns)
+    throw new Error("Empty crop");
   alpha.putImageData(pixels, 0, 0);
-  const x = Math.max(0, left - 2);
-  const y = Math.max(0, top - 2);
+  const x = Math.max(0, Math.floor((left * width) / columns) - 2);
+  const y = Math.max(0, Math.floor((top * height) / rows) - 2);
   const ctx = canvas(
-    Math.min(width, right + 3) - x,
-    Math.min(height, bottom + 3) - y,
+    Math.min(width, Math.ceil(((right + 1) * width) / columns) + 2) - x,
+    Math.min(height, Math.ceil(((bottom + 1) * height) / rows) + 2) - y,
   );
   ctx.drawImage(image, -x, -y);
   ctx.globalCompositeOperation = "destination-in";
-  ctx.drawImage(alpha.canvas, -x, -y);
-  return encodePhoto(ctx.canvas);
+  ctx.drawImage(alpha.canvas, -x, -y, width, height);
+  return ctx.canvas;
+}
+
+export function encodeGuidedMask(image: HTMLImageElement, mask: Uint8Array) {
+  return encodePhoto(maskedPhoto(image, mask));
 }

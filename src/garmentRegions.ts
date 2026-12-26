@@ -1,0 +1,160 @@
+import type { Kind } from "./garments";
+
+// SegFormer B0 label IDs from the ATR training dataset.
+const classes = {
+  1: "Sombrero",
+  4: "Parte de arriba",
+  5: "Falda",
+  6: "Pantalón",
+  7: "Vestido",
+  9: "Zapatos",
+  10: "Zapatos",
+  16: "Bolso",
+  17: "Bufanda",
+} as const satisfies Record<number, Kind | "Parte de arriba">;
+
+export type RegionKind = (typeof classes)[keyof typeof classes];
+type Bounds = { left: number; top: number; right: number; bottom: number };
+export type GarmentRegion = {
+  kind: RegionKind;
+  pixels: number[];
+  bounds: Bounds;
+};
+
+function isClipped(
+  pixels: number[],
+  { left, top, right, bottom }: Bounds,
+  width: number,
+  height: number,
+) {
+  const edgeCount = [0, 0, 0, 0];
+  for (const index of pixels) {
+    const x = index % width;
+    const y = Math.floor(index / width);
+    if (x === 0) edgeCount[0]++;
+    if (x === width - 1) edgeCount[1]++;
+    if (y === 0) edgeCount[2]++;
+    if (y === height - 1) edgeCount[3]++;
+  }
+  const vertical = Math.max(2, (bottom - top + 1) * 0.06);
+  const horizontal = Math.max(2, (right - left + 1) * 0.06);
+  return edgeCount.some(
+    (count, side) => count >= (side < 2 ? vertical : horizontal),
+  );
+}
+
+export function garmentRegions(
+  logits: Float32Array,
+  width: number,
+  height: number,
+) {
+  const size = width * height;
+  const labels = new Uint8Array(size);
+  const margins = new Float32Array(size);
+  let hands = 0;
+  let handBottom = 0;
+
+  for (let index = 0; index < size; index++) {
+    let best = -Infinity;
+    let second = -Infinity;
+    for (let label = 0; label < 18; label++) {
+      const logit = logits[label * size + index];
+      if (logit > best) {
+        second = best;
+        best = logit;
+        labels[index] = label;
+      } else {
+        second = Math.max(second, logit);
+      }
+    }
+    margins[index] = best - second;
+    if (labels[index] === 14 || labels[index] === 15) {
+      hands++;
+      handBottom = Math.floor(index / width);
+    }
+  }
+
+  const visited = new Uint8Array(size);
+  const regions = new Map<number, GarmentRegion>();
+  for (let index = 0; index < size; index++) {
+    const label = labels[index];
+    const kind = classes[label as keyof typeof classes];
+    if (!kind || visited[index]) continue;
+    const pixels = [index];
+    visited[index] = 1;
+    let left = width,
+      top = height,
+      right = 0,
+      bottom = 0,
+      margin = 0;
+    for (let cursor = 0; cursor < pixels.length; cursor++) {
+      const pixel = pixels[cursor];
+      const x = pixel % width;
+      const y = Math.floor(pixel / width);
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x);
+      bottom = Math.max(bottom, y);
+      margin += margins[pixel];
+      const neighbors = [
+        x > 0 ? pixel - 1 : -1,
+        x < width - 1 ? pixel + 1 : -1,
+        pixel - width,
+        pixel + width,
+      ];
+      for (const neighbor of neighbors) {
+        if (labels[neighbor] === label && !visited[neighbor]) {
+          visited[neighbor] = 1;
+          pixels.push(neighbor);
+        }
+      }
+    }
+    const shoe = kind === "Zapatos";
+    const smallAccessory = label === 1 || label === 16 || label === 17;
+    const minFraction = shoe ? 0.001 : smallAccessory ? 0.005 : 0.008;
+    if (
+      pixels.length < size * minFraction ||
+      margin < pixels.length * (shoe ? 0.8 : 1.25)
+    )
+      continue;
+    if (pixels.length > (regions.get(label)?.pixels.length ?? 0))
+      regions.set(label, {
+        kind,
+        pixels,
+        bounds: { left, top, right, bottom },
+      });
+  }
+  for (const [label, { pixels, bounds }] of regions) {
+    if (isClipped(pixels, bounds, width, height)) regions.delete(label);
+  }
+
+  const leftShoe = regions.get(9);
+  const rightShoe = regions.get(10);
+  regions.delete(9);
+  regions.delete(10);
+  if (leftShoe && rightShoe) {
+    const a = leftShoe.bounds;
+    const b = rightShoe.bounds;
+    regions.set(9, {
+      kind: "Zapatos",
+      pixels: [...leftShoe.pixels, ...rightShoe.pixels],
+      bounds: {
+        left: Math.min(a.left, b.left),
+        top: Math.min(a.top, b.top),
+        right: Math.max(a.right, b.right),
+        bottom: Math.max(a.bottom, b.bottom),
+      },
+    });
+  }
+
+  const upper = regions.get(4);
+  const longLayer =
+    !!upper &&
+    hands >= size * 0.0025 &&
+    upper.bounds.bottom - handBottom >=
+      (upper.bounds.bottom - upper.bounds.top) * 0.26;
+  return {
+    regions: [...regions.values()].sort((a, b) => a.bounds.top - b.bounds.top),
+    longLayer,
+  };
+}
