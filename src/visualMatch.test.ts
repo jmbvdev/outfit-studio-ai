@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { textureHint, visualSignature, visualDistance } from "./visualMatch";
-import { referencesFor } from "./catalogReference";
+import { needsCategoryConfirmation, referencesFor } from "./catalogReference";
 import { completeReview, photoReview } from "./photoReview";
 import index from "./catalogIndex.json";
 
@@ -113,6 +113,49 @@ it("keeps checkered shirts out of the shortlist when only wrinkles are visible",
     referencesFor({ ...shirt, details: "denim" })[0].base,
   );
   expect(referencesFor({ ...shirt, details: "cuadros" })[0].base).toBe(52);
+});
+
+it.each(["Vestido", "Vestido camisero", "Falda", "Minifalda"])(
+  "holds back a detected %s in menswear until the category is confirmed",
+  (name) => {
+    const item = photoReview("original", { name, photo: "cutout" });
+    expect(referencesFor(item).length).toBeGreaterThan(0);
+    item.gender = "Masculina";
+    expect(needsCategoryConfirmation(item)).toBe(true);
+    expect(referencesFor(item)).toEqual([]);
+    expect(
+      referencesFor({ ...item, kind: "Otra" }).map((ref) => ref.kind),
+    ).toEqual(["Camisa", "Pantalón", "Camiseta"]);
+    expect(completeReview(item).photo).toBe("cutout");
+    const corrected = referencesFor({ ...item, kind: "Camisa" });
+    expect(corrected.map((ref) => ref.kind)).toEqual([
+      "Camisa",
+      "Camisa",
+      "Camisa",
+    ]);
+    item.review!.detectedKind = undefined;
+    expect(needsCategoryConfirmation(item)).toBe(false);
+    expect(completeReview(item).imageReference?.kind).toBe(name);
+  },
+);
+
+it("favors neutral cuts for unisex garments and keeps unclassified options open", () => {
+  const item = photoReview("original", { name: "Blazer", photo: "cutout" });
+  expect(referencesFor(item).map(({ base }) => base)).toContain(117);
+  item.gender = "Unisex";
+  const references = referencesFor(item);
+  expect(references[0].base).toBe(47);
+  expect(references.some(({ base }) => [117, 118].includes(base))).toBe(false);
+  const unknown = photoReview("original", {
+    name: "Prenda",
+    photo: "crop",
+    candidates: ["Vestido largo", "Falda midi", "Minifalda"],
+  });
+  for (const gender of ["Masculina", "Unisex"] as const) {
+    expect(
+      referencesFor({ ...unknown, gender }).map(({ kind }) => kind),
+    ).toEqual(["Camisa", "Pantalón", "Camiseta"]);
+  }
 });
 
 it("filters every fallback and variant by the selected cut while keeping explicit categories", () => {

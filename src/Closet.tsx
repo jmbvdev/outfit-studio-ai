@@ -11,7 +11,7 @@ import {
   reviewPhotoIntake,
   type ReviewGarment,
 } from "./photoReview";
-import { GarmentFields } from "./GarmentFields";
+import { GarmentClassification, GarmentFields } from "./GarmentFields";
 import { genders, type Gender } from "./preferences";
 import {
   useDeferredValue,
@@ -583,6 +583,12 @@ export function Closet({
             {draft.map((item) => {
               const review = item.review;
               const source = item.photo ?? review?.original;
+              const classification = (
+                <GarmentClassification
+                  item={item}
+                  change={(patch) => change(item.id, patch)}
+                />
+              );
               const detailField = (
                 <label>
                   Detalles
@@ -619,6 +625,7 @@ export function Closet({
                       Guardar {item.name || "esta ficha"}
                     </label>
                   )}
+                  {review && classification}
                   {review && cropping?.id !== item.id && (
                     <PhotoReviewPicture
                       item={item}
@@ -635,7 +642,11 @@ export function Closet({
                             !item.name.trim() || item.name === item.original
                               ? kind
                               : item.name,
-                          review: { ...review, chosenBase },
+                          review: {
+                            ...review,
+                            chosenBase,
+                            detectedKind: undefined,
+                          },
                         })
                       }
                       onChoice={(choice, chosenBase = review.chosenBase) =>
@@ -775,19 +786,7 @@ export function Closet({
                       }
                     />
                   </label>
-                  <label>
-                    Categoría
-                    <select
-                      value={item.kind}
-                      onChange={(e) =>
-                        change(item.id, {
-                          kind: e.target.value as Garment["kind"],
-                        })
-                      }
-                    >
-                      <KindOptions allowUnknown />
-                    </select>
-                  </label>
+                  {!review && classification}
                   <label>
                     Color
                     <select

@@ -154,13 +154,32 @@ type MatchItem = Garment & {
     signature?: number[];
     chosenBase?: number;
     candidates?: Kind[];
+    detectedKind?: Kind;
     texture?: string;
     useTexture?: boolean;
   };
 };
 type Match = CatalogReference & { base: number };
 
+function skirtOrDress(kind: Kind) {
+  return (
+    kind.startsWith("Vestido") ||
+    kind.startsWith("Falda") ||
+    kind === "Minifalda"
+  );
+}
+
+// Only ask about a detector guess. A category chosen by the user always wins.
+export function needsCategoryConfirmation(item: MatchItem) {
+  return (
+    item.gender === "Masculina" &&
+    item.review?.detectedKind === item.kind &&
+    skirtOrDress(item.kind)
+  );
+}
+
 function possibleKinds(item: MatchItem): Kind[] {
+  if (needsCategoryConfirmation(item)) return [];
   if (item.kind === "Complemento") return ["Bolso", "Cinturón", "Pañuelo"];
   if (item.kind !== "Otra") return [item.kind];
   const named = tokenize(item.name).flatMap(({ kind }) =>
@@ -173,14 +192,10 @@ function possibleKinds(item: MatchItem): Kind[] {
         ? ["Camisa", "Camiseta", "Jersey"]
         : ["Camisa", "Pantalón", "Vestido"];
   const guesses = [...(item.review?.candidates ?? []), ...family];
-  // Only constrain guesses. Keep the category or name the user chose.
-  if (item.gender === "Masculina") {
+  if (item.gender === "Masculina" || item.gender === "Unisex") {
     guesses.push(item.original === "Prenda inferior" ? "Vaquero" : "Camiseta");
     return [
-      ...new Set([
-        ...named,
-        ...guesses.filter((kind) => kind !== "Vestido" && kind !== "Falda"),
-      ]),
+      ...new Set([...named, ...guesses].filter((kind) => !skirtOrDress(kind))),
     ];
   }
   return [...new Set([...named, ...guesses])];
@@ -298,9 +313,18 @@ function rankCuts(item: MatchItem): Match[] {
   const ranked = Array.from(candidates).flatMap(([source, traits]) => {
     if (plainShirt && source === 1) return [];
     // Exclude the whole silhouette, including its material variants.
-    if (item.gender === "Masculina" && [113, 116, 117].includes(source))
+    if (
+      item.gender &&
+      item.gender !== "Femenina" &&
+      [113, 116, 117].includes(source)
+    )
       return [];
-    if (item.gender === "Femenina" && [112, 118].includes(source)) return [];
+    if (
+      item.gender &&
+      item.gender !== "Masculina" &&
+      [112, 118].includes(source)
+    )
+      return [];
     if (item.kind === "Camisa" && source === 16 && !weights.has("manga corta"))
       return [];
     if (
@@ -348,7 +372,10 @@ function rankCuts(item: MatchItem): Match[] {
       const finishPenalty =
         finish && !weights.has(finish) ? (ref.pattern ? 0.9 : 0.18) : 0;
       const cutBonus =
-        source === preferredCut && preferredCut !== primary ? 0.8 : 0;
+        source === preferredCut &&
+        (preferredCut !== primary || item.gender === "Unisex")
+          ? 0.8
+          : 0;
       return {
         base: id,
         source,

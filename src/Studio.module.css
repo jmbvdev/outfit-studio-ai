@@ -588,6 +588,14 @@ fieldset label,
   font-size: 14px;
   min-width: 0;
 }
+fieldset label:has(> select) {
+  align-self: end;
+}
+@media (max-width: 359px) {
+  fieldset label:has(> select) {
+    grid-column: 1 / -1;
+  }
+}
 fieldset label:first-of-type,
 fieldset .secondary,
 fieldset label:last-of-type,
