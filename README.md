@@ -86,7 +86,11 @@ Linked variants appear under their original in **Guardados**. Choose **Comparar*
 
 You can also choose **Comparar conjuntos** inside a saved outfit. New variants open their original by default, even if it has been renamed. From an original, the comparison opens its newest variant when available. Earlier copies without a saved link remain standalone. To compare one, choose the original manually. You can also choose a different reference when the original has been deleted. Manual comparisons pair different pieces only when there is one unmatched item from each outfit in the same category.
 
-Tap a garment to edit or delete it. The local catalog has 465 WebP assets. These include 27 color originals, 129 base images and 309 rendered finishes. The finishes reuse existing silhouettes and vary surface grain, weave and highlights. They are illustrative. A tag stands in for an unknown shape.
+Tap a garment to edit or delete it. After deleting a garment or a saved outfit, choose **Deshacer** within 20 seconds to restore it and any affected outfits, variant links and duplicate decisions. The notice stays open while hovered or focused. Only the latest deletion is recoverable, until another wardrobe write, dismissal, reload or entry into the demo. If another tab has updated the wardrobe, the app refuses to overwrite it.
+
+Saved looks show up to five pieces, with variants grouped below the original. Open a card for the full list and pending items.
+
+The local catalog has 465 WebP assets. These include 27 color originals, 129 base images and 309 rendered finishes. The finishes reuse existing silhouettes and vary surface grain, weave and highlights. They are illustrative. A tag stands in for an unknown shape.
 
 Try “media cremallera, canalé” or “media cremallera, lana” on a jacket. Matching uses a small numeric index. Each card requests up to three reference files, and saving records the chosen asset ID. To reproduce the finishes offline, run `node scripts/renderFinishes.mjs` before rebuilding the index. The development scripts use Sharp 0.35.6. Keep existing IDs stable when expanding the catalog.
 

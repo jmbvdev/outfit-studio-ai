@@ -1,4 +1,5 @@
 import { detailText, useTranslator } from "./language";
+import { removeGarments } from "./deletion";
 import { changed, resumeReview } from "./reviewDraft";
 import { GuidedPhoto } from "./GuidedPhoto";
 import { PhotoCrop } from "./PhotoCrop";
@@ -64,12 +65,7 @@ import {
   IntakeComparison,
   type ResolvePair,
 } from "./DuplicateReview";
-import {
-  comparisons,
-  entryIssues,
-  reviewIndex,
-  withoutComparisons,
-} from "./duplicates";
+import { comparisons, entryIssues, reviewIndex } from "./duplicates";
 import type { Wardrobe } from "./storage";
 import { Modal } from "./Modal";
 import s from "./Studio.module.css";
@@ -79,6 +75,7 @@ export type ScreenProps = {
   update: (next: Wardrobe) => Promise<boolean>;
 };
 type Props = ScreenProps & {
+  onRemove: ScreenProps["update"];
   recentIds?: Set<string>;
   onSaved: (ids: Set<string>) => void;
   resolvePair: ResolvePair;
@@ -94,6 +91,7 @@ type Props = ScreenProps & {
   setQuery: (value: string) => void;
 };
 export function Closet({
+  onRemove,
   recentIds,
   onSaved,
   data,
@@ -390,10 +388,8 @@ export function Closet({
     : data.garments.filter((item) => isSampleGarment(item.id));
   async function remove(items: Garment[]) {
     const ids = new Set(items.map((item) => item.id));
-    const outfits = data.outfits.filter(
-      (outfit) => !outfit.garmentIds.some((id) => ids.has(id)),
-    );
-    const count = data.outfits.length - outfits.length;
+    const next = removeGarments(data, ids);
+    const count = data.outfits.length - next.outfits.length;
     const subject =
       items.length === 1
         ? t("«") + items[0].name + t("»")
@@ -407,14 +403,7 @@ export function Closet({
       !window.confirm(t("¿Eliminar ") + subject + t(" del armario?") + warning)
     )
       return;
-    if (
-      await update({
-        ...withoutComparisons(data, ids),
-        outfits,
-        garments: data.garments.filter((item) => !ids.has(item.id)),
-      })
-    )
-      setDraft([]);
+    if (await onRemove(next)) setDraft([]);
   }
   return (
     <section className={welcome ? s.onboarding : s.closet} data-panel="Armario">

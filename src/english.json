@@ -840,5 +840,11 @@
   "Tus fotos se procesan en este dispositivo.": "Your photos are processed on this device.",
   "Podrás revisar cada recorte antes de guardar.": "Review each cutout before saving.",
   "No se pudo analizar la foto sin conexión. Puedes completar la ficha a mano.": "Couldn't analyze the photo offline. You can enter the details manually.",
-  "Sin referencia para esta prenda. Revisa la categoría o continúa con tu foto.": "No reference available. Check the category or continue with your photo."
+  "Sin referencia para esta prenda. Revisa la categoría o continúa con tu foto.": "No reference available. Check the category or continue with your photo.",
+  "Prenda eliminada.": "Item deleted.",
+  "Prendas eliminadas.": "Items deleted.",
+  "Conjunto eliminado.": "Outfit deleted.",
+  "Cerrar aviso": "Dismiss notice",
+  "Conjuntos eliminados": "Outfits deleted",
+  "Revisar categoría": "Review category"
 }

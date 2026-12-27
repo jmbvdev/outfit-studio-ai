@@ -1226,11 +1226,12 @@ function SavedOutfitCard({
 }
 
 export function Saved({
+  onRemove,
   data,
   update,
   navigate,
   recentId,
-}: Props & { recentId?: string }) {
+}: Props & { recentId?: string; onRemove: ScreenProps["update"] }) {
   const t = useTranslator();
 
   const [selection, setSelection] = useState<{
@@ -1265,7 +1266,7 @@ export function Saved({
           (hasVariants ? t(" Sus variantes seguirán en Guardados.") : ""),
       )
     )
-      void update({
+      void onRemove({
         ...data,
         outfits: data.outfits.filter((entry) => entry.id !== outfit.id),
       });

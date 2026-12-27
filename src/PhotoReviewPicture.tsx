@@ -1,6 +1,7 @@
 import { useTranslator } from "./language";
 import { useMemo } from "react";
 import { ReferenceImage } from "./Catalog";
+import { focusReviewField } from "./ReviewCard";
 import { referenceFor, referencesFor } from "./catalogReference";
 import { finishLabels } from "./catalogFinishes";
 import type { PhotoChoice, ReviewGarment } from "./photoReview";
@@ -172,6 +173,15 @@ export function PhotoReviewPicture({
                 "Sin referencia para esta prenda. Revisa la categoría o continúa con tu foto.",
               )}
         </p>
+      )}
+      {!availableReference && (
+        <button
+          className={s.trySample}
+          type="button"
+          onClick={() => focusReviewField("choose-category-" + item.id)}
+        >
+          {t("Revisar categoría")}
+        </button>
       )}
       {selected === "reference" && review.texture && (
         <label className={s.reviewSelection}>

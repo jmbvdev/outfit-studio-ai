@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Ref } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import {
   ArrowDownUp,
   ChevronLeft,
@@ -287,7 +287,7 @@ export function WardrobeControls({
     count: number;
     order: Order;
     setOrder: (value: Order) => void;
-    trigger: Ref<HTMLButtonElement>;
+    trigger: RefObject<HTMLButtonElement | null>;
   }) {
   const t = useTranslator();
   const mobile = useMobileLayout();
@@ -328,7 +328,10 @@ export function WardrobeControls({
           <FilterFields value={value} change={change} />
           <ScopeHint
             group={group}
-            setGroup={setGroup}
+            setGroup={(next) => {
+              setGroup(next);
+              trigger.current?.focus({ preventScroll: true });
+            }}
             value={value}
             candidates={candidates}
             all={all}
