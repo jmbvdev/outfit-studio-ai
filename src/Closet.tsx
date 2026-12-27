@@ -32,6 +32,7 @@ import {
 } from "react";
 import { isSampleGarment } from "./sampleWardrobe";
 import {
+  Check,
   Copy,
   ChevronDown,
   ChevronRight,
@@ -77,6 +78,8 @@ export type ScreenProps = {
   update: (next: Wardrobe) => Promise<boolean>;
 };
 type Props = ScreenProps & {
+  recentIds?: Set<string>;
+  onSaved: (ids: Set<string>) => void;
   resolvePair: ResolvePair;
   preferences: Gender[];
   prefer: (next: Gender[]) => void;
@@ -90,6 +93,8 @@ type Props = ScreenProps & {
   setQuery: (value: string) => void;
 };
 export function Closet({
+  recentIds,
+  onSaved,
   data,
   update,
   demo,
@@ -331,6 +336,7 @@ export function Closet({
           document.getElementById("batch-result")?.focus(),
         );
       } else {
+        onSaved(new Set(confirmed.map((item) => item.id)));
         setAdding(false);
         if (!editing) {
           setPhotograph(false);
@@ -539,6 +545,10 @@ export function Closet({
                           .join(", ")
                   }
                 >
+                  {recentIds &&
+                    row.some((piece) => recentIds.has(piece.id)) && (
+                      <Check className={s.saveMark} aria-hidden="true" />
+                    )}
                   <div className={s.picture}>
                     {item.photo && (shared.has(item.id) || row.length > 1) ? (
                       <img

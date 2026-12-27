@@ -54,6 +54,12 @@ Color families work in the wardrobe and outfit filters. “Algo azul” includes
 
 The app uses React, TypeScript, Vite, CSS Modules and IndexedDB. Run `npm run lint`, `npm run typecheck` and `npm test` before committing. `npm run build` writes the static site to `dist/`.
 
+### Interaction checks
+
+Save a batch of garments and look for a brief check mark on each new card. Save an outfit to see the same confirmation in **Guardados**. The app announces a successful save through a status region. Neither the marks nor their timer are stored with the wardrobe.
+
+Open **Filtros**, select several categories and check that the rows stay in place. Press Escape to return focus to the control that opened the picker. In **Crear**, change one garment and check that the other pieces stay still. Repeat with reduced motion enabled. The indicators should still appear without animation.
+
 ### Automatic updates
 
 Each production build stamps its HTML with a release ID. A visible tab checks the published HTML every five minutes, when you return to the tab and after a dialog closes. Checks are throttled and resume when the connection returns. Netlify revalidates the HTML through `public/_headers`. The update check only requests the site's own HTML.

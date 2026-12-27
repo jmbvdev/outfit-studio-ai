@@ -88,6 +88,20 @@ function Studio({
       );
   }
   const [record, setRecord] = useState(initial);
+  const [recentSave, setRecentSave] = useState<
+    { garmentIds: Set<string> } | { outfitId: string }
+  >();
+  useEffect(() => {
+    if (!recentSave) return;
+    const timer = window.setTimeout(() => setRecentSave(undefined), 2400);
+    return () => window.clearTimeout(timer);
+  }, [recentSave]);
+  const savedGarments =
+    recentSave && "garmentIds" in recentSave
+      ? recentSave.garmentIds
+      : undefined;
+  const savedOutfit =
+    recentSave && "outfitId" in recentSave ? recentSave.outfitId : undefined;
   const [learningWarning, setLearningWarning] = useState(false);
   const [page, setPage] = useState(
     initial.data.garments.length || initial.data.outfits.length
@@ -311,6 +325,13 @@ function Studio({
           </div>
         </div>
       </header>
+      <div role="status" className={s.saveStatus}>
+        {savedOutfit && t("Conjunto guardado.")}
+        {savedGarments &&
+          (savedGarments.size === 1
+            ? t("Prenda guardada.")
+            : savedGarments.size + t(" prendas guardadas."))}
+      </div>
       <main
         className={s.wrap}
         id="contenido"
@@ -319,10 +340,17 @@ function Studio({
         data-update-blocked={draftWarning || adding || undefined}
       >
         {page === "Guardados" && !welcoming ? (
-          <Saved data={data} update={update} navigate={navigate} />
+          <Saved
+            data={data}
+            update={update}
+            navigate={navigate}
+            recentId={savedOutfit}
+          />
         ) : (
           <div className={welcoming ? undefined : s.workspace} data-page={page}>
             <Closet
+              recentIds={savedGarments}
+              onSaved={(garmentIds) => setRecentSave({ garmentIds })}
               resolvePair={resolvePair}
               key={demo ? "sample" : "personal"}
               welcome={
@@ -349,6 +377,7 @@ function Studio({
             />
             {!welcoming && (
               <Planner
+                onSaved={(outfitId) => setRecentSave({ outfitId })}
                 preferences={preferences}
                 key={record.revision + "-" + demo}
                 draft={draft}
