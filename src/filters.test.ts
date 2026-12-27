@@ -36,6 +36,20 @@ it("finds partial labels, aliases and unaccented words", () => {
   expect(findChoices(palette, "zzzz")).toEqual([]);
 });
 
+it("puts applied choices first once, keeping the rest in catalog order", () => {
+  const applied = ["Azul marino", "Blanco"] as const;
+  const ordered = findChoices(palette, "", applied);
+  expect(ordered.slice(0, 2).map((c) => c.value)).toEqual(applied);
+  expect(ordered.slice(2)).toEqual(
+    palette.filter((c) => c.value !== "Azul marino" && c.value !== "Blanco"),
+  );
+  expect(ordered[0].swatch).toBe(
+    palette.find((c) => c.value === "Azul marino")?.swatch,
+  );
+  expect(findChoices(palette, "azul", applied)[0].value).toBe("Azul");
+  expect(findChoices(palette, "", [])).toEqual(palette);
+});
+
 it("matches alternatives within each filter on the same garment, including secondary colors", () => {
   const shirt = parseGarment("camisa roja");
   expect(
