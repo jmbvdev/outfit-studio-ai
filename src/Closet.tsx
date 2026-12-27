@@ -52,7 +52,12 @@ import {
   IntakeComparison,
   type ResolvePair,
 } from "./DuplicateReview";
-import { comparisons, entryIssues, withoutComparisons } from "./duplicates";
+import {
+  comparisons,
+  entryIssues,
+  reviewIndex,
+  withoutComparisons,
+} from "./duplicates";
 import type { Wardrobe } from "./storage";
 import { Modal } from "./Modal";
 import s from "./Studio.module.css";
@@ -102,6 +107,7 @@ export function Closet({
   const [photograph, setPhotograph] = useState(false);
   const [text, setText] = useState("");
   const [draft, setDraft] = useState<ReviewGarment[]>([]);
+  const [savedInBatch, setSavedInBatch] = useState(0);
   const [gender, setGender] = useState("");
   const [settings, setSettings] = useState(false);
   const [kind, setKind] = useState<Kind | "">("");
@@ -127,10 +133,27 @@ export function Closet({
   const cropItem = cropping && draft.find((item) => item.id === cropping.id);
   const cropSource = cropItem?.photo ?? cropItem?.review?.original;
   const photoReviewSource = draft.find((item) => item.review)?.review;
+  const partialSave = !!photoReviewSource && savedInBatch > 0;
+  function closeReview() {
+    if (busy) return;
+    setDraft([]);
+    if (partialSave) {
+      setPhotograph(false);
+      setAdding(false);
+      resetFilters();
+      requestAnimationFrame(() =>
+        document.getElementById("wardrobe-title")?.focus(),
+      );
+    }
+  }
+  const reviewing = draft.length > 0;
+  const lookup = useMemo(
+    () => reviewIndex(reviewing ? data.garments : []),
+    [reviewing, data.garments],
+  );
   const matches = useMemo(
-    () =>
-      new Map(draft.map((item) => [item.id, intakeMatch(item, data.garments)])),
-    [draft, data.garments],
+    () => new Map(draft.map((item) => [item.id, intakeMatch(item, lookup)])),
+    [draft, lookup],
   );
   const allRepeated =
     draft.length > 0 &&
@@ -140,13 +163,14 @@ export function Closet({
   const selectedDrafts = draft.filter(
     (item) => item.review?.selected !== false,
   );
-  const issues = useMemo(
-    () => entryIssues(draft, data.garments),
-    [draft, data.garments],
-  );
-  const firstIssue = draft.find((item) => issues.has(item.id));
+  const issues = useMemo(() => entryIssues(draft, lookup), [draft, lookup]);
+  const firstIssue = issues.entries().next().value;
   function focusIssue() {
-    if (firstIssue) document.getElementById("issue-" + firstIssue.id)?.focus();
+    if (!firstIssue) return;
+    const [id, issue] = firstIssue;
+    document
+      .getElementById((issue.field === "name" ? "review-name-" : "issue-") + id)
+      ?.focus();
   }
   const searchTerm = useDeferredValue(query.trim());
   const searching = query.trim() !== searchTerm;
@@ -247,8 +271,9 @@ export function Closet({
       const remaining = draft.filter((item) => item.review?.selected === false);
       setDraft(remaining);
       if (remaining.length) {
+        setSavedInBatch((total) => total + confirmed.length);
         requestAnimationFrame(() =>
-          document.getElementById("review-select-" + remaining[0].id)?.focus(),
+          document.getElementById("batch-result")?.focus(),
         );
       } else {
         setAdding(false);
@@ -642,9 +667,10 @@ export function Closet({
           </div>
           {photograph ? (
             <PhotoEntry
-              accept={(intake) =>
-                setDraft(reviewPhotoIntake(intake, data.garments))
-              }
+              accept={(intake) => {
+                setSavedInBatch(0);
+                setDraft(reviewPhotoIntake(intake, data.garments));
+              }}
             />
           ) : (
             <form
@@ -703,13 +729,11 @@ export function Closet({
           garmentLayout
           actions={
             <>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setDraft([])}
-              >
-                Cancelar
-              </button>
+              {!(partialSave && allRepeated) && (
+                <button type="button" disabled={busy} onClick={closeReview}>
+                  {partialSave ? "Listo" : "Cancelar"}
+                </button>
+              )}
               {allRepeated ? (
                 <button
                   className={s.primary}
@@ -728,7 +752,9 @@ export function Closet({
                   className={s.primary}
                   onClick={focusIssue}
                 >
-                  Revisar ficha
+                  {firstIssue[1].field === "name"
+                    ? "Corregir nombre"
+                    : "Revisar imagen"}
                 </button>
               ) : (
                 <button
@@ -738,16 +764,20 @@ export function Closet({
                   disabled={busy || selectedDrafts.length === 0}
                 >
                   {busy && <span className={s.spinner} aria-hidden="true" />}
-                  {editing ? "Guardar cambios" : "Guardar prendas"}
+                  {busy
+                    ? "Guardando…"
+                    : editing
+                      ? "Guardar cambios"
+                      : !selectedDrafts.length
+                        ? "Selecciona prendas"
+                        : selectedDrafts.length === 1
+                          ? "Guardar prenda"
+                          : "Guardar " + selectedDrafts.length + " prendas"}
                 </button>
               )}
             </>
           }
-          close={() => {
-            if (busy) return;
-            setCropping(undefined);
-            setDraft([]);
-          }}
+          close={closeReview}
         >
           <form
             id={garmentForm}
@@ -756,6 +786,23 @@ export function Closet({
               void submit();
             }}
           >
+            {partialSave && (
+              <p
+                className={s.validationIssue}
+                id="batch-result"
+                tabIndex={-1}
+                role="status"
+              >
+                {savedInBatch === 1
+                  ? "Has guardado una prenda."
+                  : "Has guardado " + savedInBatch + " prendas."}{" "}
+                {allRepeated
+                  ? draft.length === 1
+                    ? "La otra foto ya está en tu armario."
+                    : "Las demás fotos ya están en tu armario."
+                  : "Puedes revisar el resto o cerrar sin añadir más prendas."}
+              </p>
+            )}
             {photoReviewSource && draft.length > 1 && (
               <div
                 className={s.reviewJump}
@@ -777,6 +824,7 @@ export function Closet({
                     }}
                   >
                     {index + 1}. {item.name.trim() || item.original}
+                    {issues.has(item.id) && " (revisar)"}
                   </button>
                 ))}
               </div>
@@ -784,6 +832,7 @@ export function Closet({
             {draft.map((item) => {
               const review = item.review;
               const match = matches.get(item.id);
+              const issue = issues.get(item.id);
               const compact =
                 match?.exact && review && !review.expanded && !review.selected;
               const source = item.photo ?? review?.original;
@@ -809,7 +858,7 @@ export function Closet({
               );
 
               return (
-                <fieldset key={item.id}>
+                <fieldset key={item.id} disabled={busy}>
                   <legend>{item.original}</legend>
                   {match && review && (
                     <IntakeComparison
@@ -824,12 +873,13 @@ export function Closet({
                         change(item.id, {
                           review: { ...review, compared: match.existing.id },
                         });
-                        if (issues.has(item.id))
-                          requestAnimationFrame(() =>
-                            document
-                              .getElementById("review-name-" + item.id)
-                              ?.focus(),
-                          );
+                        const field =
+                          issue?.field === "name"
+                            ? "review-name-"
+                            : "review-select-";
+                        requestAnimationFrame(() =>
+                          document.getElementById(field + item.id)?.focus(),
+                        );
                       }}
                     />
                   )}
@@ -838,13 +888,18 @@ export function Closet({
                       type="button"
                       id={"review-select-" + item.id}
                       className={s.nameSuggestion}
-                      onClick={() =>
+                      onClick={() => {
                         change(item.id, {
                           review: { ...review, expanded: true },
-                        })
-                      }
+                        });
+                        requestAnimationFrame(() =>
+                          document
+                            .getElementById("review-select-" + item.id)
+                            ?.focus(),
+                        );
+                      }}
                     >
-                      Ver foto y datos
+                      Revisar datos y recorte
                     </button>
                   ) : (
                     <>
@@ -866,14 +921,14 @@ export function Closet({
                           Guardar {item.name || "esta ficha"}
                         </label>
                       )}
-                      {issues.has(item.id) && (
+                      {issue?.field === "photo" && (
                         <p
                           className={s.validationIssue}
                           tabIndex={-1}
                           role="status"
                           id={"issue-" + item.id}
                         >
-                          {issues.get(item.id)}
+                          {issue.message}
                         </p>
                       )}
                       {review && classification}
@@ -1004,6 +1059,12 @@ export function Closet({
                         Nombre
                         <input
                           id={"review-name-" + item.id}
+                          aria-invalid={issue?.field === "name" || undefined}
+                          aria-describedby={
+                            issue?.field === "name"
+                              ? "issue-" + item.id
+                              : undefined
+                          }
                           required={review?.selected !== false}
                           pattern={
                             review?.selected === false ? undefined : ".*\\S.*"
@@ -1014,6 +1075,15 @@ export function Closet({
                           }
                         />
                       </label>
+                      {issue?.field === "name" && (
+                        <p
+                          className={s.validationIssue}
+                          id={"issue-" + item.id}
+                          role="status"
+                        >
+                          {issue.message}
+                        </p>
+                      )}
                       {item.kind !== "Otra" &&
                         suggestedName(item) !== item.name &&
                         suggestedName(item) !== item.kind && (

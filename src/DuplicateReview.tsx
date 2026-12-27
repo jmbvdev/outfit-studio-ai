@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { Check, ImageOff } from "lucide-react";
 import { downloadBackup } from "./backup";
 import { Photo } from "./Catalog";
 import {
@@ -28,11 +29,14 @@ function Preview({
   item,
   data,
   caption,
+  selectable,
 }: {
   item: Garment;
   data?: Wardrobe;
   caption?: string;
+  selectable?: boolean;
 }) {
+  const [unavailable, setUnavailable] = useState<string>();
   const name = displayName(item);
   const named = new Set(tokenize(name).map((t) => t.color));
   const info = [
@@ -52,7 +56,28 @@ function Preview({
     <>
       {caption && <strong>{caption}</strong>}
       <div className={s.picture}>
-        {item.photo ? <img alt="" src={item.photo} /> : <Photo item={item} />}
+        {item.photo ? (
+          unavailable === item.photo ? (
+            <div className={s.unavailable}>
+              <ImageOff aria-hidden="true" />
+              Foto no disponible
+            </div>
+          ) : (
+            <img
+              alt=""
+              src={item.photo}
+              decoding="async"
+              onError={() => setUnavailable(item.photo)}
+            />
+          )
+        ) : (
+          <Photo item={item} />
+        )}
+        {selectable && (
+          <span className={s.keepMark} aria-hidden="true">
+            <Check size={18} strokeWidth={3} />
+          </span>
+        )}
       </div>
       <strong>{name}</strong>
       {info && <small>{info}</small>}
@@ -91,11 +116,11 @@ export function IntakeComparison({
       </div>
       <p>
         {exact
-          ? "Para guardar otra prenda de esta foto, cambia el recorte."
-          : "Coinciden la categoría y el color. Compara las fotos antes de guardar."}
+          ? "No se guardará dos veces. Para añadir otra prenda de la foto, cambia el recorte."
+          : "Coinciden la categoría y el color. Si son distintas, puedes guardar las dos."}
       </p>
       <button type="button" className={s.primary} onClick={reuse}>
-        Usar prenda existente
+        Mantener la del armario
       </button>
       <button type="button" className={s.trySample} onClick={separate}>
         {exact ? "Ajustar recorte" : "Son prendas distintas"}
@@ -132,7 +157,7 @@ export function DuplicateReview({ data, pairs, resolvePair, close }: Props) {
       setError(
         err instanceof Error && !(err instanceof DOMException)
           ? err.message
-          : "No se pudo guardar. Comprueba el espacio disponible.",
+          : "No se guardó el cambio. Comprueba el espacio disponible y vuelve a intentarlo.",
       );
     } finally {
       setBusy(false);
@@ -157,7 +182,7 @@ export function DuplicateReview({ data, pairs, resolvePair, close }: Props) {
                 })
               }
             >
-              Deshacer
+              {busy ? "Deshaciendo…" : "Deshacer"}
             </button>
             <button
               disabled={busy}
@@ -174,10 +199,11 @@ export function DuplicateReview({ data, pairs, resolvePair, close }: Props) {
           </>
         }
       >
-        <p role="status">
+        <p role="status" className={s.decisionResult}>
           {receipt.merged
-            ? "Tus conjuntos siguen en Guardados. Puedes deshacer la unión antes de salir de esta pantalla."
-            : "Las dos prendas siguen en el armario. No volveremos a preguntarte por esta pareja."}
+            ? "Se ha guardado una sola ficha. Tus conjuntos siguen en Guardados."
+            : "Conservas ambas prendas. No volverás a ver este aviso para esta pareja."}{" "}
+          Puedes deshacer este cambio antes de salir o continuar.
         </p>
         {error && <p role="alert">{error}</p>}
       </Modal>
@@ -209,6 +235,10 @@ export function DuplicateReview({ data, pairs, resolvePair, close }: Props) {
   );
 }
 
+function revealError(node: HTMLParagraphElement | null) {
+  node?.scrollIntoView({ block: "nearest" });
+}
+
 function PairReview({
   data,
   pair,
@@ -231,16 +261,18 @@ function PairReview({
   const [a, b] = pair.items;
   const [keep, setKeep] = useState(() => mostComplete(pair.items));
   const other = keep.id === a.id ? b : a;
-  let plan: ReturnType<typeof planMerge> | undefined;
-  let warning = "";
-  try {
-    plan = planMerge(data, keep.id, other.id);
-  } catch (reason) {
-    warning =
-      reason instanceof Error
-        ? reason.message
-        : "No se pueden unificar estas prendas.";
-  }
+  const { plan, warning } = useMemo(() => {
+    try {
+      return { plan: planMerge(data, keep.id, other.id) };
+    } catch (reason) {
+      return {
+        warning:
+          reason instanceof Error
+            ? reason.message
+            : "No se pueden unificar estas prendas.",
+      };
+    }
+  }, [data, keep.id, other.id]);
   return (
     <Modal
       title="Revisar prendas"
@@ -249,14 +281,14 @@ function PairReview({
       actions={
         <>
           <button disabled={busy} onClick={skip}>
-            Ahora no
+            {progress ? "Omitir" : "Ahora no"}
           </button>
           <button
             className={s.primary}
             disabled={busy || !plan}
             onClick={() => plan && decide(plan.data, plan.merge)}
           >
-            Unificar prendas
+            {busy ? "Guardando…" : "Unificar prendas"}
           </button>
         </>
       }
@@ -267,7 +299,7 @@ function PairReview({
           <p>
             {progress && progress + " · "}
             {pair.reason === "photo"
-              ? "La foto es idéntica."
+              ? "Las dos fichas usan la misma foto."
               : "Coinciden el nombre, la categoría y el color."}
           </p>
         </div>
@@ -278,8 +310,8 @@ function PairReview({
         >
           {pair.items.map((item, i) => (
             <label key={item.id}>
-              <Preview item={item} data={data} />
-              <span>
+              <Preview item={item} data={data} selectable />
+              <span className={s.keepChoice}>
                 <input
                   type="radio"
                   name="keep"
@@ -297,25 +329,27 @@ function PairReview({
         </div>
         <div aria-live="polite">
           <p>
-            <strong>Se mantienen todos tus conjuntos.</strong> Se descartarán la
-            foto y los datos de la otra ficha.
+            Al unificar, conservarás la ficha elegida y se eliminará la otra.{" "}
+            <strong>Tus conjuntos se mantienen.</strong>
           </p>
           {warning && <p role="alert">{warning}</p>}
+          {plan && !plan.affected.length && (
+            <p className={s.noRelink}>Ningún conjunto cambia.</p>
+          )}
           {plan && plan.affected.length > 0 && (
             <details>
               <summary>
                 {plan.affected.length === 1
-                  ? "Ver el conjunto que se actualizará"
-                  : "Ver los " +
-                    plan.affected.length +
-                    " conjuntos que se actualizarán"}
+                  ? "Ver 1 conjunto afectado"
+                  : "Ver los " + plan.affected.length + " conjuntos afectados"}
               </summary>
               <ul>
                 {plan.affected.map((o) => (
                   <li key={o.id}>{o.name}</li>
                 ))}
               </ul>
-              Si tenía ambas fichas, la prenda aparecerá una sola vez.
+              Si un conjunto incluía ambas fichas, la prenda aparecerá una sola
+              vez.
             </details>
           )}
         </div>
@@ -338,7 +372,11 @@ function PairReview({
         >
           Descargar copia de seguridad
         </button>
-        {error && <p role="alert">{error}</p>}
+        {error && (
+          <p className={s.reviewError} role="alert" ref={revealError}>
+            {error}
+          </p>
+        )}
       </div>
     </Modal>
   );

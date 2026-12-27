@@ -80,24 +80,44 @@ export function samePhoto(item: ReviewGarment, garments: Garment[]) {
   );
 }
 
-export function intakeMatch(item: ReviewGarment, garments: Garment[]) {
-  if (!item.review) return;
-  const exact = samePhoto(item, garments);
-  if (exact) return { existing: exact, exact: true };
-  if (!item.photo || item.kind === "Otra" || !item.color) return;
-  const similar = garments.filter(
-    (other) =>
-      other.photo &&
-      other.kind === item.kind &&
-      other.color === item.color &&
-      other.secondaryColor === item.secondaryColor,
-  );
-  const existing =
-    similar.find((other) => other.name === item.name) ?? similar[0];
-  if (existing && existing.id !== item.review.compared)
-    return { existing, exact: false };
+function attributes(item: Garment) {
+  return [item.kind, item.color, item.secondaryColor].join("|");
 }
 
+export function photoIndex(garments: Garment[]) {
+  const photos = new Map<string, Garment>();
+  const first = new Map<string, Garment>();
+  const named = new Map<string, Garment>();
+  for (const item of garments) {
+    if (!item.photo) continue;
+    if (!photos.has(item.photo)) photos.set(item.photo, item);
+    const key = attributes(item);
+    if (!first.has(key)) first.set(key, item);
+    const name = key + "|" + item.name;
+    if (!named.has(name)) named.set(name, item);
+  }
+  return { photos, first, named };
+}
+
+export function intakeMatch(
+  item: ReviewGarment,
+  index: ReturnType<typeof photoIndex>,
+) {
+  if (!item.review) return;
+  const image = selectedPhoto(item);
+  const exact = image && index.photos.get(image);
+  if (exact && exact.id !== item.id) return { existing: exact, exact: true };
+  if (!item.photo || item.kind === "Otra" || !item.color) return;
+  const key = attributes(item);
+  const existing =
+    index.named.get(key + "|" + item.name) ?? index.first.get(key);
+  if (
+    existing &&
+    existing.id !== item.id &&
+    existing.id !== item.review.compared
+  )
+    return { existing, exact: false };
+}
 export function reviewPhotoIntake(
   { original, garments }: PhotoIntake,
   saved: Garment[] = [],
