@@ -3,7 +3,8 @@ import { parseBackup, serialize } from "./backup";
 import {
   comparisons,
   duplicateGroups,
-  entryIssues,
+  entryIssues as checkEntries,
+  reviewIndex,
   mostComplete,
   planMerge,
 } from "./duplicates";
@@ -12,6 +13,10 @@ import { mergeLearning, outfitFeedback, swapFeedback } from "./learning";
 import { reviewPhotoIntake } from "./photoReview";
 import { compareSavedOutfits, savedPieces } from "./savedOutfits";
 import type { Outfit, Wardrobe } from "./storage";
+const entryIssues = (
+  cards: Parameters<typeof checkEntries>[0],
+  garments: Wardrobe["garments"],
+) => checkEntries(cards, reviewIndex(garments));
 
 const first = parseGarment("Zapatos negros");
 const second = parseGarment("ZAPATOS  negros");
@@ -46,14 +51,29 @@ it("blocks a repeated image even after renaming or checking it again", () => {
   expect(entryIssues([card], [saved]).size).toBe(0);
   card.review!.selected = true;
   card.name = "Oxford";
-  expect(entryIssues([card], [saved]).get(card.id)).toMatch(/imagen/);
+  expect(entryIssues([card], [saved]).get(card.id)?.message).toMatch(/imagen/);
   expect(
-    entryIssues([{ ...card, kind: "Botas" }], [saved]).get(card.id),
+    entryIssues([{ ...card, kind: "Botas" }], [saved]).get(card.id)?.message,
   ).toMatch(/imagen/);
   expect(entryIssues([card], []).size).toBe(0);
-  expect(entryIssues([card, { ...card, id: "new" }], []).get("new")).toMatch(
-    /imagen/,
+  expect(
+    entryIssues([card, { ...card, id: "new" }], []).get("new")?.message,
+  ).toMatch(/elegiste esta imagen/);
+});
+
+it("reuses the wardrobe lookup without leaking edits from the last batch", () => {
+  const index = reviewIndex([first]);
+  const cards = [
+    { ...boots, photo: "cut" },
+    { ...second, photo: "cut" },
+  ];
+  expect(checkEntries(cards, index).get(second.id)?.field).toBe("photo");
+  expect(checkEntries(cards.slice(1), index).get(second.id)?.field).toBe(
+    "name",
   );
+  expect(
+    checkEntries([{ ...cards[1], name: "Otros zapatos" }], index).size,
+  ).toBe(0);
 });
 
 it("keeps decisions local to a pair and prunes references on merge", () => {

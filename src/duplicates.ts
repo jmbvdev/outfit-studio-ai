@@ -3,7 +3,7 @@ import { displayName } from "./garmentName";
 import { isSampleGarment } from "./sampleWardrobe";
 import { savedPieces } from "./savedOutfits";
 import type { Outfit, Wardrobe } from "./storage";
-import { samePhoto, selectedPhoto, type ReviewGarment } from "./photoReview";
+import { photoIndex, selectedPhoto, type ReviewGarment } from "./photoReview";
 
 export type DuplicateGroup = {
   reason: "photo" | "name";
@@ -101,40 +101,59 @@ export function mostComplete([a, b]: Comparison["items"]) {
   return score(a) > score(b) ? a : b;
 }
 
-// Keep existing records editable even if they predate these checks.
-export function entryIssues(drafts: ReviewGarment[], saved: Garment[]) {
-  const errors = new Map<string, string>();
-  if (!drafts.length) return errors;
-  const names = new Set(saved.map(nameKey));
-  const seen: Garment[] = [...saved];
+// Reuse the wardrobe indexes while typing. The draft checks below never mutate them.
+export function reviewIndex(saved: Garment[]) {
+  return {
+    ...photoIndex(saved),
+    names: new Set(saved.map(nameKey)),
+    records: new Map(saved.map((item) => [item.id, item])),
+  };
+}
+
+type EntryIssue = { field: "photo" | "name"; message: string };
+export function entryIssues(
+  drafts: ReviewGarment[],
+  index: ReturnType<typeof reviewIndex>,
+) {
+  const errors = new Map<string, EntryIssue>();
+  const names = new Set<string>();
+  const photos = new Map<string, string>();
   for (const item of drafts) {
     if (item.review?.selected === false) continue;
-    const previous = saved.find((other) => other.id === item.id);
+    const previous = index.records.get(item.id);
     const image = selectedPhoto(item);
     const key = nameKey(item);
-    const match = samePhoto(item, seen);
-    if (match && (!previous || previous.photo !== image)) {
-      errors.set(
-        item.id,
-        "Esta imagen ya está guardada en «" +
-          match.name +
-          "». Usa un recorte distinto o deja fuera esta ficha.",
-      );
+    const match = image && index.photos.get(image);
+    const other = image && photos.get(image);
+    if (image && previous?.photo !== image && (match || other)) {
+      errors.set(item.id, {
+        field: "photo",
+        message: match
+          ? "Esta imagen ya está en «" +
+            displayName(match) +
+            "». Elige otro recorte."
+          : "Ya elegiste esta imagen para «" +
+            other +
+            "». Cambia el recorte o desmarca una de las prendas.",
+      });
     } else if (!previous || nameKey(previous) !== key) {
       if (!/\p{L}/u.test(item.name))
-        errors.set(item.id, "Escribe un nombre con al menos una letra.");
-      else if (normalize(item.name) && names.has(key))
-        errors.set(
-          item.id,
-          "Ya hay una prenda con ese nombre, categoría y color. Añade un detalle al nombre, como la marca o el corte.",
-        );
+        errors.set(item.id, {
+          field: "name",
+          message: "Escribe un nombre con al menos una letra.",
+        });
+      else if (normalize(item.name) && (index.names.has(key) || names.has(key)))
+        errors.set(item.id, {
+          field: "name",
+          message:
+            "Ya hay otra prenda con ese nombre y color. Añade la marca o el corte para distinguirlas.",
+        });
     }
     names.add(key);
-    seen.push({ ...item, photo: image });
+    if (image) photos.set(image, item.name.trim() || item.kind);
   }
   return errors;
 }
-
 export type GarmentMerge = { removeId: string; keep: Garment };
 
 function relink(

@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { ReferenceImage } from "./Catalog";
 import { referenceFor, referencesFor } from "./catalogReference";
 import { finishLabels } from "./catalogFinishes";
@@ -24,7 +25,7 @@ export function PhotoReviewPicture({
   onConfirmKind: (kind: Kind, base: number) => void;
   onTexture: (enabled: boolean) => void;
 }) {
-  const matches = referencesFor(item);
+  const matches = useMemo(() => referencesFor(item), [item]);
   const showCuts = matches.every(
     (match) => match.kind === "Camisa" && shirtCuts.has(match.base),
   );
