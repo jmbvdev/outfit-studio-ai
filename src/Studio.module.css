@@ -2922,3 +2922,80 @@ fieldset .reviewSelection {
     font-size: 13px;
   }
 }
+
+.cardDetail i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.savedLook {
+  padding: 16px 14px 6px;
+}
+.savedLook .composition {
+  height: clamp(210px, 22vw, 340px);
+  margin: 0 auto 8px;
+}
+.savedLook .composition > div:only-child {
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+.savedLook .composition:is([data-grid], [data-count="4"], [data-count="5"]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 8px;
+}
+.savedLook
+  .composition:is([data-grid], [data-count="4"], [data-count="5"])
+  > div {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100%;
+}
+.savedLook .composition[data-count="5"] > div:last-child {
+  grid-column: span 2;
+}
+@media (max-width: 600px) {
+  .saved .gallery {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .savedLook .composition {
+    height: clamp(200px, 64vw, 300px);
+  }
+  .savedVariant .thumbs {
+    height: 105px;
+  }
+}
+.photoTips {
+  font-size: 15px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  margin-top: 8px;
+  display: grid;
+  gap: 12px;
+}
+.photoTips p {
+  margin: 0;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+.photoTips svg {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 3px;
+}
+.photoTips small {
+  font-size: 14px;
+  color: var(--muted);
+}
+.savedLook .composition[data-grid][data-count="3"] > div:last-child {
+  grid-column: span 2;
+}

@@ -164,9 +164,13 @@ export function PhotoReviewPicture({
           ))}
         </div>
       )}
-      {!availableReference && review.needsCategory && (
+      {!availableReference && (
         <p>
-          {t("Elige una categoría o escribe el nombre para ver referencias.")}
+          {review.needsCategory
+            ? t("Elige una categoría o escribe el nombre para ver referencias.")
+            : t(
+                "Sin referencia para esta prenda. Revisa la categoría o continúa con tu foto.",
+              )}
         </p>
       )}
       {selected === "reference" && review.texture && (

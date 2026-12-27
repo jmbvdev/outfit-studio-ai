@@ -427,7 +427,19 @@ function Composition({
   const t = useTranslator();
 
   return (
-    <div className={s.composition} data-count={items.length}>
+    <div
+      className={s.composition}
+      data-count={items.length}
+      data-grid={
+        new Set(items.map((item) => kinds[item.kind][0])).size !==
+          items.length ||
+        (items.some((item) => kinds[item.kind][0] === "dress") &&
+          items.some((item) =>
+            ["top", "bottom"].includes(kinds[item.kind][0]),
+          )) ||
+        undefined
+      }
+    >
       {items.map((item) => (
         <div
           key={item.id}
@@ -1125,6 +1137,7 @@ export function Planner({
 }
 
 function SavedOutfitCard({
+  variantCount = 0,
   justSaved,
   outfit,
   wardrobe,
@@ -1132,6 +1145,7 @@ function SavedOutfitCard({
   remove,
   comparison,
 }: {
+  variantCount?: number;
   justSaved?: boolean;
   outfit: Outfit;
   wardrobe: Map<string, Garment>;
@@ -1147,27 +1161,44 @@ function SavedOutfitCard({
     <article className={comparison ? s.savedVariant : undefined}>
       <button type="button" className={s.card} onClick={open}>
         {justSaved && <Check className={s.saveMark} aria-hidden="true" />}
-        <div className={s.thumbs}>
-          {pieces.slice(0, comparison ? 3 : 5).map(({ item, owned }) => (
-            <Photo
-              key={(owned ? "owned-" : "pending-") + item.id}
-              item={item}
+        {comparison ? (
+          <div className={s.thumbs}>
+            {pieces.slice(0, 3).map(({ item, owned }) => (
+              <Photo
+                key={(owned ? "owned-" : "pending-") + item.id}
+                item={item}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className={s.savedLook} aria-hidden="true">
+            <Composition
+              items={pieces.slice(0, 5).map((piece) => piece.item)}
             />
-          ))}
-        </div>
+          </div>
+        )}
         <span>
           {outfit.name}
-          {pieces.length > 5 && !missing && (
-            <small className={s.savedCounts}>
-              {pieces.length} {t("prendas")}
-            </small>
-          )}
-          {missing > 0 && (
-            <small className={s.savedCounts}>
-              {pieces.length - missing} {t("en tu armario ·")} {missing}{" "}
-              {t(missing === 1 ? "pendiente" : "pendientes")}
-            </small>
-          )}
+          <small className={s.savedCounts}>
+            {missing ? (
+              <>
+                {pieces.length - missing} {t("en tu armario ·")} {missing}{" "}
+                {t(missing === 1 ? "pendiente" : "pendientes")}
+              </>
+            ) : (
+              <>
+                {pieces.length}
+                {t(pieces.length === 1 ? " prenda" : " prendas")}
+              </>
+            )}
+            {variantCount > 0 && (
+              <>
+                {" "}
+                · {variantCount}
+                {t(variantCount === 1 ? " variante" : " variantes")}
+              </>
+            )}
+          </small>
         </span>
       </button>
       {comparison && (
@@ -1245,19 +1276,27 @@ export function Saved({
         <h1 id="saved-title" tabIndex={-1}>
           {t("Guardados")}
         </h1>
-        <button onClick={() => navigate("Crear")}>
-          <Plus />
-          {t("Crear conjunto")}
-        </button>
+        {!!data.outfits.length && (
+          <button onClick={() => navigate("Crear")}>
+            <Plus />
+            {t("Crear conjunto")}
+          </button>
+        )}
       </div>
       {!data.outfits.length ? (
-        <div className={s.empty}>{t("Aún no hay conjuntos guardados.")}</div>
+        <div className={s.empty}>
+          <p>{t("Aún no hay conjuntos guardados.")}</p>
+          <button className={s.trySample} onClick={() => navigate("Crear")}>
+            {t("Crear mi primer conjunto")}
+          </button>
+        </div>
       ) : (
         <div className={s.gallery}>
           {groups.map(({ original, variants }) => (
             <div className={s.savedGroup} key={original.id}>
               <SavedOutfitCard
                 outfit={original}
+                variantCount={variants.length}
                 justSaved={original.id === recentId}
                 wardrobe={byId}
                 open={() => setSelection({ id: original.id })}

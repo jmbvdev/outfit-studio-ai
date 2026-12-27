@@ -828,5 +828,17 @@
   "Nueva condición": "New condition",
   "Elige una categoría, un color o un detalle para aplicar los filtros.": "Choose a category, color or detail to apply the filters.",
   "Añadir condición": "Add condition",
-  "Otra opción": "Another look"
+  "Otra opción": "Another look",
+  "Quitar filtros y búsqueda": "Clear filters and search",
+  "Crear mi primer conjunto": "Create my first outfit",
+  " variante": " variant",
+  " variantes": " variants",
+  "Para una foto más clara": "For a clearer photo",
+  "Deja un margen alrededor de cada prenda.": "Leave some space around each garment.",
+  "Busca luz de frente y evita las sombras.": "Use light from the front and avoid shadows.",
+  "Separa las prendas para que no se tapen.": "Keep garments apart so they don't overlap.",
+  "Tus fotos se procesan en este dispositivo.": "Your photos are processed on this device.",
+  "Podrás revisar cada recorte antes de guardar.": "Review each cutout before saving.",
+  "No se pudo analizar la foto sin conexión. Puedes completar la ficha a mano.": "Couldn't analyze the photo offline. You can enter the details manually.",
+  "Sin referencia para esta prenda. Revisa la categoría o continúa con tu foto.": "No reference available. Check the category or continue with your photo."
 }

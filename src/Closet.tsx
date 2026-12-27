@@ -272,7 +272,7 @@ export function Closet({
       label: t("«") + query.trim() + t("»"),
       remove: () => setQuery(""),
     });
-  const { labels, shared } = useMemo(
+  const { labels, shared, swatches } = useMemo(
     () => wardrobeDisplay(data.garments, t),
     [data.garments, t],
   );
@@ -549,6 +549,7 @@ export function Closet({
           <div className={s.gallery} aria-busy={searching}>
             {rows.map((row) => {
               const item = row[0];
+              const swatch = swatches.get(item.id);
               return demo ? (
                 <div className={s.card} key={item.id}>
                   <div className={s.picture}>
@@ -603,6 +604,12 @@ export function Closet({
                     ) : (
                       labels.get(item.id) && (
                         <small className={s.cardDetail}>
+                          {swatch && (
+                            <i
+                              aria-hidden="true"
+                              style={{ backgroundColor: colors[swatch][0] }}
+                            />
+                          )}
                           {labels.get(item.id)}
                         </small>
                       )
@@ -624,21 +631,29 @@ export function Closet({
                     t("».")
                   : t("No hay prendas con estos filtros.")}
               </p>
-              {group &&
-                (selectedKinds.length > 0 ||
-                  selectedColors.length > 0 ||
-                  gender ||
-                  searchTerm) && (
+              {group && filterGarments(allMatches, filters).length > 0 ? (
+                <button
+                  className={s.trySample}
+                  onClick={() => {
+                    setGroup("");
+                    filterToggle.current?.focus();
+                  }}
+                >
+                  {t("Buscar en todos los grupos")}
+                </button>
+              ) : (
+                activeFilters.length > 0 && (
                   <button
                     className={s.trySample}
                     onClick={() => {
-                      setGroup("");
+                      resetFilters();
                       filterToggle.current?.focus();
                     }}
                   >
-                    {t("Buscar en todos los grupos")}
+                    {t("Quitar filtros y búsqueda")}
                   </button>
-                )}
+                )
+              )}
             </div>
           )}
           {samples.length > 0 && (
