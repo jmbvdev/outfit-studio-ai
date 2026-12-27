@@ -34,7 +34,10 @@ export function photoReview(
   const garment = { ...parsed, ...mergePhotoColors(parsed, photo?.colors) };
   return {
     ...garment,
-    name: displayName(garment, t),
+    name:
+      garment.name === "Parte de arriba" || garment.name === "Prenda inferior"
+        ? t(garment.name)
+        : displayName(garment, t),
     original: garment.name || "Fotografía",
     photo: photo?.photo,
     review: {

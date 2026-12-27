@@ -354,8 +354,9 @@ select:disabled {
 
 .search {
   width: 40%;
-  gap: 13px;
-  padding: 11px 15px;
+  min-width: min(100%, 228px);
+  gap: 8px;
+  padding: 5px 8px 5px 14px;
 }
 .search input,
 .prompt textarea {
@@ -384,6 +385,7 @@ textarea::placeholder {
 }
 .tabs button {
   white-space: nowrap;
+  min-width: 44px;
   flex-shrink: 0;
   height: 44px;
   padding: 0 2px;
@@ -412,7 +414,7 @@ textarea::placeholder {
 }
 .filterTag,
 .clearFilters {
-  min-height: 40px;
+  min-height: 44px;
   font-size: 15px;
 }
 .filterTag {
@@ -438,12 +440,6 @@ textarea::placeholder {
 .clearFilters {
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-@media (pointer: coarse) {
-  .filterTag,
-  .clearFilters {
-    min-height: 44px;
-  }
 }
 .gallery {
   display: grid;
@@ -695,7 +691,7 @@ textarea::placeholder {
   font-size: 15px;
   line-height: 1.45;
 }
-.validationIssue + .reviewJump {
+.validationIssue + .reviewCard {
   margin-block-start: 12px;
 }
 .card .cardDetail {
@@ -776,8 +772,19 @@ button.card:hover:not(:disabled) {
   font-size: clamp(46px, 4.7vw, 80px);
 }
 .prompt {
-  padding: 7px 10px 7px 14px;
+  padding: 5px 6px 5px 14px;
   min-height: 50px;
+}
+.prompt button,
+.panel .heading button,
+.actions .mobile,
+dialog > .row > button,
+.composition button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.prompt button {
+  flex: none;
 }
 .prompt textarea {
   resize: none;
@@ -805,11 +812,15 @@ button.card:hover:not(:disabled) {
   height: 19px;
 }
 .chips {
-  gap: 7px;
+  gap: 8px;
   flex-wrap: wrap;
   margin: 11px 0 18px;
 }
 .chips button {
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   font-size: 14px;
   background: var(--pearl);
   gap: 7px;
@@ -1054,18 +1065,29 @@ fieldset label:has(> select, > [aria-haspopup="dialog"]) {
   }
 }
 fieldset label:first-of-type,
-fieldset .colorFields,
+fieldset .essentialFields,
 fieldset label:last-of-type,
 fieldset span {
   grid-column: 1/-1;
 }
-.colorFields {
+.essentialFields,
+.optionalFields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
-fieldset .colorFields > label {
-  grid-column: auto;
+.essentialFields .reviewNote {
+  order: 1;
+}
+.optionalFields > button {
+  grid-column: 1/-1;
+  min-height: 44px;
+}
+@media (min-width: 359px) {
+  fieldset .essentialFields > label,
+  fieldset .optionalFields > label {
+    grid-column: auto;
+  }
 }
 fieldset input,
 fieldset select,
@@ -1327,9 +1349,6 @@ fieldset select,
     width: 19px;
     height: 19px;
   }
-  .chips {
-    gap: 4px;
-  }
   .chips button {
     font-size: 13px;
     padding: 6px 9px;
@@ -1451,19 +1470,98 @@ fieldset select,
 fieldset .reviewSelection {
   grid-column: 1 / -1;
 }
-.reviewJump {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 12px;
+.reviewCard {
+  position: relative;
+  border-bottom: 1px solid var(--line);
 }
-.reviewJump button {
-  border: 1px solid var(--line);
-  border-radius: 24px;
+.reviewCard fieldset {
+  border: none;
+  padding: 2px 0 12px;
+}
+.reviewCard summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
   min-height: 44px;
-  padding: 6px 12px;
-  font-size: 14px;
+  padding-block: 12px;
+}
+.reviewCard summary::-webkit-details-marker {
+  display: none;
+}
+.reviewCard summary > svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  margin-left: auto;
+}
+.reviewCard details[open] > summary > svg {
+  transform: rotate(180deg);
+}
+.reviewThumb {
+  flex: none;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  width: 52px;
+  height: 60px;
+  padding: 5px;
+  background: var(--pearl);
+  border-radius: 10px;
+}
+.reviewThumb img,
+.reviewThumb > svg {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  object-fit: contain;
+}
+.reviewCaption {
+  display: grid;
+  gap: 3px;
   overflow-wrap: anywhere;
+  min-width: 0;
+}
+.reviewCaption small,
+.reviewCaption b {
+  font-size: 14px;
+}
+.reviewCaption small {
+  color: #555;
+}
+.includeItem {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 20px auto auto 0;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+.includeItem input {
+  width: 19px;
+  height: 19px;
+  padding: 0;
+  accent-color: #111;
+  margin: 0;
+}
+.includeItem + details > summary {
+  padding-left: 48px;
+}
+.originalLine {
+  overflow-wrap: anywhere;
+}
+.moreFields {
+  grid-column: 1/-1;
+}
+.moreFields summary {
+  font-size: 15px;
+  font-weight: 600;
+}
+.moreFields[open] .optionalFields {
+  margin-block: 6px 12px;
 }
 .photoReview,
 .photoTraits {
@@ -1801,9 +1899,6 @@ fieldset .reviewSelection {
 .skipLink:focus {
   transform: none;
 }
-.search {
-  min-width: 0;
-}
 .search input {
   flex: 1;
   min-width: 0;
@@ -1812,15 +1907,15 @@ fieldset .reviewSelection {
   appearance: none;
 }
 .search button {
-  min-width: 38px;
-  min-height: 38px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
   display: grid;
   place-items: center;
   flex: none;
 }
 .search button:disabled {
-  visibility: hidden;
+  display: none;
 }
 .searchStatus {
   font-size: 14px;

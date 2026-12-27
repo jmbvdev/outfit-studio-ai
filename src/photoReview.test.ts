@@ -8,6 +8,26 @@ import {
   reviewPhotoIntake,
 } from "./photoReview";
 import { referenceFor, referencesFor } from "./catalogReference";
+import { translateEnglish } from "./language";
+
+it.each([
+  ["Parte de arriba", "Upper garment"],
+  ["Prenda inferior", "Lower garment"],
+])(
+  "localizes %s without guessing a category for a partial crop",
+  (name, label) => {
+    const item = photoReview(
+      "original",
+      { name, partial: true, photo: "crop" },
+      translateEnglish,
+    );
+    expect(item).toMatchObject({ name: label, original: name, kind: "Otra" });
+    expect(referencesFor(item)).toEqual([]);
+    expect(changeReview(item, { kind: "Camisa" }, translateEnglish).name).toBe(
+      "Shirt",
+    );
+  },
+);
 
 it("names only confirmed details and respects manual names", () => {
   const shirt = photoReview("full", {

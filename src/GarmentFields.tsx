@@ -120,6 +120,30 @@ export function GarmentClassification({
           }}
         />
       </label>
+      {confirmCategory && (
+        <p className={s.reviewNote} role="status" id={"category-" + item.id}>
+          {t("La foto sugiere «")}
+          {t(item.kind)}
+          {t(
+            "». Elige esa categoría u otra para ver las referencias y guardar la ficha.",
+          )}
+        </p>
+      )}
+    </>
+  );
+}
+
+export function GarmentGender({
+  item,
+  change,
+}: {
+  item: ReviewGarment;
+  change: (patch: Partial<ReviewGarment>) => void;
+}) {
+  const t = useTranslator();
+  const { review } = item;
+  return (
+    <>
       <label>
         {t("Género de la prenda")}
         <select
@@ -136,16 +160,7 @@ export function GarmentClassification({
           ))}
         </select>
       </label>
-      {confirmCategory && (
-        <p className={s.reviewNote} role="status" id={"category-" + item.id}>
-          {t("La foto sugiere «")}
-          {t(item.kind)}
-          {t(
-            "». Elige esa categoría u otra para ver las referencias y guardar la ficha.",
-          )}
-        </p>
-      )}
-      {review && !confirmCategory && !review.needsCategory && (
+      {review && !needsCategoryConfirmation(item) && !review.needsCategory && (
         <p className={s.reviewNote}>
           {item.gender === "Unisex"
             ? t("Unisex prioriza cortes neutros cuando están disponibles.")
