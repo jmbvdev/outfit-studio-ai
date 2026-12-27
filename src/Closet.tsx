@@ -42,7 +42,7 @@ import {
 } from "./garments";
 import { matchesKind } from "./vocabulary";
 import { matchesColor } from "./colors";
-import { ColorOptions } from "./ColorOptions";
+import { ColorOptions, colorSwatch } from "./ColorOptions";
 import { KindOptions } from "./KindOptions";
 import { Photo } from "./Catalog";
 import { photoStacks, wardrobeDisplay } from "./wardrobeDisplay";
@@ -411,6 +411,7 @@ export function Closet({
               </select>
               <select
                 aria-label="Filtrar por color"
+                {...colorSwatch(color)}
                 value={color}
                 onChange={(e) => setColor(e.target.value as Color | "")}
               >
@@ -1098,42 +1099,46 @@ export function Closet({
                           </button>
                         )}
                       {!review && classification}
-                      <label>
-                        Color
-                        <select
-                          value={item.color}
-                          onChange={(e) =>
-                            change(item.id, {
-                              color: e.target.value as Garment["color"],
-                              secondaryColor:
-                                e.target.value &&
-                                e.target.value !== item.secondaryColor
-                                  ? item.secondaryColor
-                                  : undefined,
-                            })
-                          }
-                        >
-                          <option value="">Sin definir</option>
-                          <ColorOptions />
-                        </select>
-                      </label>
-                      {item.color && (
-                        <label className={s.secondary}>
-                          Segundo color
+                      <div className={s.colorFields}>
+                        <label>
+                          Color
                           <select
-                            value={item.secondaryColor ?? ""}
+                            {...colorSwatch(item.color)}
+                            value={item.color}
                             onChange={(e) =>
                               change(item.id, {
-                                secondaryColor: (e.target.value ||
-                                  undefined) as Color | undefined,
+                                color: e.target.value as Garment["color"],
+                                secondaryColor:
+                                  e.target.value &&
+                                  e.target.value !== item.secondaryColor
+                                    ? item.secondaryColor
+                                    : undefined,
                               })
                             }
                           >
-                            <option value="">Ninguno</option>
-                            <ColorOptions except={item.color} />
+                            <option value="">Sin definir</option>
+                            <ColorOptions />
                           </select>
                         </label>
-                      )}
+                        {item.color && (
+                          <label>
+                            Segundo color
+                            <select
+                              {...colorSwatch(item.secondaryColor)}
+                              value={item.secondaryColor ?? ""}
+                              onChange={(e) =>
+                                change(item.id, {
+                                  secondaryColor: (e.target.value ||
+                                    undefined) as Color | undefined,
+                                })
+                              }
+                            >
+                              <option value="">Ninguno</option>
+                              <ColorOptions except={item.color} />
+                            </select>
+                          </label>
+                        )}
+                      </div>
                       <GarmentFields
                         item={item}
                         change={(patch) => change(item.id, patch)}

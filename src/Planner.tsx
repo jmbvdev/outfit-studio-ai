@@ -34,7 +34,7 @@ import {
   Plus,
 } from "lucide-react";
 import { newDraft, resolveChosen, reviseText, type Draft } from "./draft";
-import { ColorOptions } from "./ColorOptions";
+import { ColorOptions, colorSwatch } from "./ColorOptions";
 import { KindOptions } from "./KindOptions";
 import { situationNames, situations, type Situation } from "./situations";
 import { details } from "./details";
@@ -184,6 +184,7 @@ function Filters({
           </select>
           <select
             aria-label={"Color " + (index + 1)}
+            {...colorSwatch(rule.color)}
             value={rule.color ?? ""}
             onChange={(e) =>
               patch(index, {
