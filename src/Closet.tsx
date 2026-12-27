@@ -20,6 +20,7 @@ import {
   useDeferredValue,
   useId,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -33,6 +34,7 @@ import {
   X,
 } from "lucide-react";
 import {
+  colors,
   kinds,
   type Kind,
   type Color,
@@ -115,6 +117,7 @@ export function Closet({
   const [group, setGroup] = useState("");
   const [selectedColors, setColors] = useState<Color[]>([]);
   const [filters, setFilters] = useState(false);
+  const filterToggle = useRef<HTMLButtonElement>(null);
   const [stack, setStack] = useState<Garment[]>();
   const [reviewDuplicates, setReviewDuplicates] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -185,10 +188,49 @@ export function Closet({
         matchesSearch(item),
     );
   }, [searchTerm, data.garments, gender, group, selectedKinds, selectedColors]);
-  const hasChoices = Boolean(
-    selectedKinds.length || selectedColors.length || gender,
-  );
-  const hasFilters = Boolean(group || hasChoices);
+  const activeFilters: {
+    key: string;
+    label: string;
+    swatch?: string;
+    remove: () => void;
+  }[] = [];
+  if (group) {
+    const category = groups.find(([, slot]) => slot === group);
+    if (category)
+      activeFilters.push({
+        key: "group",
+        label: category[0],
+        remove: () => setGroup(""),
+      });
+  }
+  for (const kind of selectedKinds) {
+    activeFilters.push({
+      key: "kind-" + kind,
+      label: kind,
+      remove: () => setKinds(selectedKinds.filter((value) => value !== kind)),
+    });
+  }
+  for (const color of selectedColors) {
+    activeFilters.push({
+      key: "color-" + color,
+      label: color,
+      swatch: colors[color][0],
+      remove: () =>
+        setColors(selectedColors.filter((value) => value !== color)),
+    });
+  }
+  if (gender)
+    activeFilters.push({
+      key: "gender",
+      label: gender === "unknown" ? "Sin clasificar" : gender,
+      remove: () => setGender(""),
+    });
+  if (query.trim())
+    activeFilters.push({
+      key: "search",
+      label: "«" + query.trim() + "»",
+      remove: () => setQuery(""),
+    });
   const { labels, shared } = useMemo(
     () => wardrobeDisplay(data.garments),
     [data.garments],
@@ -397,6 +439,7 @@ export function Closet({
               ))}
             </div>
             <button
+              ref={filterToggle}
               aria-label="Más filtros"
               aria-expanded={filters}
               onClick={() => setFilters(!filters)}
@@ -404,22 +447,24 @@ export function Closet({
               <SlidersHorizontal />
             </button>
           </div>
-          {(filters || hasChoices) && (
+          {filters && (
             <div className={s.filters}>
               <ChoiceField
                 label="Filtrar por categoría"
                 placeholder="Categoría"
+                showPlaceholder
                 choices={categories}
                 selected={selectedKinds}
                 multiple
                 onChange={(values) => {
                   setKinds(values);
-                  setGroup("");
+                  if (values.length) setGroup("");
                 }}
               />
               <ChoiceField
                 label="Filtrar por color"
                 placeholder="Color"
+                showPlaceholder
                 choices={palette}
                 selected={selectedColors}
                 multiple
@@ -436,13 +481,57 @@ export function Closet({
                 ))}
                 <option value="unknown">Sin clasificar</option>
               </select>
-              <button onClick={resetFilters}>Limpiar</button>
+            </div>
+          )}
+          {activeFilters.length > 0 && (
+            <div
+              className={s.activeFilters}
+              role="group"
+              aria-label="Filtros activos"
+            >
+              {activeFilters.map(({ key, label, swatch, remove }, index) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={s.filterTag}
+                  aria-label={"Quitar filtro " + label}
+                  onClick={(event) => {
+                    const button = event.currentTarget;
+                    const neighbor =
+                      index < activeFilters.length - 1
+                        ? button.nextElementSibling
+                        : button.previousElementSibling;
+                    if (neighbor instanceof HTMLButtonElement)
+                      neighbor.focus({ preventScroll: true });
+                    else filterToggle.current?.focus({ preventScroll: true });
+                    remove();
+                  }}
+                >
+                  {swatch && (
+                    <i aria-hidden="true" style={{ backgroundColor: swatch }} />
+                  )}
+                  {label}
+                  <X aria-hidden="true" />
+                </button>
+              ))}
+              {activeFilters.length > 1 && (
+                <button
+                  type="button"
+                  className={s.clearFilters}
+                  onClick={() => {
+                    filterToggle.current?.focus({ preventScroll: true });
+                    resetFilters();
+                  }}
+                >
+                  Limpiar todo
+                </button>
+              )}
             </div>
           )}
           <p role="status" className={s.searchStatus}>
             {searching
               ? "Buscando prendas…"
-              : searchTerm || hasFilters
+              : activeFilters.length
                 ? filtered.length +
                   (filtered.length === 1
                     ? " prenda encontrada"
@@ -529,7 +618,6 @@ export function Closet({
                   ? "No hay prendas que coincidan con «" + searchTerm + "»."
                   : "No hay prendas con estos filtros."}
               </p>
-              <button onClick={resetFilters}>Limpiar búsqueda y filtros</button>
             </div>
           )}
           {samples.length > 0 && (

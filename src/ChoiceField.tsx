@@ -12,6 +12,7 @@ type Props<T extends string> = {
   selected: T[];
   onChange: (selection: T[]) => void;
   multiple?: boolean;
+  showPlaceholder?: boolean;
   clearable?: boolean;
   id?: string;
   describedBy?: string;
@@ -49,9 +50,13 @@ export function ChoiceField<T extends string>(props: Props<T>) {
         aria-label={names.length ? label + ", " + names.join(", ") : label}
         onClick={() => setOpen(true)}
       >
-        <Swatch color={first?.swatch} />
-        <b>{first?.label ?? placeholder}</b>
-        {selected.length > 1 && <small>+{selected.length - 1}</small>}
+        {!props.showPlaceholder && <Swatch color={first?.swatch} />}
+        <b>
+          {props.showPlaceholder ? placeholder : (first?.label ?? placeholder)}
+        </b>
+        {!props.showPlaceholder && selected.length > 1 && (
+          <small>+{selected.length - 1}</small>
+        )}
         <ChevronDown aria-hidden="true" />
       </button>
       {open &&

@@ -362,7 +362,54 @@ textarea::placeholder {
 }
 .filters {
   flex-wrap: wrap;
-  margin-bottom: 15px;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.filters select,
+.filters > [aria-haspopup] {
+  flex: 1 1 150px;
+}
+.activeFilters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.filterTag,
+.clearFilters {
+  min-height: 40px;
+  font-size: 15px;
+}
+.filterTag {
+  max-width: 100%;
+  padding: 8px 12px 8px 14px;
+  gap: 9px;
+  border-radius: 22px;
+  background: var(--pearl);
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.filterTag i {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #1113;
+}
+.filterTag svg {
+  width: 17px;
+  height: 17px;
+}
+.clearFilters {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (pointer: coarse) {
+  .filterTag,
+  .clearFilters {
+    min-height: 44px;
+  }
 }
 .gallery {
   display: grid;
@@ -1332,15 +1379,6 @@ fieldset select,
   }
   .rule > button:not([aria-haspopup]) {
     grid-area: 1 / 2;
-  }
-}
-.filters select,
-.filters > [aria-haspopup] {
-  flex: 1 1 150px;
-}
-@media (max-width: 460px) {
-  .filters:has(small) > [aria-haspopup] {
-    flex-basis: 100%;
   }
 }
 .list input[type="checkbox"] {
