@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowUpRight, Info, Mail, Phone } from "lucide-react";
+import { ArrowUpRight, Info, Mail } from "lucide-react";
 import { useTranslator } from "./language";
 import { Modal } from "./Modal";
 import s from "./Studio.module.css";
@@ -39,11 +39,14 @@ export function About() {
       {open && (
         <Modal title={title} close={() => setOpen(false)} garmentLayout="sheet">
           <div className={s.about}>
-            <p>
-              {t("Soy ")}
-              <strong>Juan Manuel Blanco</strong>
+            <p className={s.aboutLead}>
               {t(
-                ". Creé vesti.ai para esos días en los que abres el armario y no sabes qué ponerte. Quería descubrir nuevas combinaciones con la ropa que ya tenía.",
+                "Creé vesti.ai para descubrir nuevas formas de llevar la ropa que ya tengo.",
+              )}
+            </p>
+            <p>
+              {t(
+                "Piensa en esa camisa que siempre te pones con vaqueros. ¿Y si la pruebas con los pantalones de lino que llevas meses sin sacar del armario?",
               )}
             </p>
             <p>
@@ -58,11 +61,7 @@ export function About() {
                 <span>jmbv.dev@gmail.com</span>
                 <Mail aria-hidden="true" />
               </a>
-              <a href="tel:+34644098046">
-                {t("Teléfono")}
-                <span>+34 644 098 046</span>
-                <Phone aria-hidden="true" />
-              </a>
+
               {profiles.map(({ name, handle, url }) => (
                 <a
                   key={url}
