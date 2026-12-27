@@ -1,5 +1,6 @@
 import { parseGarment, type Garment } from "./garments";
 import type { Rule } from "./outfits";
+import { matches, ruleColors, ruleKinds } from "./filters";
 import { matchesKind } from "./vocabulary";
 import { matchesColor } from "./colors";
 
@@ -42,42 +43,54 @@ const examples = [
 
 export function outfitIdeas(rules: Rule[]): Garment[] {
   const tailored = new Map<string, Garment>();
-  for (const { kind, color, details, exclude } of rules) {
+  const exclusions = rules.filter((rule) => rule.exclude);
+  for (const rule of rules) {
+    const { details, exclude } = rule;
     if (exclude || details?.length) continue;
-    if (kind && kind !== "Otra") {
-      const covered = examples.some(
-        (item) =>
-          matchesKind(item.kind, kind) && (!color || matchesColor(item, color)),
-      );
-      if (!covered) {
-        const name = color ? kind + " · " + color : kind;
-        const id = "idea-kind-" + name;
-        tailored.set(id, {
-          id,
-          name,
-          original: name,
-          kind,
-          color: color ?? "",
-          details: "",
-        });
+    const categories = ruleKinds(rule);
+    const shades = ruleColors(rule);
+    if (categories.length) {
+      for (const kind of categories) {
+        if (kind === "Otra") continue;
+        // A single eligible shade per kind keeps long selections manageable.
+        for (const color of shades.length ? shades : ([""] as const)) {
+          const name = color ? kind + " · " + color : kind;
+          const item = {
+            id: "idea-kind-" + name,
+            name,
+            original: name,
+            kind,
+            color,
+            details: "",
+          };
+          if (exclusions.some((exclusion) => matches(item, exclusion)))
+            continue;
+          if (
+            !examples.some(
+              (example) =>
+                matchesKind(example.kind, kind) &&
+                (!color || matchesColor(example, color)),
+            )
+          )
+            tailored.set(item.id, item);
+          break;
+        }
       }
-    } else if (
-      color &&
-      !kind &&
-      !examples.some((item) => matchesColor(item, color))
-    ) {
-      // Supply a few simple ways to use an explicitly requested shade.
-      for (const kind of ["Camiseta", "Chino", "Zapatillas"] as const) {
-        const name = kind + " · " + color;
-        const id = "idea-kind-" + name;
-        tailored.set(id, {
-          id,
-          name,
-          original: name,
-          kind,
-          color,
-          details: "",
-        });
+    } else {
+      for (const color of shades) {
+        if (examples.some((item) => matchesColor(item, color))) continue;
+        for (const kind of ["Camiseta", "Chino", "Zapatillas"] as const) {
+          const name = kind + " · " + color;
+          const id = "idea-kind-" + name;
+          tailored.set(id, {
+            id,
+            name,
+            original: name,
+            kind,
+            color,
+            details: "",
+          });
+        }
       }
     }
   }

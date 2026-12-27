@@ -54,12 +54,16 @@ export function makeSavedOutfit(
       request.style ||
       request.gender !== undefined)
       ? {
-          rules: request.rules.map(({ exclude, kind, color, details }) => ({
-            exclude,
-            kind,
-            color,
-            details: details ? [...details] : undefined,
-          })),
+          rules: request.rules.map(
+            ({ exclude, kind, color, otherKinds, otherColors, details }) => ({
+              exclude,
+              kind,
+              color,
+              otherKinds: otherKinds?.slice(),
+              otherColors: otherColors?.slice(),
+              details: details ? [...details] : undefined,
+            }),
+          ),
           contexts: [...request.contexts],
           style: request.style,
           gender: request.gender,
