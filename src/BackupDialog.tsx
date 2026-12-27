@@ -1,3 +1,4 @@
+import { useTranslator } from "./language";
 import { useState } from "react";
 import { Download, HardDrive } from "lucide-react";
 import { parseBackup, downloadBackup } from "./backup";
@@ -7,6 +8,8 @@ import type { Wardrobe } from "./storage";
 import s from "./Studio.module.css";
 
 export function Backup({ data, update }: ScreenProps) {
+  const t = useTranslator();
+
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<Wardrobe>();
   const [error, setError] = useState(false);
@@ -47,25 +50,26 @@ export function Backup({ data, update }: ScreenProps) {
   return (
     <>
       <button
-        aria-label="Copia de seguridad"
-        title="Copia de seguridad"
+        aria-label={t("Copia de seguridad")}
+        title={t("Copia de seguridad")}
         onClick={() => setOpen(true)}
       >
-        <HardDrive /> Copia de seguridad
+        <HardDrive /> {t("Copia de seguridad")}
       </button>
       {open && (
-        <Modal title="Copia de seguridad" close={close}>
+        <Modal title={t("Copia de seguridad")} close={close}>
           <div className={s.list}>
             <p>
-              Tu armario se guarda en este navegador. Descarga una copia para
-              llevarlo a otro dispositivo.
+              {t(
+                "Tu armario se guarda en este navegador. Descarga una copia para llevarlo a otro dispositivo.",
+              )}
             </p>
             <button className={s.primary} onClick={() => downloadBackup(data)}>
               <Download />
-              Exportar JSON
+              {t("Exportar JSON")}
             </button>
             <label>
-              Importar copia JSON
+              {t("Importar copia JSON")}
               <input
                 type="file"
                 accept=".json,application/json"
@@ -80,25 +84,28 @@ export function Backup({ data, update }: ScreenProps) {
             {busy && (
               <p role="status" className={s.busyStatus}>
                 <span className={s.spinner} aria-hidden="true" />
-                Procesando copia…
+                {t("Procesando copia…")}
               </p>
             )}
             {error && (
               <p role="alert">
-                La copia no es válida. Tu armario sigue intacto.
+                {t("La copia no es válida. Tu armario sigue intacto.")}
               </p>
             )}
             {preview && (
               <>
                 <p>
-                  Se reemplazará todo el armario actual por{" "}
-                  {preview.garments.length} prendas y {preview.outfits.length}{" "}
-                  conjuntos de la copia. Esta acción no se puede deshacer.
+                  {t("Se reemplazará todo el armario actual por")}{" "}
+                  {preview.garments.length} {t("prendas y")}{" "}
+                  {preview.outfits.length}{" "}
+                  {t(
+                    "conjuntos de la copia. Esta acción no se puede deshacer.",
+                  )}
                 </p>
                 <button className={s.primary} disabled={busy} onClick={restore}>
-                  Reemplazar armario
+                  {t("Reemplazar armario")}
                 </button>
-                <button onClick={close}>Cancelar</button>
+                <button onClick={close}>{t("Cancelar")}</button>
               </>
             )}
           </div>

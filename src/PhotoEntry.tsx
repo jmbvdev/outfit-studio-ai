@@ -1,3 +1,4 @@
+import { useTranslator } from "./language";
 import { useEffect, useRef, useState } from "react";
 import { Camera, Image, SwitchCamera } from "lucide-react";
 import { cameraError, requestCamera, type CameraSide } from "./camera";
@@ -10,6 +11,8 @@ export function PhotoEntry({
 }: {
   accept: (intake: PhotoIntake) => void;
 }) {
+  const t = useTranslator();
+
   const active = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
   const [skipRefinement, setSkipRefinement] = useState<() => void>();
@@ -44,7 +47,9 @@ export function PhotoEntry({
   async function openCamera(side: CameraSide) {
     if (!navigator.mediaDevices?.getUserMedia) {
       setMessage(
-        "La cámara no está disponible en este navegador. Elige una foto de la galería.",
+        t(
+          "La cámara no está disponible en este navegador. Elige una foto de la galería.",
+        ),
       );
       return;
     }
@@ -67,7 +72,7 @@ export function PhotoEntry({
           "ended",
           () =>
             closeCamera(
-              "Se desconectó la cámara. Vuelve a abrirla o usa la galería.",
+              t("Se desconectó la cámara. Vuelve a abrirla o usa la galería."),
             ),
           { signal },
         );
@@ -99,7 +104,7 @@ export function PhotoEntry({
           : input;
       if (request.signal.aborted) return;
       if (!source) {
-        setMessage("Elige una imagen JPG, PNG o WebP de hasta 20 MB.");
+        setMessage(t("Elige una imagen JPG, PNG o WebP de hasta 20 MB."));
         return;
       }
       const original = encodePhoto(source);
@@ -119,7 +124,9 @@ export function PhotoEntry({
     } catch {
       if (!request.signal.aborted)
         setMessage(
-          "No se pudo abrir la foto. Prueba otra imagen o añade la prenda por texto.",
+          t(
+            "No se pudo abrir la foto. Prueba otra imagen o añade la prenda por texto.",
+          ),
         );
     } finally {
       if (!request.signal.aborted) setBusy(false);
@@ -131,13 +138,13 @@ export function PhotoEntry({
       <div className={s.camera}>
         {ready && (
           <p className={s.cameraHint}>
-            Deja espacio alrededor de la prenda. Evita la luz de fondo.
+            {t("Deja espacio alrededor de la prenda. Evita la luz de fondo.")}
           </p>
         )}
         {!ready && (
           <p role="status" className={s.busyStatus}>
-            <span className={s.spinner} aria-hidden="true" /> Abriendo la
-            cámara…
+            <span className={s.spinner} aria-hidden="true" />{" "}
+            {t("Abriendo la cámara…")}
           </p>
         )}
         {stream && (
@@ -146,19 +153,19 @@ export function PhotoEntry({
             muted
             autoPlay
             playsInline
-            aria-label="Vista de la cámara"
+            aria-label={t("Vista de la cámara")}
             onPlaying={() => setReady(true)}
             onError={() => closeCamera(cameraError(undefined))}
           />
         )}
         <div className={s.cameraActions}>
           <button type="button" autoFocus onClick={() => closeCamera()}>
-            Cancelar
+            {t("Cancelar")}
           </button>
           {canSwitch && (
             <button
               type="button"
-              aria-label="Cambiar cámara"
+              aria-label={t("Cambiar cámara")}
               onClick={() =>
                 void openCamera(
                   camera === "environment" ? "user" : "environment",
@@ -180,12 +187,12 @@ export function PhotoEntry({
                 void load(frame, camera);
               } catch {
                 closeCamera(
-                  "No se pudo hacer la foto. Vuelve a abrir la cámara.",
+                  t("No se pudo hacer la foto. Vuelve a abrir la cámara."),
                 );
               }
             }}
           >
-            Hacer foto
+            {t("Hacer foto")}
           </button>
         </div>
       </div>
@@ -196,14 +203,22 @@ export function PhotoEntry({
       <div className={s.list}>
         <p role="status">
           {partial
-            ? "La prenda se sale del encuadre. Puedes usar la parte visible o repetir la foto desde más lejos."
+            ? t(
+                "La prenda se sale del encuadre. Puedes usar la parte visible o repetir la foto desde más lejos.",
+              )
             : retry.failed
-              ? "No se pudo analizar la foto. Puedes volver a intentarlo o completar la ficha a mano."
-              : "No se pudo aislar una prenda. Prueba con la prenda entera y con luz de frente."}
+              ? t(
+                  "No se pudo analizar la foto. Puedes volver a intentarlo o completar la ficha a mano.",
+                )
+              : t(
+                  "No se pudo aislar una prenda. Prueba con la prenda entera y con luz de frente.",
+                )}
         </p>
         <img
           className={s.preview}
-          alt={partial ? "Recorte parcial de la prenda" : "Foto sin recortar"}
+          alt={
+            partial ? t("Recorte parcial de la prenda") : t("Foto sin recortar")
+          }
           src={partial?.photo ?? retry.intake.original}
         />
         <button
@@ -214,14 +229,14 @@ export function PhotoEntry({
             retry.side ? void openCamera(retry.side) : setRetry(undefined)
           }
         >
-          {retry.side ? "Repetir foto" : "Elegir otra foto"}
+          {retry.side ? t("Repetir foto") : t("Elegir otra foto")}
         </button>
         <button
           type="button"
           className={s.upload}
           onClick={() => accept(retry.intake)}
         >
-          {partial ? "Usar parte visible" : "Completar a mano"}
+          {partial ? t("Usar parte visible") : t("Completar a mano")}
         </button>
         {retry.side && (
           <button
@@ -232,21 +247,22 @@ export function PhotoEntry({
               setMessage("");
             }}
           >
-            Volver a la galería
+            {t("Volver a la galería")}
           </button>
         )}
-        {message && <p role="alert">{message}</p>}
+        {message && <p role="alert">{t(message)}</p>}
       </div>
     );
   }
   return (
     <div className={s.list}>
       <p>
-        Encuadra las prendas completas. Podrás revisar cada recorte antes de
-        guardar.
+        {t(
+          "Encuadra las prendas completas. Podrás revisar cada recorte antes de guardar.",
+        )}
       </p>
       <label className={s.upload}>
-        <Image size={19} aria-hidden="true" /> Galería o archivo
+        <Image size={19} aria-hidden="true" /> {t("Galería o archivo")}
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp"
@@ -265,31 +281,33 @@ export function PhotoEntry({
         disabled={busy}
         onClick={() => void openCamera("environment")}
       >
-        <Camera size={19} aria-hidden="true" /> Cámara
+        <Camera size={19} aria-hidden="true" /> {t("Cámara")}
       </button>
       {busy && skipRefinement ? (
         <div>
           <p role="status" className={s.busyStatus}>
             <span className={s.spinner} aria-hidden="true" />
-            Identificando la parte de arriba… La primera vez se descargan 51 MB.
+            {t(
+              "Identificando la parte de arriba… La primera vez se descargan 51 MB.",
+            )}
           </p>
           <button
             type="button"
             className={s.trySample}
             onClick={skipRefinement}
           >
-            Continuar sin esperar
+            {t("Continuar sin esperar")}
           </button>
         </div>
       ) : (
         busy && (
           <p role="status" className={s.busyStatus}>
             <span className={s.spinner} aria-hidden="true" />
-            Detectando prendas…
+            {t("Detectando prendas…")}
           </p>
         )
       )}
-      {message && <p role="alert">{message}</p>}
+      {message && <p role="alert">{t(message)}</p>}
     </div>
   );
 }

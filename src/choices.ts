@@ -1,3 +1,4 @@
+import { spanish, type Translator } from "./translation";
 import { colorNames, colors } from "./colors";
 import { kinds, kindNames, slots } from "./vocabulary";
 import { normalize } from "./garments";
@@ -44,6 +45,7 @@ export function findChoices<T extends string>(
   choices: Choice<T>[],
   query: string,
   applied: readonly T[] = [],
+  translate: Translator = spanish,
 ) {
   const search = normalize(query);
   if (!search) {
@@ -64,11 +66,24 @@ export function findChoices<T extends string>(
     ];
   }
   const terms = search.split(" ");
-  const found = choices.filter(({ label, group, aliases }) => {
-    const text = normalize([label, group, aliases].join(" "));
+  const found = choices.filter(({ label, group, aliases, value }) => {
+    const text = normalize(
+      [
+        label,
+        group,
+        aliases,
+        label === value ? translate(label) : "",
+        group && translate(group),
+      ].join(" "),
+    );
     return terms.every((term) => text.includes(term));
   });
-  const exact = found.findIndex((choice) => normalize(choice.label) === search);
+  const exact = found.findIndex(
+    (choice) =>
+      normalize(choice.label) === search ||
+      (choice.label === choice.value &&
+        normalize(translate(choice.label)) === search),
+  );
   if (exact > 0) found.unshift(...found.splice(exact, 1));
   return found;
 }

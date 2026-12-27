@@ -1,12 +1,20 @@
 import {
+  useTranslator,
+  spanish,
+  translateEnglish,
+  Translation,
+  readLanguage,
+  rememberLanguage,
+} from "./language";
+import {
   normalizePreferences,
   readPreferences,
   storePreferences,
   type Gender,
 } from "./preferences";
-import { StrictMode, useState } from "react";
+import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Shirt, Sparkle, Bookmark, Plus, Search } from "lucide-react";
+import { Shirt, Sparkle, Bookmark, Plus, Search, Globe } from "lucide-react";
 import { Planner, Saved } from "./Planner";
 import "@fontsource-variable/dm-sans";
 import "@fontsource/instrument-serif/latin-400.css";
@@ -40,14 +48,43 @@ const screens = [
   ["Guardados", Bookmark],
 ] as const;
 const restoredPage = resumePage();
-function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
+type StudioProps = { initial: Awaited<ReturnType<typeof load>> };
+
+function App({ initial }: StudioProps) {
+  const [language, setLanguage] = useState(initialLanguage);
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+  function switchLanguage() {
+    const next = language === "es" ? "en" : "es";
+    setLanguage(next);
+    rememberLanguage(next);
+  }
+  return (
+    <Translation.Provider
+      value={language === "en" ? translateEnglish : spanish}
+    >
+      <Studio initial={initial} switchLanguage={switchLanguage} />
+    </Translation.Provider>
+  );
+}
+
+function Studio({
+  initial,
+  switchLanguage,
+}: StudioProps & { switchLanguage: () => void }) {
+  const t = useTranslator();
+  const target = t === spanish ? "en" : "es";
+  const switchLabel =
+    target === "en" ? "Switch to English" : "Cambiar a español";
+
   const [preferences, setPreferences] = useState(readPreferences);
   function prefer(values: Gender[]) {
     const next = normalizePreferences(values);
     setPreferences(next);
     if (!storePreferences(next))
       window.alert(
-        "No se pudieron guardar las preferencias en este navegador.",
+        t("No se pudieron guardar las preferencias en este navegador."),
       );
   }
   const [record, setRecord] = useState(initial);
@@ -143,7 +180,7 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
     } catch (error) {
       window.alert(
         error instanceof DOMException
-          ? "No se pudo guardar. Comprueba el espacio disponible."
+          ? t("No se pudo guardar. Comprueba el espacio disponible.")
           : String(error),
       );
       return false;
@@ -185,21 +222,23 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
   return (
     <>
       <a className={s.skipLink} href="#contenido">
-        Saltar al contenido
+        {t("Saltar al contenido")}
       </a>
       <header className={page === "Crear" ? s.creating : ""}>
         <div className={s.wrap}>
           <button
             className={s.logo}
             type="button"
-            aria-label="vesti.ai, ir al armario"
+            aria-label={t("vesti.ai, ir al armario")}
             onClick={() => (demo ? leaveDemo() : navigate("Armario"))}
           >
             vesti<span>.ai</span>
           </button>
           {!welcoming && (
             <nav
-              aria-label={demo ? "Armario de ejemplo" : "Navegación principal"}
+              aria-label={
+                demo ? t("Armario de ejemplo") : t("Navegación principal")
+              }
             >
               {screens
                 .filter(([name]) => !demo || name !== "Guardados")
@@ -210,44 +249,57 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
                     aria-current={page === name ? "page" : undefined}
                   >
                     <Icon />
-                    {demo && name === "Armario" ? "Ejemplo" : name}
+                    {demo && name === "Armario" ? t("Ejemplo") : t(name)}
                   </button>
                 ))}
             </nav>
           )}
-          {!welcoming && !demo && (
-            <div className={s.actions}>
-              <button
-                className={s.mobile}
-                aria-label={
-                  searchOpen
-                    ? "Ocultar búsqueda del armario"
-                    : "Mostrar búsqueda del armario"
-                }
-                aria-controls="wardrobe-search"
-                aria-expanded={searchOpen}
-                onClick={() => {
-                  const show = !searchOpen;
-                  setSearch(show);
-                  if (!show) setQuery("");
-                  navigate(
-                    "Armario",
-                    show ? "wardrobe-search" : "wardrobe-title",
-                  );
-                }}
-              >
-                <Search />
-              </button>
-              <button
-                aria-label="Añadir prendas"
-                className={s.add}
-                onClick={addGarments}
-              >
-                <Plus />
-                <span>Añadir prendas</span>
-              </button>
-            </div>
-          )}
+          <div className={s.headerTools}>
+            <button
+              type="button"
+              className={s.language}
+              lang={target}
+              title={switchLabel}
+              aria-label={switchLabel}
+              onClick={switchLanguage}
+            >
+              <Globe aria-hidden="true" />
+              {target.toUpperCase()}
+            </button>
+            {!welcoming && !demo && (
+              <div className={s.actions}>
+                <button
+                  className={s.mobile}
+                  aria-label={
+                    searchOpen
+                      ? t("Ocultar búsqueda del armario")
+                      : t("Mostrar búsqueda del armario")
+                  }
+                  aria-controls="wardrobe-search"
+                  aria-expanded={searchOpen}
+                  onClick={() => {
+                    const show = !searchOpen;
+                    setSearch(show);
+                    if (!show) setQuery("");
+                    navigate(
+                      "Armario",
+                      show ? "wardrobe-search" : "wardrobe-title",
+                    );
+                  }}
+                >
+                  <Search />
+                </button>
+                <button
+                  aria-label={t("Añadir prendas")}
+                  className={s.add}
+                  onClick={addGarments}
+                >
+                  <Plus />
+                  <span>{t("Añadir prendas")}</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
       <main
@@ -259,9 +311,9 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
       >
         {demo && (
           <div className={s.demoBar}>
-            <p>Estás probando con prendas de ejemplo.</p>
+            <p>{t("Estás probando con prendas de ejemplo.")}</p>
             <button type="button" onClick={() => leaveDemo()}>
-              Salir del ejemplo
+              {t("Salir del ejemplo")}
             </button>
           </div>
         )}
@@ -334,28 +386,34 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
     </>
   );
 }
+const initialLanguage = readLanguage();
+const initialText = initialLanguage === "en" ? translateEnglish : spanish;
+document.documentElement.lang = initialLanguage;
 const root = createRoot(document.getElementById("root")!);
 if (import.meta.env.PROD) watchUpdates(savingWardrobe);
 root.render(
   <p role="status" className={s.busyStatus}>
     <span className={s.spinner} aria-hidden="true" />
-    Abriendo tu armario…
+    {initialText("Abriendo tu armario…")}
   </p>,
 );
 load()
   .then((initial) =>
     root.render(
       <StrictMode>
-        <Studio initial={initial} />
+        <App initial={initial} />
       </StrictMode>,
     ),
   )
   .catch(() =>
     root.render(
       <main role="alert">
-        No se pudo abrir el armario. Permite el almacenamiento local y vuelve a
-        intentarlo.{" "}
-        <button onClick={() => location.reload()}>Reintentar</button>
+        {initialText(
+          "No se pudo abrir el armario. Permite el almacenamiento local y vuelve a intentarlo.",
+        )}{" "}
+        <button onClick={() => location.reload()}>
+          {initialText("Reintentar")}
+        </button>
       </main>,
     ),
   );

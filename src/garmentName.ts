@@ -1,3 +1,4 @@
+import { spanish, type Translator } from "./translation";
 import { normalize, type Garment } from "./garments";
 import { details } from "./details";
 
@@ -22,7 +23,7 @@ function adjective(value: string, noun: string) {
   return value;
 }
 
-export function suggestedName(item: Garment) {
+export function suggestedName(item: Garment, t: Translator = spanish) {
   if (item.kind === "Otra") return item.name;
   const noun = item.kind.split(" ")[0];
   const attributes = item.details
@@ -31,6 +32,20 @@ export function suggestedName(item: Garment) {
     .map((x) => x.trim());
   const material = attributes.find((value) => materials.has(value));
   const cut = attributes.find((value) => cuts.has(value));
+  if (t !== spanish) {
+    const kind = t(item.kind);
+    const fabric = material || cut;
+    const words = [
+      t(item.color),
+      fabric && !kind.toLowerCase().includes(t(fabric).toLowerCase())
+        ? t(fabric)
+        : "",
+      kind === "T-shirt" ? kind : kind.toLowerCase(),
+    ]
+      .filter(Boolean)
+      .join(" ");
+    return words[0].toUpperCase() + words.slice(1);
+  }
   const extra = material
     ? "de " + material
     : cut
@@ -45,8 +60,8 @@ export function suggestedName(item: Garment) {
     .join(" ");
 }
 
-export function displayName(item: Garment) {
+export function displayName(item: Garment, t: Translator = spanish) {
   return normalize(item.name) === normalize(item.kind)
-    ? suggestedName(item)
+    ? suggestedName(item, t)
     : item.name;
 }

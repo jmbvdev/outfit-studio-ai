@@ -1,6 +1,8 @@
 # vesti.ai
 
-vesti.ai is a wardrobe planner with text entry, optional photographs and a local clothing catalog. The interface is in Spanish and your wardrobe lives in this browser.
+vesti.ai is a wardrobe planner with text entry, optional photographs and a local clothing catalog. Your wardrobe lives in this browser.
+
+The interface starts in Spanish. Choose **EN** in the header to switch to English or **ES** to switch back. The browser remembers the choice separately from wardrobe backups. Switching keeps your filters, draft and saved names intact. You can describe clothes and request outfits in either language.
 
 ## Run locally
 

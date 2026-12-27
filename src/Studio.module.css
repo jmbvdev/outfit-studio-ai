@@ -93,8 +93,42 @@ header .wrap {
 .logo span {
   font-size: 0.9em;
 }
-.actions {
+.headerTools {
+  grid-column: 3;
   justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.3vw, 20px);
+}
+.language {
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.language svg {
+  width: 18px;
+  height: 18px;
+}
+@media (min-width: 801px) and (max-width: 1120px) {
+  header .wrap {
+    grid-template-columns: auto 1fr auto;
+  }
+  header nav {
+    justify-content: center;
+    gap: 8px;
+  }
+  header .add {
+    padding-inline: 14px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 800px) {
+  .headerTools,
+  .headerTools .actions {
+    gap: 4px;
+  }
 }
 nav {
   gap: clamp(16px, 3vw, 60px);

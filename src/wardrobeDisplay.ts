@@ -1,8 +1,9 @@
+import { spanish, type Translator } from "./translation";
 import { normalize, tokenize, type Garment } from "./garments";
 import { catalogKey } from "./catalogAsset";
 import { displayName } from "./garmentName";
 
-function description(item: Garment) {
+function description(item: Garment, t: Translator) {
   const name = normalize(displayName(item));
   const named = new Set(tokenize(name).map((t) => t.color));
   const details = [
@@ -10,11 +11,12 @@ function description(item: Garment) {
     !named.has(item.secondaryColor) && item.secondaryColor,
     item.details.split(",")[0].trim(),
     item.style,
-    item.size && "Talla " + item.size,
+    item.size && t("Talla ") + item.size,
   ];
   return details
     .filter((value) => value && !name.includes(normalize(value)))
     .slice(0, 2)
+    .map((value) => (typeof value === "string" ? t(value) : value))
     .join(" · ");
 }
 
@@ -29,14 +31,14 @@ function referenceKey(item: Garment) {
   ].join("|");
 }
 
-export function wardrobeDisplay(garments: Garment[]) {
+export function wardrobeDisplay(garments: Garment[], t: Translator = spanish) {
   const names = new Map<string, number>();
   const references = new Map<string, number>();
   const counts = new Map<string, number>();
   const rows = garments.map((item) => {
     const name = normalize(displayName(item));
     const reference = referenceKey(item);
-    const detail = description(item);
+    const detail = description(item, t);
     const key = name + "|" + normalize(detail);
     names.set(name, (names.get(name) ?? 0) + 1);
     if (reference)
@@ -55,7 +57,7 @@ export function wardrobeDisplay(garments: Garment[]) {
     if (names.get(name) === 1) continue;
     const position = (positions.get(key) ?? 0) + 1;
     positions.set(key, position);
-    const number = counts.get(key) === 1 ? "" : "N.º " + position;
+    const number = counts.get(key) === 1 ? "" : t("N.º ") + position;
     labels.set(item.id, [detail, number].filter(Boolean).join(" · "));
   }
   return { labels, shared };

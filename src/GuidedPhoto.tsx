@@ -1,3 +1,4 @@
+import { useTranslator } from "./language";
 import { useEffect, useId, useRef, useState } from "react";
 import type { GuidedRequest, GuidedResponse } from "./guided.worker";
 import type { PhotoMark } from "./guidedMask";
@@ -27,6 +28,8 @@ export function GuidedPhoto({
   onApply: (photo: string) => void;
   onCancel: () => void;
 }) {
+  const t = useTranslator();
+
   const hint = useId();
   const worker = useRef<Worker | null>(null);
   const timeout = useRef<number | undefined>(undefined);
@@ -121,10 +124,11 @@ export function GuidedPhoto({
 
   return (
     <fieldset className={s.guided}>
-      <legend>Recorte por puntos</legend>
+      <legend>{t("Recorte por puntos")}</legend>
       <p id={hint}>
-        Marca la prenda con «Conservar» y las zonas sobrantes con «Quitar». Con
-        teclado, mueve el punto con las flechas y pulsa Intro.
+        {t(
+          "Marca la prenda con «Conservar» y las zonas sobrantes con «Quitar». Con teclado, mueve el punto con las flechas y pulsa Intro.",
+        )}
       </p>
       <div className={s.guidedModes}>
         <button
@@ -133,7 +137,7 @@ export function GuidedPhoto({
           disabled={busy || phase === "error"}
           onClick={() => setKeep(true)}
         >
-          Conservar
+          {t("Conservar")}
         </button>
         <button
           type="button"
@@ -143,7 +147,7 @@ export function GuidedPhoto({
           }
           onClick={() => setKeep(false)}
         >
-          Quitar
+          {t("Quitar")}
         </button>
       </div>
       <button
@@ -151,8 +155,8 @@ export function GuidedPhoto({
         className={s.guidedSource}
         aria-label={
           keep
-            ? "Marcar una zona para conservar"
-            : "Marcar una zona para quitar"
+            ? t("Marcar una zona para conservar")
+            : t("Marcar una zona para quitar")
         }
         aria-describedby={hint}
         aria-disabled={!canMark}
@@ -220,17 +224,17 @@ export function GuidedPhoto({
         disabled={busy || !marks.length || phase === "error"}
         onClick={() => refine(marks.slice(0, -1))}
       >
-        Deshacer punto
+        {t("Deshacer punto")}
       </button>
       <p role="status" className={s.busyStatus}>
         {busy && <span className={s.spinner} aria-hidden="true" />}
-        {statusText[phase] ||
+        {t(statusText[phase] ?? "") ||
           (choices.length
-            ? "Recorte listo para revisar."
+            ? t("Recorte listo para revisar.")
             : marks.length === limit
-              ? "Deshaz un punto para seguir ajustando."
+              ? t("Deshaz un punto para seguir ajustando.")
               : marks.length
-                ? "Prueba a marcar otro punto de la prenda."
+                ? t("Prueba a marcar otro punto de la prenda.")
                 : "")}
       </p>
       {choices.length > 0 && (
@@ -238,19 +242,19 @@ export function GuidedPhoto({
           <img
             className={s.guidedPreview}
             src={choices[selection]}
-            alt="Vista previa del recorte seleccionado"
+            alt={t("Vista previa del recorte seleccionado")}
           />
           {choices.length > 1 && (
             <div
               className={s.guidedChoices}
               role="group"
-              aria-label="Opciones de recorte"
+              aria-label={t("Opciones de recorte")}
             >
               {choices.map((photo, index) => (
                 <button
                   type="button"
                   key={index}
-                  aria-label={"Recorte " + (index + 1)}
+                  aria-label={t("Recorte ") + (index + 1)}
                   aria-pressed={selection === index}
                   onClick={() => setSelection(index)}
                 >
@@ -263,7 +267,7 @@ export function GuidedPhoto({
       )}
       <div className={s.footer}>
         <button type="button" onClick={onCancel}>
-          Volver a la foto
+          {t("Volver a la foto")}
         </button>
         <button
           type="button"
@@ -271,7 +275,7 @@ export function GuidedPhoto({
           disabled={busy || !choices[selection]}
           onClick={() => onApply(choices[selection])}
         >
-          Usar este recorte
+          {t("Usar este recorte")}
         </button>
       </div>
     </fieldset>

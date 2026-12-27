@@ -82,11 +82,12 @@ export function duplicateSavedOutfit(
   outfit: Outfit,
   outfits: readonly Outfit[],
   id: string,
+  suffix = "copia",
 ): Outfit {
   const names = new Set(outfits.map(({ name }) => name));
-  let name = `${outfit.name} (copia)`;
+  let name = `${outfit.name} (${suffix})`;
   for (let number = 2; names.has(name); number++) {
-    name = `${outfit.name} (copia ${number})`;
+    name = `${outfit.name} (${suffix} ${number})`;
   }
   return { ...structuredClone(outfit), id, name, variantOf: outfit.id };
 }

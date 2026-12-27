@@ -1,3 +1,4 @@
+import { useTranslator } from "./language";
 import { needsCategoryConfirmation } from "./catalogReference";
 import { genders, type Gender } from "./preferences";
 import type { ReviewGarment } from "./photoReview";
@@ -14,6 +15,8 @@ export function GarmentFields({
   item: Garment;
   change: (patch: Partial<Garment>) => void;
 }) {
+  const t = useTranslator();
+
   const attributes = item.details
     .split(",")
     .map((x) => x.trim())
@@ -21,26 +24,30 @@ export function GarmentFields({
   return (
     <>
       <label>
-        Estilo
+        {t("Estilo")}
         <select
           value={item.style ?? ""}
           onChange={(e) => change({ style: e.target.value || undefined })}
         >
-          <option value="">Sin definir</option>
+          <option value="">{t("Sin definir")}</option>
           {Object.keys(styleCues).map((v) => (
-            <option key={v}>{v}</option>
+            <option key={v} value={v}>
+              {t(v)}
+            </option>
           ))}
         </select>
       </label>
       <label>
-        Temporada
+        {t("Temporada")}
         <select
           value={item.season ?? ""}
           onChange={(e) => change({ season: e.target.value || undefined })}
         >
-          <option value="">Sin definir</option>
+          <option value="">{t("Sin definir")}</option>
           {seasons.map((v) => (
-            <option key={v}>{v}</option>
+            <option key={v} value={v}>
+              {t(v)}
+            </option>
           ))}
         </select>
       </label>
@@ -49,10 +56,10 @@ export function GarmentFields({
         const values = new Set(choices.map((c) => c.value));
         return (
           <label key={field}>
-            {field}
+            {t(field)}
             <ChoiceField
-              label={field}
-              placeholder="Sin definir"
+              label={t(field)}
+              placeholder={t("Sin definir")}
               choices={choices}
               multiple
               selected={attributes.filter((value) => values.has(value))}
@@ -79,15 +86,17 @@ export function GarmentClassification({
   item: ReviewGarment;
   change: (patch: Partial<ReviewGarment>) => void;
 }) {
+  const t = useTranslator();
+
   const { review } = item;
   const confirmCategory = needsCategoryConfirmation(item);
   return (
     <>
       <label>
-        Categoría
+        {t("Categoría")}
         <ChoiceField
-          label="Categoría"
-          placeholder="Confirmar"
+          label={t("Categoría")}
+          placeholder={t("Confirmar")}
           choices={categories}
           id={"choose-category-" + item.id}
           describedBy={confirmCategory ? "category-" + item.id : undefined}
@@ -112,30 +121,37 @@ export function GarmentClassification({
         />
       </label>
       <label>
-        Género de la prenda
+        {t("Género de la prenda")}
         <select
           value={item.gender ?? ""}
           onChange={(event) =>
             change({ gender: (event.target.value as Gender) || undefined })
           }
         >
-          <option value="">Sin clasificar</option>
+          <option value="">{t("Sin clasificar")}</option>
           {genders.map((value) => (
-            <option key={value}>{value}</option>
+            <option key={value} value={value}>
+              {t(value)}
+            </option>
           ))}
         </select>
       </label>
       {confirmCategory && (
         <p className={s.reviewNote} role="status" id={"category-" + item.id}>
-          La foto sugiere «{item.kind}». Elige esa categoría u otra para ver las
-          referencias y guardar la ficha.
+          {t("La foto sugiere «")}
+          {t(item.kind)}
+          {t(
+            "». Elige esa categoría u otra para ver las referencias y guardar la ficha.",
+          )}
         </p>
       )}
       {review && !confirmCategory && !review.needsCategory && (
         <p className={s.reviewNote}>
           {item.gender === "Unisex"
-            ? "Unisex prioriza cortes neutros cuando están disponibles."
-            : "El género es opcional y orienta las referencias del catálogo."}
+            ? t("Unisex prioriza cortes neutros cuando están disponibles.")
+            : t(
+                "El género es opcional y orienta las referencias del catálogo.",
+              )}
         </p>
       )}
     </>

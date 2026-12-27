@@ -1,3 +1,4 @@
+import { itemName, spanish, type Translator } from "./translation";
 import { learningScore, type Learning } from "./learning";
 import { colors, colorNames, type Color } from "./colors";
 import { details } from "./details";
@@ -166,9 +167,14 @@ export function createRanker(
   };
 }
 
-export function reasons(items: Garment[], { style, contexts }: Request) {
+export function reasons(
+  items: Garment[],
+  { style, contexts }: Request,
+  t: Translator = spanish,
+) {
   const lines: string[] = [];
-  const names = (list: Garment[]) => list.map((item) => item.name).join(" · ");
+  const names = (list: Garment[]) =>
+    list.map((item) => itemName(item, t)).join(" · ");
   for (const context of contexts) {
     if (context === "Playa" && contexts.includes("Frío")) continue;
     const scores = items
@@ -176,26 +182,28 @@ export function reasons(items: Garment[], { style, contexts }: Request) {
       .sort((a, b) => b.points - a.points);
     const good = scores.filter((s) => s.points > 0).map((s) => s.item);
     const poor = scores.filter((s) => s.points < 0).map((s) => s.item);
-    if (good.length) lines.push(context + " · Destaca " + good[0].name + ".");
-    if (poor.length) lines.push(context + " · Revisa " + names(poor) + ".");
+    if (good.length)
+      lines.push(t(context) + t(" · Destaca ") + itemName(good[0], t) + ".");
+    if (poor.length)
+      lines.push(t(context) + t(" · Revisa ") + names(poor) + ".");
     if (
       ["Frío", "Lluvia"].includes(context) &&
       !good.some((item) => kinds[item.kind][0] === "outer")
     ) {
       lines.push(
         context === "Frío"
-          ? "Falta una capa exterior de abrigo."
-          : "Falta una capa exterior adecuada para la lluvia.",
+          ? t("Falta una capa exterior de abrigo.")
+          : t("Falta una capa exterior adecuada para la lluvia."),
       );
     } else if (!good.length && !poor.length)
-      lines.push(context + " · Sin coincidencias claras.");
+      lines.push(t(context) + t(" · Sin coincidencias claras."));
   }
   if (style) {
     const matches = items.filter((item) => styleScore(item, style) > 0);
     lines.push(
-      style +
+      t(style) +
         " · " +
-        (matches.length ? names(matches) : "Sin coincidencias claras") +
+        (matches.length ? names(matches) : t("Sin coincidencias claras")) +
         ".",
     );
   }
@@ -207,18 +215,24 @@ export function reasons(items: Garment[], { style, contexts }: Request) {
     ...new Set(palette.filter((c) => c.neutral).map((c) => c.family)),
   ];
   if (repeated)
-    lines.push("Se repite la gama de " + repeated.toLowerCase() + ".");
+    lines.push(t("Se repite la gama de ") + t(repeated).toLowerCase() + ".");
   else if (neutrals.length && palette.length > 1)
-    lines.push("Base neutra en " + neutrals.join(" y ").toLowerCase() + ".");
+    lines.push(
+      t("Base neutra en ") + neutrals.map(t).join(t(" y ")).toLowerCase() + ".",
+    );
   else if (palette.length > 1)
-    lines.push("Paleta en " + families.join(", ").toLowerCase() + ".");
+    lines.push(
+      t("Paleta en ") + families.map(t).join(", ").toLowerCase() + ".",
+    );
   if (looks.filter((look) => look.printed).length > 1)
     lines.push(
-      "Hay varios estampados. Puedes cambiar uno por una prenda lisa.",
+      t("Hay varios estampados. Puedes cambiar uno por una prenda lisa."),
     );
   if (!lines.length)
     lines.push(
-      "El conjunto cumple los filtros. Añade el clima o la ocasión para afinar la propuesta.",
+      t(
+        "El conjunto cumple los filtros. Añade el clima o la ocasión para afinar la propuesta.",
+      ),
     );
   return lines;
 }
