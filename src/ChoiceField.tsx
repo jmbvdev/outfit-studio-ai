@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronDown, Search, X } from "lucide-react";
+import { Check, ChevronDown, Search } from "lucide-react";
 import { findChoices, type Choice } from "./choices";
 import { Modal } from "./Modal";
 import s from "./ChoiceField.module.css";
@@ -81,9 +81,9 @@ function ChoiceDialog<T extends string>({
   const [query, setQuery] = useState("");
   const [pending, setPending] = useState(selected);
   const input = useRef<HTMLInputElement>(null);
-  const scrollArea = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
-  const matches = findChoices(choices, query);
+  // Only the applied selection determines order. Pending edits change the checks in place.
+  const matches = findChoices(choices, query, selected);
   const chosen = new Set(pending);
   useEffect(() => {
     input.current?.focus();
@@ -132,80 +132,40 @@ function ChoiceDialog<T extends string>({
             autoComplete="off"
             onChange={(event) => {
               setQuery(event.target.value);
-              const area = scrollArea.current;
-              if (!area || !list.current) return;
-              // Keep matches in view when several rows of tags fill the picker.
-              const tagsHeight = list.current.offsetTop;
-              area.scrollTop =
-                event.target.value && tagsHeight > area.clientHeight / 2
-                  ? tagsHeight
-                  : 0;
+              if (list.current) list.current.scrollTop = 0;
             }}
           />
         </div>
-        <div className={s.scrollArea} ref={scrollArea}>
-          {multiple && pending.length > 0 && (
-            <div
-              className={s.selection}
-              role="group"
-              aria-label="Opciones seleccionadas"
-            >
-              {pending.map((value) => (
-                <button
-                  type="button"
-                  key={value}
-                  aria-label={"Quitar " + value}
-                  onClick={(event) => {
-                    if (event.detail === 0) {
-                      const button = event.currentTarget;
-                      const next =
-                        button.nextElementSibling ??
-                        button.previousElementSibling;
-                      if (next instanceof HTMLButtonElement) next.focus();
-                      else input.current?.focus();
-                    }
-                    toggle(value);
-                  }}
-                >
-                  {value}
-                  <X aria-hidden="true" />
-                </button>
-              ))}
-            </div>
+        <div
+          className={s.results}
+          ref={list}
+          role="group"
+          aria-label="Opciones"
+        >
+          {!matches.length && (
+            <p role="status">Sin coincidencias. Prueba con otra palabra.</p>
           )}
-          <div
-            className={s.results}
-            ref={list}
-            role="group"
-            aria-label="Opciones"
-          >
-            {!matches.length && (
-              <p role="status">Sin coincidencias. Prueba con otra palabra.</p>
-            )}
-            {matches.map(({ value, label, group, swatch }, index) => (
-              <div key={value}>
-                {group && matches[index - 1]?.group !== group && (
-                  <h3>{group}</h3>
+          {matches.map(({ value, label, group, swatch }, index) => (
+            <div key={value}>
+              {group && matches[index - 1]?.group !== group && <h3>{group}</h3>}
+              <button
+                type="button"
+                tabIndex={index === 0 ? 0 : -1}
+                aria-pressed={chosen.has(value)}
+                onClick={() => toggle(value)}
+              >
+                <Swatch color={swatch} />
+                {label}
+                {multiple ? (
+                  <i className={s.box} aria-hidden="true">
+                    {chosen.has(value) && <Check />}
+                  </i>
+                ) : (
+                  chosen.has(value) && <Check aria-hidden="true" />
                 )}
-                <button
-                  type="button"
-                  tabIndex={index === 0 ? 0 : -1}
-                  aria-pressed={chosen.has(value)}
-                  onClick={() => toggle(value)}
-                >
-                  <Swatch color={swatch} />
-                  {label}
-                  {multiple ? (
-                    <i className={s.box} aria-hidden="true">
-                      {chosen.has(value) && <Check />}
-                    </i>
-                  ) : (
-                    chosen.has(value) && <Check aria-hidden="true" />
-                  )}
-                </button>
-              </div>
-            ))}
-          </div>
+              </button>
+            </div>
+          ))}
         </div>
         {multiple ? (
           <div className={s.actions}>

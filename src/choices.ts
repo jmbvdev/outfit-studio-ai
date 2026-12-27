@@ -43,9 +43,26 @@ export const occasions = situationNames.map((value) => ({
 export function findChoices<T extends string>(
   choices: Choice<T>[],
   query: string,
+  applied: readonly T[] = [],
 ) {
   const search = normalize(query);
-  if (!search) return choices;
+  if (!search) {
+    if (!applied.length) return choices;
+    const remaining = new Map(choices.map((choice) => [choice.value, choice]));
+    const first: Choice<T>[] = [];
+    for (const value of applied) {
+      const choice = remaining.get(value);
+      if (!choice) continue;
+      first.push({ ...choice, group: "Selección inicial" });
+      remaining.delete(value);
+    }
+    return [
+      ...first,
+      ...Array.from(remaining.values(), (choice) =>
+        choice.group ? choice : { ...choice, group: "Más opciones" },
+      ),
+    ];
+  }
   const terms = search.split(" ");
   const found = choices.filter(({ label, group, aliases }) => {
     const text = normalize([label, group, aliases].join(" "));
