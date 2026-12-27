@@ -39,6 +39,7 @@ import {
   type Draft,
 } from "./draft";
 import { sampleGarments } from "./sampleWardrobe";
+import { useMobileLayout } from "./useMobileLayout";
 import { Welcome } from "./Welcome";
 import s from "./Studio.module.css";
 
@@ -47,6 +48,19 @@ const screens = [
   ["Crear", Sparkle],
   ["Guardados", Bookmark],
 ] as const;
+// Keep keyboard focus in the navigation when the two mobile tabs merge.
+function mobileCreatorTab(button: HTMLButtonElement | null) {
+  if (!button) return;
+  return () => {
+    const wardrobe = button.previousElementSibling;
+    if (
+      document.activeElement === button &&
+      wardrobe instanceof HTMLButtonElement
+    )
+      wardrobe.focus({ preventScroll: true });
+  };
+}
+
 const restoredPage = resumePage();
 type StudioProps = { initial: Awaited<ReturnType<typeof load>> };
 
@@ -108,6 +122,17 @@ function Studio({
       ? (restoredPage ?? "Armario")
       : "Armario",
   );
+  const mobile = useMobileLayout();
+  const activePage = !mobile && page === "Crear" ? "Armario" : page;
+
+  // Both panels stay mounted. Remember the one in use before CSS hides its sibling.
+  function rememberPanel(event: React.SyntheticEvent) {
+    if (mobile || !(event.target instanceof Element)) return;
+    const panel =
+      event.target.closest<HTMLElement>("[data-panel]")?.dataset.panel;
+    if (panel === "Crear" || panel === "Armario") setPage(panel);
+  }
+
   const [adding, setAdding] = useState(false);
   const [search, setSearch] = useState(false);
   const [query, setQuery] = useState("");
@@ -238,6 +263,11 @@ function Studio({
       <a className={s.skipLink} href="#contenido">
         {t("Saltar al contenido")}
       </a>
+      {!mobile && !welcoming && page !== "Guardados" && (
+        <a className={s.skipLink} href="#request">
+          {t("Saltar al creador de conjuntos")}
+        </a>
+      )}
       <header className={page === "Crear" ? s.creating : ""}>
         <div className={s.wrap}>
           <button
@@ -255,12 +285,17 @@ function Studio({
               }
             >
               {screens
-                .filter(([name]) => !demo || name !== "Guardados")
+                .filter(
+                  ([name]) =>
+                    (mobile || name !== "Crear") &&
+                    (!demo || name !== "Guardados"),
+                )
                 .map(([name, Icon]) => (
                   <button
                     key={name}
+                    ref={name === "Crear" ? mobileCreatorTab : undefined}
                     onClick={() => navigate(name)}
-                    aria-current={page === name ? "page" : undefined}
+                    aria-current={activePage === name ? "page" : undefined}
                   >
                     <Icon />
                     {demo && name === "Armario" ? t("Ejemplo") : t(name)}
@@ -347,7 +382,12 @@ function Studio({
             recentId={savedOutfit}
           />
         ) : (
-          <div className={welcoming ? undefined : s.workspace} data-page={page}>
+          <div
+            className={welcoming ? undefined : s.workspace}
+            data-page={page}
+            onFocusCapture={rememberPanel}
+            onClickCapture={rememberPanel}
+          >
             <Closet
               recentIds={savedGarments}
               onSaved={(garmentIds) => setRecentSave({ garmentIds })}
