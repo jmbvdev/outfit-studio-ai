@@ -852,5 +852,8 @@
   "Correo": "Email",
   "Tus fotos y conjuntos se quedan en tu navegador. No necesitas una cuenta.": "Your photos and outfits stay in your browser. You don’t need an account.",
   "Creé vesti.ai para descubrir nuevas formas de llevar la ropa que ya tengo.": "I built vesti.ai to find new ways to wear the clothes I already own.",
-  "Piensa en esa camisa que siempre te pones con vaqueros. ¿Y si la pruebas con los pantalones de lino que llevas meses sin sacar del armario?": "Think of the shirt you always wear with jeans. What if you paired it with those linen trousers you haven’t worn in months?"
+  "Piensa en esa camisa que siempre te pones con vaqueros. ¿Y si la pruebas con los pantalones de lino que llevas meses sin sacar del armario?": "Think of the shirt you always wear with jeans. What if you paired it with those linen trousers you haven’t worn in months?",
+  "Correo copiado": "Email copied",
+  "Copiar correo": "Copy email address",
+  "No se pudo copiar. Selecciona el correo y cópialo manualmente.": "Couldn’t copy automatically. Select the email address and copy it manually."
 }

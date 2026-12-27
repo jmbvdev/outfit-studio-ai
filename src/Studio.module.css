@@ -1207,6 +1207,13 @@ dialog > .row > button,
   font-size: 14px;
   color: var(--muted);
 }
+.contactTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14px;
+}
 .about h3 {
   margin: 22px 0 8px;
   font: 400 30px/1.1 var(--serif);
@@ -1218,7 +1225,7 @@ dialog > .row > button,
 }
 .about a {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) 18px;
+  grid-template-columns: 20px auto minmax(0, 1fr) 44px;
   align-items: center;
   gap: 10px;
   min-height: 48px;
@@ -1233,10 +1240,51 @@ dialog > .row > button,
   color: var(--muted);
   font-weight: 400;
 }
-.about a svg {
+.about address svg {
   width: 18px;
   height: 18px;
   stroke-width: 1.65;
+  justify-self: center;
+}
+.about a > svg:first-child {
+  width: 20px;
+  height: 20px;
+}
+.emailRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  align-items: center;
+}
+.emailRow a {
+  grid-template-columns: 20px auto minmax(0, 1fr);
+  border: 0;
+}
+.copyEmail {
+  height: 44px;
+  border-radius: 50%;
+}
+.copyEmail:is(:focus-visible, :hover) {
+  background: var(--pearl);
+}
+.manualCopy {
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+.manualCopy input {
+  width: 100%;
+  margin-top: 6px;
+  font-size: 16px;
+}
+@media (max-width: 359px) {
+  .about address {
+    font-size: 14px;
+  }
+  .about a,
+  .emailRow {
+    gap: 5px;
+  }
 }
 .about a:is(:hover, :focus-visible) span {
   color: var(--ink);
