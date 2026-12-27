@@ -80,13 +80,22 @@ dialog:has(> .body) h2 {
   padding: 0;
   border-radius: 0;
 }
+.scrollArea {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 6px;
+  scrollbar-width: thin;
+}
 .selection {
   display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  flex: none;
-  padding: 4px;
-  scroll-padding: 4px;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 5px 2px 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--line);
 }
 .selection button {
   background: var(--pearl);
@@ -94,27 +103,30 @@ dialog:has(> .body) h2 {
   min-height: 36px;
   border-radius: 22px;
   gap: 8px;
-  flex: none;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
   padding: 6px 12px;
+}
+.selection button:focus-visible {
+  outline-offset: -2px;
 }
 .selection svg {
   width: 16px;
   height: 16px;
 }
 .results {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
   padding: 0 2px 6px;
-  scroll-padding: 6px;
-  scrollbar-width: thin;
 }
 .results h3 {
   font-size: 13px;
   font-weight: 600;
   color: #555;
   margin: 0;
-  padding: 14px 10px 4px;
+  padding: 12px 10px 8px;
 }
 .results button {
   justify-content: flex-start;
@@ -186,6 +198,9 @@ dialog:has(> .body) h2 {
   border-radius: 32px;
 }
 @media (max-width: 800px) {
+  .selection button {
+    padding-inline: 9px;
+  }
   dialog[open]:has(> .body) {
     --available: var(--garment-viewport-height, 100dvh);
     position: fixed;
@@ -207,9 +222,6 @@ dialog:has(> .body) h2 {
   }
   .body {
     gap: 4px;
-  }
-  .selection {
-    display: none;
   }
 }
 @media (forced-colors: active) {
