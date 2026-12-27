@@ -136,6 +136,28 @@ header .wrap {
   align-items: center;
   gap: clamp(8px, 1.3vw, 20px);
 }
+.aboutTrigger {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px;
+  font-size: 14px;
+  white-space: nowrap;
+  text-underline-offset: 4px;
+}
+.aboutTrigger:is(:hover, :focus-visible) span {
+  text-decoration: underline;
+}
+.aboutTrigger svg {
+  display: none;
+}
+@media (max-width: 920px) {
+  header:has(nav) .aboutTrigger span {
+    display: none;
+  }
+  header:has(nav) .aboutTrigger svg {
+    display: block;
+  }
+}
 .language {
   gap: 6px;
   min-height: 44px;
@@ -1150,8 +1172,6 @@ dialog > .row > button,
 .notice {
   font-size: 14px;
   justify-content: center;
-  flex-wrap: wrap;
-  gap: 0 clamp(8px, 3vw, 28px);
   padding: 16px 8px;
   color: var(--muted);
 }
@@ -1168,9 +1188,6 @@ dialog > .row > button,
 .notice > button svg {
   width: 18px;
   height: 18px;
-}
-.notice dialog:has(.about) {
-  color: var(--ink);
 }
 .about {
   font-size: 16px;
@@ -2848,7 +2865,7 @@ fieldset .reviewSelection {
 .exitSample span + span {
   display: none;
 }
-@media (max-width: 380px) {
+@media (max-width: 420px) {
   .exitSample span:first-child {
     display: none;
   }

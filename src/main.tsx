@@ -413,6 +413,7 @@ function Studio({
                 <span>{t("Salir")}</span>
               </button>
             )}
+            <About />
             <button
               type="button"
               className={s.language}
@@ -552,9 +553,8 @@ function Studio({
           undo={undoRemoval}
         />
       )}
-      <footer className={s.notice}>
-        <About />
-        {!demo && (
+      {!demo && (
+        <footer className={s.notice}>
           <Backup
             data={data}
             update={async (next) => {
@@ -567,8 +567,8 @@ function Studio({
               return true;
             }}
           />
-        )}
-      </footer>
+        </footer>
+      )}
     </>
   );
 }
