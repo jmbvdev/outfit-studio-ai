@@ -104,6 +104,14 @@ export function cropPhoto(source: HTMLImageElement, crop: CropEdges) {
   const bottom = Math.ceil(source.naturalHeight * (1 - crop.bottom / 100));
   const width = Math.max(1, right - x);
   const height = Math.max(1, bottom - y);
+  if (
+    !x &&
+    !y &&
+    width === source.naturalWidth &&
+    height === source.naturalHeight &&
+    source.src.startsWith("data:image/")
+  )
+    return source.src;
   const ctx = canvas(width, height);
   ctx.drawImage(source, x, y, width, height, 0, 0, width, height);
   return encodePhoto(ctx.canvas);

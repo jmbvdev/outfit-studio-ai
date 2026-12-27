@@ -1,4 +1,5 @@
 import { normalize, type Garment } from "./garments";
+import { displayName } from "./garmentName";
 import { isSampleGarment } from "./sampleWardrobe";
 import { savedPieces } from "./savedOutfits";
 import type { Outfit, Wardrobe } from "./storage";
@@ -14,22 +15,20 @@ function nameKey(item: Garment) {
     item.kind,
     item.color,
     item.secondaryColor,
-    normalize(item.name),
+    normalize(displayName(item)),
   ].join("|");
 }
 
 export function duplicateGroups(garments: Garment[]): DuplicateGroup[] {
-  const photos = new Map<string, Map<string, Garment[]>>();
+  const photos = new Map<string, Garment[]>();
   const names = new Map<string, Garment[]>();
   const groups: DuplicateGroup[] = [];
   for (const item of garments) {
     if (isSampleGarment(item.id)) continue;
     if (item.photo) {
-      const byImage = photos.get(item.kind) ?? new Map<string, Garment[]>();
-      photos.set(item.kind, byImage);
-      const matches = byImage.get(item.photo) ?? [];
+      const matches = photos.get(item.photo) ?? [];
       matches.push(item);
-      byImage.set(item.photo, matches);
+      photos.set(item.photo, matches);
     }
     if (!normalize(item.name)) continue;
     const key = nameKey(item);
@@ -37,9 +36,8 @@ export function duplicateGroups(garments: Garment[]): DuplicateGroup[] {
     matches.push(item);
     names.set(key, matches);
   }
-  for (const byImage of photos.values())
-    for (const items of byImage.values())
-      if (items.length > 1) groups.push({ reason: "photo", items });
+  for (const items of photos.values())
+    if (items.length > 1) groups.push({ reason: "photo", items });
   for (const items of names.values()) {
     if (items.length < 2) continue;
     const photo = items[0].photo;
@@ -47,6 +45,60 @@ export function duplicateGroups(garments: Garment[]): DuplicateGroup[] {
     groups.push({ reason: "name", items });
   }
   return groups;
+}
+
+export type Comparison = {
+  reason: DuplicateGroup["reason"];
+  items: [Garment, Garment];
+};
+
+function pairKey(a: string, b: string) {
+  return JSON.stringify([a, b].sort());
+}
+
+// Show one decision per extra item. Rebuild the remaining pairs after each
+// decision, including groups where only some pairs have been dismissed.
+export function comparisons(data: Wardrobe) {
+  const ignored = new Set(data.distinct?.map(([a, b]) => pairKey(a, b)));
+  const pairs: Comparison[] = [];
+  for (const { items, reason } of duplicateGroups(data.garments)) {
+    for (let i = 1; i < items.length; i++) {
+      const b = items[i];
+      for (let j = 0; j < i; j++) {
+        const a = items[j];
+        if (reason === "name" && a.photo && a.photo === b.photo) continue;
+        if (ignored.has(pairKey(a.id, b.id))) continue;
+        pairs.push({ reason, items: [a, b] });
+        break;
+      }
+    }
+  }
+  return pairs;
+}
+
+export function withoutComparisons(data: Wardrobe, ids: Set<string>): Wardrobe {
+  return {
+    ...data,
+    distinct: data.distinct?.filter(([a, b]) => !ids.has(a) && !ids.has(b)),
+  };
+}
+
+export function mostComplete([a, b]: Comparison["items"]) {
+  const score = (item: Garment) =>
+    [
+      item.photo,
+      item.color,
+      item.secondaryColor,
+      item.size,
+      item.composition,
+      item.details,
+      item.style,
+      item.gender,
+      item.season,
+      item.kind !== "Otra",
+      normalize(item.name) !== normalize(item.kind),
+    ].filter(Boolean).length;
+  return score(a) > score(b) ? a : b;
 }
 
 // Keep existing records editable even if they predate these checks.
@@ -61,15 +113,12 @@ export function entryIssues(drafts: ReviewGarment[], saved: Garment[]) {
     const image = selectedPhoto(item);
     const key = nameKey(item);
     const match = samePhoto(item, seen);
-    if (
-      match &&
-      (!previous || previous.photo !== image || previous.kind !== item.kind)
-    ) {
+    if (match && (!previous || previous.photo !== image)) {
       errors.set(
         item.id,
         "Esta imagen ya está guardada en «" +
           match.name +
-          "» para la misma categoría. Usa otra imagen o desmarca la ficha.",
+          "». Usa un recorte distinto o deja fuera esta ficha.",
       );
     } else if (!previous || nameKey(previous) !== key) {
       if (!/\p{L}/u.test(item.name))
@@ -155,6 +204,7 @@ export function planMerge(data: Wardrobe, keepId: string, removeId: string) {
     merge,
     affected,
     data: {
+      ...withoutComparisons(data, new Set([removeId])),
       garments: data.garments.filter((item) => item.id !== removeId),
       outfits,
     },

@@ -1,6 +1,12 @@
 import { expect, it } from "vitest";
 import { parseBackup, serialize } from "./backup";
-import { duplicateGroups, entryIssues, planMerge } from "./duplicates";
+import {
+  comparisons,
+  duplicateGroups,
+  entryIssues,
+  mostComplete,
+  planMerge,
+} from "./duplicates";
 import { parseGarment } from "./garments";
 import { mergeLearning, outfitFeedback, swapFeedback } from "./learning";
 import { reviewPhotoIntake } from "./photoReview";
@@ -25,7 +31,9 @@ it("detects repeated names or stored photos but never the catalog image alone", 
   expect(duplicateGroups([a, b])).toEqual([]);
   expect(duplicateGroups([a, { ...b, photo: "a" }])[0].reason).toBe("photo");
   expect(duplicateGroups([a, { ...second, photo: "a" }])).toHaveLength(1);
-  expect(duplicateGroups([a, { ...boots, photo: "a" }])).toEqual([]);
+  expect(duplicateGroups([a, { ...boots, photo: "a" }])[0].reason).toBe(
+    "photo",
+  );
   expect(duplicateGroups(garments)[0].items).toEqual([first, second]);
 });
 
@@ -39,10 +47,36 @@ it("blocks a repeated image even after renaming or checking it again", () => {
   card.review!.selected = true;
   card.name = "Oxford";
   expect(entryIssues([card], [saved]).get(card.id)).toMatch(/imagen/);
+  expect(
+    entryIssues([{ ...card, kind: "Botas" }], [saved]).get(card.id),
+  ).toMatch(/imagen/);
   expect(entryIssues([card], []).size).toBe(0);
   expect(entryIssues([card, { ...card, id: "new" }], []).get("new")).toMatch(
     /imagen/,
   );
+});
+
+it("keeps decisions local to a pair and prunes references on merge", () => {
+  const photo =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAAA=";
+  const a = { ...first, photo, size: "42" };
+  const b = { ...second, photo };
+  const c = { ...boots, photo };
+  const data: Wardrobe = {
+    garments: [a, b, c],
+    outfits: [],
+    distinct: [[b.id, a.id]],
+  };
+  expect(comparisons(data)).toEqual([{ reason: "photo", items: [a, c] }]);
+  expect(comparisons({ ...data, garments: [a, b] })).toEqual([]);
+  expect(mostComplete([b, a])).toBe(a);
+  expect(parseBackup(serialize(data)).distinct).toEqual(data.distinct);
+  const next = planMerge(data, c.id, a.id).data;
+  expect(next.distinct).toEqual([]);
+  expect(comparisons(next)).toHaveLength(1);
+  expect(() =>
+    parseBackup(serialize({ ...data, distinct: [[a.id, "unknown"]] })),
+  ).toThrow();
 });
 
 it("requires distinct meaningful names within a batch and permits edits to legacy duplicates", () => {

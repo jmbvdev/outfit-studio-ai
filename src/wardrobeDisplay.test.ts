@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
 import { parseGarment } from "./garments";
 import { photoReview, reviewPhotoIntake, samePhoto } from "./photoReview";
-import { wardrobeDisplay } from "./wardrobeDisplay";
+import { photoStacks, wardrobeDisplay } from "./wardrobeDisplay";
+import { displayName } from "./garmentName";
 
 function pair(photo: string) {
   return {
@@ -28,9 +29,10 @@ it("distinguishes matching names without changing stored names or pictures", () 
   const clothes = [white, second, first, shirt];
   const original = structuredClone(clothes);
   const { labels, shared } = wardrobeDisplay(clothes);
-  expect(labels.get(first.id)).toBe("Negro · N.º 1");
-  expect(labels.get(second.id)).toBe("Negro · N.º 2");
-  expect(labels.get(white.id)).toBe("Blanco");
+  expect(labels.get(first.id)).toBe("N.º 1");
+  expect(labels.get(second.id)).toBe("N.º 2");
+  expect(displayName(white)).toBe("Zapatos blancos");
+  expect(labels.has(white.id)).toBe(false);
   expect(labels.has(shirt.id)).toBe(false);
   expect(shared).toEqual(new Set([first.id, second.id]));
   expect(wardrobeDisplay([pair("new"), ...clothes]).labels.get(first.id)).toBe(
@@ -66,13 +68,25 @@ it("leaves only the exact match unchecked when reviewing a batch", () => {
   ]);
 });
 
-it("warns about the same saved photo, not the same reference or a different garment", () => {
+it("stacks identical photos across categories without hiding other crops", () => {
+  const saved = pair("crop");
+  const next = { ...parseGarment("Camisa"), photo: "crop" };
+  const other = pair("different");
+  expect(photoStacks([saved, other, next])).toEqual([[saved, next], [other]]);
+});
+
+it("shows a shared catalog image once without marking distinct items as one garment", () => {
+  const a = parseGarment("Zapatos negros de cuero");
+  const b = parseGarment("Zapatos negros de ante");
+  expect(photoStacks([a, b])).toEqual([[a, b]]);
+  expect(photoStacks([a, { ...b, color: "Azul" }])).toHaveLength(2);
+});
+
+it("warns about the same saved photo even when the category changes", () => {
   const saved = pair("crop");
   const candidate = photoReview("full", { photo: "crop", name: "Zapatos" });
   expect(samePhoto(candidate, [saved])).toBe(saved);
-  expect(
-    samePhoto({ ...candidate, kind: "Pantalón" }, [saved]),
-  ).toBeUndefined();
+  expect(samePhoto({ ...candidate, kind: "Pantalón" }, [saved])).toBe(saved);
   expect(samePhoto({ ...candidate, photo: "other" }, [saved])).toBeUndefined();
   expect(
     samePhoto(

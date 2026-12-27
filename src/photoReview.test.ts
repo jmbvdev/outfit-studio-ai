@@ -1,6 +1,55 @@
 import { expect, it } from "vitest";
-import { completeReview, photoReview, reviewPhotoIntake } from "./photoReview";
+import {
+  changeReview,
+  completeReview,
+  intakeMatch,
+  photoReview,
+  reviewPhotoIntake,
+} from "./photoReview";
 import { referenceFor, referencesFor } from "./catalogReference";
+
+it("names only confirmed details and respects manual names", () => {
+  const shirt = photoReview("full", {
+    name: "Camisa",
+    photo: "crop",
+    colors: { color: "Blanco" },
+    suggestedDetails: ["rayas"],
+  });
+  expect(shirt.name).toBe("Camisa blanca");
+  expect(changeReview(shirt, { details: "lino" }).name).toBe(
+    "Camisa blanca de lino",
+  );
+  expect(changeReview(shirt, { kind: "Zapatos", color: "Negro" }).name).toBe(
+    "Zapatos negros",
+  );
+  expect(
+    changeReview(shirt, { kind: "Pantalón", color: "Beige", details: "rectos" })
+      .name,
+  ).toBe("Pantalón beige recto");
+  const custom = changeReview(shirt, { name: "Mi camisa" });
+  expect(changeReview(custom, { color: "Azul" }).name).toBe("Mi camisa");
+});
+
+it("allows different photos but cannot dismiss an exact match", () => {
+  const shirt = photoReview("full", {
+    name: "Camisa",
+    photo: "crop",
+    colors: { color: "Blanco" },
+  });
+  const other = {
+    ...completeReview(shirt),
+    id: "previous",
+    photo: "different",
+  };
+  expect(intakeMatch(shirt, [other])?.exact).toBe(false);
+  const dismissed = changeReview(shirt, {
+    review: { ...shirt.review!, compared: other.id },
+  });
+  expect(intakeMatch(dismissed, [other])).toBeUndefined();
+  expect(intakeMatch(dismissed, [{ ...other, photo: "crop" }])?.exact).toBe(
+    true,
+  );
+});
 
 it("keeps gender independent across detected and manually added cards", () => {
   const intake = {

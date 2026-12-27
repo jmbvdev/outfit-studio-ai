@@ -20,13 +20,15 @@ Pantalón beige
 
 Choose **Revisar prendas** to correct names, categories, colors or details. The original line stays with each item. Search and filter your saved clothes in **Mi armario**.
 
-Cards with matching names show extra details and, if needed, a number. These labels only appear in the wardrobe. When cards share a catalog cut and color, **Ver mis fotos** shows the stored photos or cutouts for comparison. **Ver referencias** restores the catalog view.
+Photo entries suggest a name from the category, color and confirmed material or cut. For example, a white shirt becomes **Camisa blanca de lino** when you select linen. Typing your own name stops automatic renaming. Older generic names get a more descriptive label in the wardrobe without rewriting the saved record.
 
 ### Duplicate garments
 
-New entries are checked against the wardrobe and the other selected cards. An exact match on the stored photo and category blocks saving that card. Two different crops can pass this check. Sharing a catalog reference alone is fine. If the name, category and colors match, add a distinguishing detail such as a brand or cut. For example, try entering `Zapatos negros` twice, then rename one pair `Zapatos negros de ante`. Capitalization, accents and extra spaces do not distinguish names.
+Each selected image is checked against the wardrobe and the other selected cards. An exact match on the stored image blocks a second save, even across categories. **Usar prenda existente** skips that card and keeps the existing record. Use **Ajustar recorte** to isolate a different garment. Distinct crops and re-encoded images can pass this check. When category and colors match an existing photo, compare the pictures side by side. These hints use garment attributes, not facial recognition or perceptual image matching.
 
-For existing matches, open **Armario → Revisar duplicados**. Choose the card to keep, select the other card and review the affected outfits. You can download a backup before confirming. The selected card keeps its own photo and details. The other card is removed. Saved outfits and variants use the retained garment, once if they previously included both. Nothing merges automatically.
+If the name, category and colors match, add a detail such as a brand or cut. Try entering `Zapatos negros` twice, then rename one pair `Zapatos negros de ante`. A shared catalog picture alone never triggers a merge suggestion. The gallery shows personal cutouts when references repeat and groups identical photos or matching text-only thumbnails. Open a group to edit any card.
+
+In **Armario**, open the possible duplicates notice to compare existing records. Review the preselected card and affected outfits, then choose **Unificar prendas** or **Son prendas distintas**. The first keeps the selected photo and details, removes the other record and relinks saved outfits and variants. An outfit containing both keeps one copy. The second remembers the pair locally and in JSON backups. **Ahora no** skips the decision. **Deshacer** is available on the result screen until you close it or continue. Download a backup before merging if you want to restore the previous wardrobe later.
 
 Search by synonym, material or cut. For example, enter **Bambas blancas** and search for **zapatillas**. A broad request like “sin botas” also rules out Chelsea boots. Try “camisa de lino y pantalón cargo sin botas” with matching clothes. Materials, cuts and patterns are editable under **Editar filtros**.
 

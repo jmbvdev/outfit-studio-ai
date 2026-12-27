@@ -23,7 +23,11 @@ export type Outfit = {
   variantOf?: string;
   pieceSlots?: Record<string, string>;
 };
-export type Wardrobe = { garments: Garment[]; outfits: Outfit[] };
+export type Wardrobe = {
+  garments: Garment[];
+  outfits: Outfit[];
+  distinct?: [string, string][];
+};
 type RecordData = { revision: number; data: Wardrobe };
 const learningKey = "learning.v1";
 const emptyWardrobe: Wardrobe = { garments: [], outfits: [] };
@@ -50,10 +54,7 @@ export async function load() {
   const tx = (await db).transaction("wardrobe");
   const [record, profile]: [RecordData | undefined, Learning | undefined] =
     await Promise.all([tx.store.get("current"), tx.store.get(learningKey)]);
-  const data = {
-    garments: record?.data.garments ?? [],
-    outfits: record?.data.outfits ?? [],
-  };
+  const data = { ...emptyWardrobe, ...record?.data };
   return {
     revision: record?.revision ?? 0,
     data,
@@ -63,7 +64,8 @@ export async function load() {
 export async function save(
   revision: number,
   data: Wardrobe,
-  feedback?: Feedback | GarmentMerge,
+  feedback?:
+    Feedback | GarmentMerge | { restore: Learning; expected: Learning },
 ) {
   const tx = writeTransaction(await db);
   const current: RecordData | undefined = await tx.store.get("current");
@@ -73,17 +75,27 @@ export async function save(
     );
   const stored: Learning | undefined = await tx.store.get(learningKey);
   const baseline = stored ?? seedLearning(current?.data ?? emptyWardrobe);
+  if (
+    feedback &&
+    "restore" in feedback &&
+    JSON.stringify(baseline) !== JSON.stringify(feedback.expected)
+  )
+    throw new Error(
+      "Las preferencias han cambiado en otra pestaña. Recarga antes de continuar.",
+    );
   const learning = !feedback
     ? baseline
-    : "removeId" in feedback
-      ? mergeLearning(baseline, feedback)
-      : learn(baseline, feedback);
+    : "restore" in feedback
+      ? feedback.restore
+      : "removeId" in feedback
+        ? mergeLearning(baseline, feedback)
+        : learn(baseline, feedback);
   if (!stored || learning !== baseline)
     await tx.store.put(learning, learningKey);
   const next = { revision: revision + 1, data };
   await tx.store.put(next, "current");
   await tx.done;
-  return { ...next, learning };
+  return { record: { ...next, learning }, previousLearning: baseline };
 }
 
 export async function changeLearning(change: (current: Learning) => Learning) {
