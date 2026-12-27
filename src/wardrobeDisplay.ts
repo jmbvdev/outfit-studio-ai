@@ -1,10 +1,13 @@
-import { normalize, type Garment } from "./garments";
+import { normalize, tokenize, type Garment } from "./garments";
+import { catalogKey } from "./catalogAsset";
+import { displayName } from "./garmentName";
 
 function description(item: Garment) {
-  const name = normalize(item.name);
+  const name = normalize(displayName(item));
+  const named = new Set(tokenize(name).map((t) => t.color));
   const details = [
-    item.color,
-    item.secondaryColor,
+    item.color && !named.has(item.color) && item.color,
+    !named.has(item.secondaryColor) && item.secondaryColor,
     item.details.split(",")[0].trim(),
     item.style,
     item.size && "Talla " + item.size,
@@ -31,7 +34,7 @@ export function wardrobeDisplay(garments: Garment[]) {
   const references = new Map<string, number>();
   const counts = new Map<string, number>();
   const rows = garments.map((item) => {
-    const name = normalize(item.name);
+    const name = normalize(displayName(item));
     const reference = referenceKey(item);
     const detail = description(item);
     const key = name + "|" + normalize(detail);
@@ -56,4 +59,21 @@ export function wardrobeDisplay(garments: Garment[]) {
     labels.set(item.id, [detail, number].filter(Boolean).join(" · "));
   }
   return { labels, shared };
+}
+
+// Keep every record accessible while showing each stored photo only once.
+export function photoStacks(garments: Garment[]) {
+  const rows: Garment[][] = [];
+  const photos = new Map<string, Garment[]>();
+  for (const item of garments) {
+    const key = item.photo ?? catalogKey(item);
+    const row = key && photos.get(key);
+    if (row) row.push(item);
+    else {
+      const next = [item];
+      rows.push(next);
+      if (key) photos.set(key, next);
+    }
+  }
+  return rows;
 }

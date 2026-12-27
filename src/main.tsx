@@ -134,25 +134,11 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
     setRecord((current) => ({ ...current, learning }));
     setLearningWarning(false);
   }
-  async function update(data: Wardrobe, feedback?: Feedback | GarmentMerge) {
+  async function update(data: Wardrobe, feedback?: Feedback) {
     if (demo) return false;
     try {
-      setRecord(await save(record.revision, data, feedback));
-      if (
-        feedback &&
-        "removeId" in feedback &&
-        draft.chosen?.some((item) => item.id === feedback.removeId)
-      ) {
-        const chosen = draft.chosen.map((item) =>
-          item.id === feedback.removeId
-            ? { ...item, id: feedback.keep.id }
-            : item,
-        );
-        changeDraft({
-          ...draft,
-          chosen: [...new Map(chosen.map((item) => [item.id, item])).values()],
-        });
-      }
+      const saved = await save(record.revision, data, feedback);
+      setRecord(saved.record);
       return true;
     } catch (error) {
       window.alert(
@@ -162,6 +148,38 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
       );
       return false;
     }
+  }
+
+  async function resolvePair(next: Wardrobe, merge?: GarmentMerge) {
+    const { previousLearning, record: saved } = await save(
+      record.revision,
+      next,
+      merge,
+    );
+    setRecord(saved);
+    const changed =
+      merge && draft.chosen?.some((item) => item.id === merge.removeId);
+    if (changed && draft.chosen) {
+      const chosen = draft.chosen.map((item) =>
+        item.id === merge.removeId ? { ...item, id: merge.keep.id } : item,
+      );
+      changeDraft({
+        ...draft,
+        chosen: [...new Map(chosen.map((item) => [item.id, item])).values()],
+      });
+    }
+    // Keep the snapshot only while the result dialog offers Undo.
+    return async () => {
+      const restored = await save(
+        saved.revision,
+        record.data,
+        merge
+          ? { restore: previousLearning, expected: saved.learning }
+          : undefined,
+      );
+      setRecord(restored.record);
+      if (changed) changeDraft(draft);
+    };
   }
 
   return (
@@ -252,6 +270,7 @@ function Studio({ initial }: { initial: Awaited<ReturnType<typeof load>> }) {
         ) : (
           <div className={welcoming ? undefined : s.workspace} data-page={page}>
             <Closet
+              resolvePair={resolvePair}
               key={demo ? "sample" : "personal"}
               welcome={
                 welcoming ? (

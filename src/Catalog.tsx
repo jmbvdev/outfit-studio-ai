@@ -1,50 +1,16 @@
-import { silhouette, fabric } from "./silhouettes";
+import { fabric } from "./silhouettes";
+import { catalogAsset, type CatalogItem } from "./catalogAsset";
 import { Tag } from "lucide-react";
 import { useState } from "react";
 import {
   colors,
   kinds,
   type CatalogReference,
-  type Color,
-  type Kind,
   type Garment,
   type Slot,
 } from "./garments";
 import s from "./Studio.module.css";
 
-type Images = Partial<Record<Color, string>>;
-const catalog: Partial<Record<Kind, Images>> = {
-  Camisa: { Blanco: "shirt", Azul: "blue-shirt" },
-  Camiseta: { Blanco: "white-tee", Negro: "tee" },
-  Blusa: { Blanco: "blouse" },
-  Polo: { Azul: "polo" },
-  Jersey: { Gris: "sweater" },
-
-  Vaquero: { Azul: "jeans" },
-  Pantalón: { Burdeos: "burgundy", Beige: "chinos", Negro: "trousers" },
-  Shorts: { Beige: "shorts" },
-  Falda: { Marrón: "skirt" },
-  Vestido: { Negro: "dress" },
-  Mono: { Verde: "jumpsuit" },
-  Zapatillas: { Blanco: "sneakers", Negro: "trainers" },
-  Mocasines: { Negro: "loafers" },
-  Botas: { Marrón: "boots" },
-  Sandalias: { Negro: "sandals" },
-
-  Chaqueta: { Camel: "blazer", Negro: "black-blazer" },
-  Abrigo: { Azul: "coat" },
-  Bolso: { Negro: "bag" },
-
-  Blazer: { Camel: "blazer", Negro: "black-blazer" },
-  Chino: { Beige: "chinos" },
-  Bufanda: { Beige: "scarf" },
-  Tacones: { Negro: "pumps" },
-  Botines: { Marrón: "boots" },
-
-  "Sudadera con capucha": { Verde: "hoodie" },
-  "Pantalón de vestir": { Negro: "trousers", Burdeos: "burgundy" },
-  "Zapatillas de running": { Negro: "trainers" },
-};
 function CatalogImage({
   item,
   base,
@@ -52,19 +18,14 @@ function CatalogImage({
   alt = "",
   onError,
 }: {
-  item: Pick<
-    Garment,
-    "kind" | "color" | "secondaryColor" | "name" | "details" | "gender"
-  >;
+  item: CatalogItem;
   base?: number;
   texture?: string;
   alt?: string;
   onError?: () => void;
 }) {
-  const images: Images = catalog[item.kind] ?? {};
-  const exact = item.color && images[item.color];
-  const id = base ?? silhouette(item);
-  if (id === undefined)
+  const asset = catalogAsset(item, base);
+  if (!asset)
     return (
       <Tag
         size={60}
@@ -72,15 +33,7 @@ function CatalogImage({
         strokeWidth={1}
       />
     );
-  const original =
-    base === undefined &&
-    exact &&
-    !item.gender &&
-    !item.secondaryColor &&
-    !/rayas|cuadros|lunares|baggy|skinny|oversize|slim fit|wide leg|acampanado/.test(
-      item.details,
-    );
-  const url = "/catalog/" + (original ? exact : "base-" + id) + ".webp";
+  const { url, original } = asset;
   if (!original && item.color)
     return (
       <span

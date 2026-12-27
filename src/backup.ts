@@ -31,6 +31,7 @@ export function serialize(data: Wardrobe) {
       version: data.outfits.some(needsVersion2) ? 2 : 1,
       garments: data.garments,
       outfits: data.outfits,
+      distinct: data.distinct,
     },
     null,
     2,
@@ -202,5 +203,18 @@ export function parseBackup(text: string): Wardrobe {
     outfits.some((item) => item.garmentIds.some((id) => !garmentIds.has(id)))
   )
     throw new Error("Invalid references");
-  return { garments, outfits };
+  const distinct = value.distinct;
+  if (distinct === undefined) return { garments, outfits };
+  if (
+    !Array.isArray(distinct) ||
+    !distinct.every(
+      (pair) =>
+        Array.isArray(pair) &&
+        pair.length === 2 &&
+        pair[0] !== pair[1] &&
+        pair.every((id) => typeof id === "string" && garmentIds.has(id)),
+    )
+  )
+    throw new Error("Invalid garment comparison");
+  return { garments, outfits, distinct };
 }
