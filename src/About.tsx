@@ -27,10 +27,14 @@ export function About() {
     <>
       <button
         type="button"
+        className={s.aboutTrigger}
+        aria-label={title}
+        title={title}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        <Info aria-hidden="true" /> {title}
+        <Info aria-hidden="true" />
+        <span>{title}</span>
       </button>
       {open && (
         <Modal title={title} close={() => setOpen(false)} garmentLayout="sheet">
