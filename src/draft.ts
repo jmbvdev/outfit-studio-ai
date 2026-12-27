@@ -1,3 +1,4 @@
+import { validAlternatives } from "./filters";
 import { colors, kinds, type Garment, type Slot } from "./garments";
 import {
   accepts,
@@ -37,6 +38,7 @@ export function newDraft(demo = false): Draft {
 function validRule(rule: Rule) {
   return (
     typeof rule.exclude === "boolean" &&
+    validAlternatives(rule) &&
     (!rule.kind || Object.hasOwn(kinds, rule.kind)) &&
     (!rule.color || Object.hasOwn(colors, rule.color)) &&
     (!rule.details ||

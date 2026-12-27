@@ -1,10 +1,11 @@
 import { needsCategoryConfirmation } from "./catalogReference";
 import { genders, type Gender } from "./preferences";
 import type { ReviewGarment } from "./photoReview";
-import { KindOptions } from "./KindOptions";
+import { ChoiceField } from "./ChoiceField";
+import { categories, attributes as detailChoices } from "./choices";
 import s from "./Studio.module.css";
-import { details } from "./details";
-import { seasons, styleCues, type Garment, type Kind } from "./garments";
+
+import { seasons, styleCues, type Garment } from "./garments";
 
 export function GarmentFields({
   item,
@@ -44,29 +45,26 @@ export function GarmentFields({
         </select>
       </label>
       {(["Material", "Corte y largo"] as const).map((field) => {
-        const values = details[field].map((entry) => entry.split("|")[0]);
-        const current = attributes.find((value) => values.includes(value));
+        const choices = detailChoices.filter((entry) => entry.group === field);
+        const values = new Set(choices.map((c) => c.value));
         return (
           <label key={field}>
             {field}
-            <select
-              value={current ?? ""}
-              onChange={(e) =>
+            <ChoiceField
+              label={field}
+              placeholder="Sin definir"
+              choices={choices}
+              multiple
+              selected={attributes.filter((value) => values.has(value))}
+              onChange={(selected) =>
                 change({
                   details: [
-                    ...attributes.filter((v) => v !== current),
-                    e.target.value,
-                  ]
-                    .filter(Boolean)
-                    .join(", "),
+                    ...attributes.filter((v) => !values.has(v)),
+                    ...selected,
+                  ].join(", "),
                 })
               }
-            >
-              <option value="">Sin definir</option>
-              {values.map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
+            />
           </label>
         );
       })}
@@ -87,12 +85,14 @@ export function GarmentClassification({
     <>
       <label>
         Categoría
-        <select
-          value={confirmCategory ? "" : item.kind}
-          required={confirmCategory && review?.selected}
-          aria-describedby={confirmCategory ? "category-" + item.id : undefined}
-          onChange={(event) => {
-            const kind = event.target.value as Kind;
+        <ChoiceField
+          label="Categoría"
+          placeholder="Confirmar"
+          choices={categories}
+          id={"choose-category-" + item.id}
+          describedBy={confirmCategory ? "category-" + item.id : undefined}
+          selected={confirmCategory ? [] : [item.kind]}
+          onChange={([kind]) => {
             change({
               kind,
               ...(review && {
@@ -109,14 +109,7 @@ export function GarmentClassification({
               }),
             });
           }}
-        >
-          {confirmCategory && (
-            <option value="" disabled>
-              Confirmar
-            </option>
-          )}
-          <KindOptions allowUnknown />
-        </select>
+        />
       </label>
       <label>
         Género de la prenda

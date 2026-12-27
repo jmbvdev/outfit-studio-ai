@@ -34,10 +34,10 @@ import {
   Plus,
 } from "lucide-react";
 import { newDraft, resolveChosen, reviseText, type Draft } from "./draft";
-import { ColorOptions, colorSwatch } from "./ColorOptions";
-import { KindOptions } from "./KindOptions";
-import { situationNames, situations, type Situation } from "./situations";
-import { details } from "./details";
+import { ChoiceField } from "./ChoiceField";
+import { outfitCategories, palette, attributes, occasions } from "./choices";
+import { ruleKinds, ruleColors } from "./filters";
+import { situations } from "./situations";
 import type { ScreenProps } from "./Closet";
 import { Photo } from "./Catalog";
 import { kinds, searchWardrobe, type Garment } from "./garments";
@@ -122,24 +122,14 @@ function Filters({
       </label>
       <label className={s.row}>
         Situación
-        <select
-          value=""
-          onChange={(event) =>
-            change({
-              ...request,
-              contexts: [...request.contexts, event.target.value as Situation],
-            })
-          }
-        >
-          <option value="" disabled>
-            Añadir situación
-          </option>
-          {situationNames.map((context) => (
-            <option key={context} disabled={request.contexts.includes(context)}>
-              {context}
-            </option>
-          ))}
-        </select>
+        <ChoiceField
+          label="Situación"
+          placeholder="Añadir situación"
+          multiple
+          choices={occasions}
+          selected={request.contexts}
+          onChange={(contexts) => change({ ...request, contexts })}
+        />
       </label>
       {request.contexts.map((context) => (
         <div className={s.row} key={context}>
@@ -170,31 +160,29 @@ function Filters({
             <option value="con">Incluir</option>
             <option value="sin">Excluir</option>
           </select>
-          <select
-            aria-label={"Prenda " + (index + 1)}
-            value={rule.kind ?? ""}
-            onChange={(e) =>
+          <ChoiceField
+            label={"Categoría " + (index + 1)}
+            placeholder="Categoría"
+            multiple
+            choices={outfitCategories}
+            selected={ruleKinds(rule)}
+            onChange={([kind, ...rest]) =>
+              patch(index, { kind, otherKinds: rest.length ? rest : undefined })
+            }
+          />
+          <ChoiceField
+            label={"Color " + (index + 1)}
+            placeholder="Color"
+            multiple
+            choices={palette}
+            selected={ruleColors(rule)}
+            onChange={([color, ...rest]) =>
               patch(index, {
-                kind: (e.target.value || undefined) as Rule["kind"],
+                color,
+                otherColors: rest.length ? rest : undefined,
               })
             }
-          >
-            <option value="">Categoría</option>
-            <KindOptions />
-          </select>
-          <select
-            aria-label={"Color " + (index + 1)}
-            {...colorSwatch(rule.color)}
-            value={rule.color ?? ""}
-            onChange={(e) =>
-              patch(index, {
-                color: (e.target.value || undefined) as Rule["color"],
-              })
-            }
-          >
-            <option value="">Color</option>
-            <ColorOptions />
-          </select>
+          />
           <button
             type="button"
             aria-label={"Quitar filtro " + (index + 1)}
@@ -220,33 +208,14 @@ function Filters({
                 <X size={15} />
               </button>
             ))}
-            <select
-              aria-label={"Añadir detalle " + (index + 1)}
-              value=""
-              onChange={(e) =>
-                patch(index, {
-                  details: [...(rule.details ?? []), e.target.value],
-                })
-              }
-            >
-              <option value="" disabled>
-                + Detalle
-              </option>
-              {Object.entries(details).map(([group, entries]) => (
-                <optgroup key={group} label={group}>
-                  {entries
-                    .map((entry) => entry.split("|")[0])
-                    .map((label) => (
-                      <option
-                        key={label}
-                        disabled={rule.details?.includes(label)}
-                      >
-                        {label}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
+            <ChoiceField
+              label={"Detalles " + (index + 1)}
+              placeholder="+ Detalle"
+              multiple
+              choices={attributes}
+              selected={rule.details ?? []}
+              onChange={(details) => patch(index, { details })}
+            />
           </div>
         </div>
       ))}

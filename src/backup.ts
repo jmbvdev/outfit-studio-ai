@@ -1,3 +1,4 @@
+import { validAlternatives } from "./filters";
 import { genders } from "./preferences";
 import catalogIndex from "./catalogIndex.json";
 import { situationNames } from "./situations";
@@ -169,6 +170,7 @@ function savedCriteria(value: unknown) {
       (rule) =>
         record(rule) &&
         typeof rule.exclude === "boolean" &&
+        validAlternatives(rule) &&
         (rule.kind === undefined ||
           (filled(rule.kind) && Object.hasOwn(kinds, rule.kind))) &&
         (rule.color === undefined ||

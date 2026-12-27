@@ -40,10 +40,11 @@ import {
   parseGarment,
   type Garment,
 } from "./garments";
-import { matchesKind } from "./vocabulary";
-import { matchesColor } from "./colors";
-import { ColorOptions, colorSwatch } from "./ColorOptions";
-import { KindOptions } from "./KindOptions";
+import { matchesChoices } from "./filters";
+import { ChoiceField } from "./ChoiceField";
+import { categories, palette } from "./choices";
+import { needsCategoryConfirmation } from "./catalogReference";
+
 import { Photo } from "./Catalog";
 import { photoStacks, wardrobeDisplay } from "./wardrobeDisplay";
 import { displayName, suggestedName } from "./garmentName";
@@ -110,9 +111,9 @@ export function Closet({
   const [savedInBatch, setSavedInBatch] = useState(0);
   const [gender, setGender] = useState("");
   const [settings, setSettings] = useState(false);
-  const [kind, setKind] = useState<Kind | "">("");
+  const [selectedKinds, setKinds] = useState<Kind[]>([]);
   const [group, setGroup] = useState("");
-  const [color, setColor] = useState<Color | "">("");
+  const [selectedColors, setColors] = useState<Color[]>([]);
   const [filters, setFilters] = useState(false);
   const [stack, setStack] = useState<Garment[]>();
   const [reviewDuplicates, setReviewDuplicates] = useState(false);
@@ -180,12 +181,14 @@ export function Closet({
       (item) =>
         (!gender || (item.gender ?? "unknown") === gender) &&
         (!group || group === kinds[item.kind][0]) &&
-        (!kind || matchesKind(item.kind, kind)) &&
-        (!color || matchesColor(item, color)) &&
+        matchesChoices(item, selectedKinds, selectedColors) &&
         matchesSearch(item),
     );
-  }, [searchTerm, data.garments, gender, group, kind, color]);
-  const hasFilters = Boolean(group || kind || color || gender);
+  }, [searchTerm, data.garments, gender, group, selectedKinds, selectedColors]);
+  const hasChoices = Boolean(
+    selectedKinds.length || selectedColors.length || gender,
+  );
+  const hasFilters = Boolean(group || hasChoices);
   const { labels, shared } = useMemo(
     () => wardrobeDisplay(data.garments),
     [data.garments],
@@ -198,8 +201,8 @@ export function Closet({
   function resetFilters() {
     setGender("");
     setQuery("");
-    setKind("");
-    setColor("");
+    setKinds([]);
+    setColors([]);
     setGroup("");
   }
   function change(id: string, patch: Partial<ReviewGarment>) {
@@ -260,6 +263,11 @@ export function Closet({
   async function submit() {
     if (busy || cropping || !selectedDrafts.length) return;
     if (firstIssue) return focusIssue();
+    const unconfirmed = selectedDrafts.find(needsCategoryConfirmation);
+    if (unconfirmed) {
+      document.getElementById("choose-category-" + unconfirmed.id)?.focus();
+      return;
+    }
     setBusy(true);
     const confirmed = selectedDrafts.map(completeReview);
     const garments = editing
@@ -377,11 +385,11 @@ export function Closet({
               {groups.map(([name, slot]) => (
                 <button
                   key={name}
-                  aria-pressed={group === slot && !kind}
+                  aria-pressed={group === slot && !selectedKinds.length}
                   onClick={() => {
                     setGroup(slot);
-                    setKind("");
-                    if (!slot) setColor("");
+                    setKinds([]);
+                    if (!slot) setColors([]);
                   }}
                 >
                   {name}
@@ -396,28 +404,27 @@ export function Closet({
               <SlidersHorizontal />
             </button>
           </div>
-          {(filters || kind || color || gender) && (
+          {(filters || hasChoices) && (
             <div className={s.filters}>
-              <select
-                aria-label="Filtrar por categoría"
-                value={kind}
-                onChange={(e) => {
-                  setKind(e.target.value as Kind | "");
+              <ChoiceField
+                label="Filtrar por categoría"
+                placeholder="Categoría"
+                choices={categories}
+                selected={selectedKinds}
+                multiple
+                onChange={(values) => {
+                  setKinds(values);
                   setGroup("");
                 }}
-              >
-                <option value="">Categoría</option>
-                <KindOptions allowUnknown />
-              </select>
-              <select
-                aria-label="Filtrar por color"
-                {...colorSwatch(color)}
-                value={color}
-                onChange={(e) => setColor(e.target.value as Color | "")}
-              >
-                <option value="">Color</option>
-                <ColorOptions />
-              </select>
+              />
+              <ChoiceField
+                label="Filtrar por color"
+                placeholder="Color"
+                choices={palette}
+                selected={selectedColors}
+                multiple
+                onChange={setColors}
+              />
               <select
                 aria-label="Filtrar por moda"
                 value={gender}
@@ -1102,40 +1109,40 @@ export function Closet({
                       <div className={s.colorFields}>
                         <label>
                           Color
-                          <select
-                            {...colorSwatch(item.color)}
-                            value={item.color}
-                            onChange={(e) =>
+                          <ChoiceField
+                            label="Color"
+                            placeholder="Sin definir"
+                            choices={palette}
+                            clearable
+                            selected={item.color ? [item.color] : []}
+                            onChange={([color]) =>
                               change(item.id, {
-                                color: e.target.value as Garment["color"],
+                                color: color ?? "",
                                 secondaryColor:
-                                  e.target.value &&
-                                  e.target.value !== item.secondaryColor
+                                  color && color !== item.secondaryColor
                                     ? item.secondaryColor
                                     : undefined,
                               })
                             }
-                          >
-                            <option value="">Sin definir</option>
-                            <ColorOptions />
-                          </select>
+                          />
                         </label>
                         {item.color && (
                           <label>
                             Segundo color
-                            <select
-                              {...colorSwatch(item.secondaryColor)}
-                              value={item.secondaryColor ?? ""}
-                              onChange={(e) =>
-                                change(item.id, {
-                                  secondaryColor: (e.target.value ||
-                                    undefined) as Color | undefined,
-                                })
+                            <ChoiceField
+                              label="Segundo color"
+                              placeholder="Ninguno"
+                              clearable
+                              choices={palette.filter(
+                                (c) => c.value !== item.color,
+                              )}
+                              selected={
+                                item.secondaryColor ? [item.secondaryColor] : []
                               }
-                            >
-                              <option value="">Ninguno</option>
-                              <ColorOptions except={item.color} />
-                            </select>
+                              onChange={([secondaryColor]) =>
+                                change(item.id, { secondaryColor })
+                              }
+                            />
                           </label>
                         )}
                       </div>

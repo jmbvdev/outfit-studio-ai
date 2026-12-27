@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useState } from "react";
+import { ChoiceField } from "./ChoiceField";
 import { Photo } from "./Catalog";
 import type { Garment } from "./garments";
 import {
@@ -97,18 +98,33 @@ export function OutfitComparison({
       </button>
       <label>
         Comparar con
-        <select
-          autoFocus
-          value={selected?.id ?? ""}
-          onChange={(event) => setSelectedId(event.target.value)}
-        >
-          <option value="">Elige otro conjunto</option>
-          {options.map(({ id, name }) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
+        {options.length > 8 ? (
+          <ChoiceField
+            label="Comparar con"
+            placeholder="Elige otro conjunto"
+            autoFocus
+            clearable
+            choices={options.map(({ id, name }) => ({
+              value: id,
+              label: name,
+            }))}
+            selected={selected ? [selected.id] : []}
+            onChange={([id]) => setSelectedId(id ?? "")}
+          />
+        ) : (
+          <select
+            autoFocus
+            value={selected?.id ?? ""}
+            onChange={(event) => setSelectedId(event.target.value)}
+          >
+            <option value="">Elige otro conjunto</option>
+            {options.map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        )}
       </label>
       {original && variant && diff && (
         <>

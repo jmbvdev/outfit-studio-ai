@@ -197,23 +197,6 @@ select {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-select[data-swatch] {
-  padding-inline-start: 36px;
-  background-image:
-    var(--arrow),
-    radial-gradient(
-      circle,
-      var(--swatch) 6px,
-      #1114 6.5px 7px,
-      transparent 7.5px
-    );
-  background-position:
-    right 11px center,
-    left 12px center;
-  background-size:
-    20px,
-    16px 16px;
-}
 select:enabled:hover {
   border-color: #1118;
 }
@@ -272,17 +255,6 @@ select:disabled {
       sans-serif;
     white-space: normal;
   }
-  select optgroup {
-    color: #555;
-    font:
-      600 13px/1.8 "DM Sans Variable",
-      sans-serif;
-    padding-top: 6px;
-  }
-  select optgroup + optgroup {
-    border-top: 1px solid var(--line);
-    margin-top: 5px;
-  }
   select option {
     display: flex;
     align-items: center;
@@ -297,15 +269,6 @@ select:disabled {
     overflow-wrap: anywhere;
     white-space: normal;
     cursor: pointer;
-  }
-  select option[data-swatch]::before {
-    content: "";
-    flex: none;
-    width: 15px;
-    height: 15px;
-    border-radius: 50%;
-    background: var(--swatch);
-    box-shadow: inset 0 0 0 1px #1113;
   }
   select option:checked {
     background: var(--pearl);
@@ -334,8 +297,7 @@ select:disabled {
   }
 }
 @media (forced-colors: active) {
-  select,
-  select[data-swatch] {
+  select {
     background-image: none;
     appearance: auto;
     padding-inline: 10px;
@@ -1002,11 +964,11 @@ fieldset label,
   font-size: 14px;
   min-width: 0;
 }
-fieldset label:has(> select) {
+fieldset label:has(> select, > [aria-haspopup="dialog"]) {
   align-self: end;
 }
 @media (max-width: 359px) {
-  fieldset label:has(> select) {
+  fieldset label:has(> select, > [aria-haspopup="dialog"]) {
     grid-column: 1 / -1;
   }
 }
@@ -1044,12 +1006,13 @@ fieldset select,
   flex-wrap: wrap;
   gap: 6px;
 }
-.attributes button {
+.attributes button:not([aria-haspopup]) {
   background: var(--pearl);
   border-radius: 20px;
   padding: 6px 12px;
 }
-.attributes select {
+.attributes > [aria-haspopup] {
+  width: auto;
   max-width: 100%;
 }
 .rule {
@@ -1057,7 +1020,7 @@ fieldset select,
   grid-template-columns: 110px 1.1fr 1fr auto;
   gap: 6px;
 }
-.list label.row:has(> select) {
+.list label.row:has(> select, > [aria-haspopup="dialog"]) {
   display: grid;
   grid-template-columns: 1fr minmax(185px, 56%);
 }
@@ -1348,7 +1311,7 @@ fieldset select,
 }
 
 @media (max-width: 460px) {
-  .list label.row:has(> select) {
+  .list label.row:has(> select, > [aria-haspopup="dialog"]) {
     grid-template-columns: 1fr;
     gap: 5px;
     font-weight: 600;
@@ -1364,15 +1327,21 @@ fieldset select,
     border-top: 1px solid var(--line);
     padding-top: 14px;
   }
-  .rule > select:not(:first-child) {
+  .rule > [aria-haspopup] {
     grid-column: 1 / -1;
   }
-  .rule > button {
+  .rule > button:not([aria-haspopup]) {
     grid-area: 1 / 2;
   }
 }
-.filters select {
+.filters select,
+.filters > [aria-haspopup] {
   flex: 1 1 150px;
+}
+@media (max-width: 460px) {
+  .filters:has(small) > [aria-haspopup] {
+    flex-basis: 100%;
+  }
 }
 .list input[type="checkbox"] {
   width: 22px;

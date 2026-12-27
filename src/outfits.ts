@@ -7,7 +7,6 @@ import {
   normalize,
   tokenize,
   detectStyle,
-  hasDetail,
   type Kind,
   type Color,
   type Garment,
@@ -21,14 +20,16 @@ import {
   wantsLayer,
   type Situation,
 } from "./situations";
-import { colors, matchesColor } from "./colors";
-import { matchesKind } from "./vocabulary";
+import { colors } from "./colors";
+import { matches, ruleKinds, ruleColors } from "./filters";
 
 export type Rule = {
   source?: string;
   exclude: boolean;
   kind?: Kind;
+  otherKinds?: Kind[];
   color?: Color;
+  otherColors?: Color[];
   details?: string[];
 };
 import { createRanker, type Style } from "./ranking";
@@ -120,13 +121,6 @@ export function interpret(text: string): Request {
   };
 }
 
-function matches(item: Garment, rule: Rule) {
-  return (
-    (!rule.kind || matchesKind(item.kind, rule.kind)) &&
-    (!rule.color || matchesColor(item, rule.color)) &&
-    (!rule.details || rule.details.every((detail) => hasDetail(item, detail)))
-  );
-}
 export function accepts(items: Garment[], rules: Rule[]) {
   return rules.every(
     (rule) => items.some((item) => matches(item, rule)) !== rule.exclude,
@@ -169,7 +163,11 @@ export function rankedSwaps(
 }
 
 export function describe(rule: Rule) {
-  return [rule.kind, rule.color, ...(rule.details ?? [])]
+  return [
+    ruleKinds(rule).join(" o "),
+    ruleColors(rule).join(" o "),
+    ...(rule.details ?? []),
+  ]
     .filter(Boolean)
     .join(" · ");
 }
@@ -187,7 +185,7 @@ function skipsCoat(rules: Rule[]) {
   return rules.some(
     (rule) =>
       rule.exclude &&
-      rule.kind === "Abrigo" &&
+      ruleKinds(rule).includes("Abrigo") &&
       !rule.color &&
       !rule.details?.length,
   );
@@ -278,8 +276,11 @@ function recommend(
         )
       : [],
   );
-  const slots = required.flatMap((rule) =>
-    rule.kind ? [kinds[rule.kind][0]] : [],
+  const slotChoices = required
+    .filter((rule) => rule.kind)
+    .map((rule) => [...new Set(ruleKinds(rule).map((kind) => kinds[kind][0]))]);
+  const slots = slotChoices.flatMap((choices) =>
+    choices.length === 1 ? choices : [],
   );
   const options: Slot[][] = [
     ["top", "bottom", "shoes"],
@@ -303,22 +304,26 @@ function recommend(
   const addedSlots = extras.filter(
     (slot) => slots.includes(slot) || (slot === "outer" && addLayer),
   );
-  const ownedExtras = ideas
-    ? extras.filter(
-        (slot) =>
-          !addedSlots.includes(slot) &&
+  const optionalExtras = extras.filter(
+    (slot) =>
+      !addedSlots.includes(slot) &&
+      (slotChoices.some((choices) => choices.includes(slot)) ||
+        (ideas &&
           allowed.some(
             (item) => owned.has(item) && kinds[item.kind][0] === slot,
-          ),
-      )
-    : [];
-  const variants = [[], ...ownedExtras.map((slot) => [slot])];
-  if (ownedExtras.length > 1) variants.push(ownedExtras);
+          ))),
+  );
+  const variants = [[], ...optionalExtras.map((slot) => [slot])];
+  if (optionalExtras.length > 1) variants.push(optionalExtras);
   const layouts = options
     .flatMap((base) =>
       variants.map((variant) => [...base, ...addedSlots, ...variant]),
     )
-    .filter((layout) => slots.every((slot) => layout.includes(slot)));
+    .filter((layout) =>
+      slotChoices.every((choices) =>
+        choices.some((slot) => layout.includes(slot)),
+      ),
+    );
   let best: Garment[] = [];
   let bestScore = -Infinity;
   let mostOwned = 0;
