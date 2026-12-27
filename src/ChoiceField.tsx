@@ -81,6 +81,7 @@ function ChoiceDialog<T extends string>({
   const [query, setQuery] = useState("");
   const [pending, setPending] = useState(selected);
   const input = useRef<HTMLInputElement>(null);
+  const scrollArea = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const matches = findChoices(choices, query);
   const chosen = new Set(pending);
@@ -131,55 +132,80 @@ function ChoiceDialog<T extends string>({
             autoComplete="off"
             onChange={(event) => {
               setQuery(event.target.value);
-              if (list.current) list.current.scrollTop = 0;
+              const area = scrollArea.current;
+              if (!area || !list.current) return;
+              // Keep matches in view when several rows of tags fill the picker.
+              const tagsHeight = list.current.offsetTop;
+              area.scrollTop =
+                event.target.value && tagsHeight > area.clientHeight / 2
+                  ? tagsHeight
+                  : 0;
             }}
           />
         </div>
-        {multiple && pending.length > 0 && (
-          <div className={s.selection}>
-            {pending.map((value) => (
-              <button
-                type="button"
-                key={value}
-                aria-label={"Quitar " + value}
-                onClick={() => toggle(value)}
-              >
-                {value}
-                <X aria-hidden="true" />
-              </button>
+        <div className={s.scrollArea} ref={scrollArea}>
+          {multiple && pending.length > 0 && (
+            <div
+              className={s.selection}
+              role="group"
+              aria-label="Opciones seleccionadas"
+            >
+              {pending.map((value) => (
+                <button
+                  type="button"
+                  key={value}
+                  aria-label={"Quitar " + value}
+                  onClick={(event) => {
+                    if (event.detail === 0) {
+                      const button = event.currentTarget;
+                      const next =
+                        button.nextElementSibling ??
+                        button.previousElementSibling;
+                      if (next instanceof HTMLButtonElement) next.focus();
+                      else input.current?.focus();
+                    }
+                    toggle(value);
+                  }}
+                >
+                  {value}
+                  <X aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          )}
+          <div
+            className={s.results}
+            ref={list}
+            role="group"
+            aria-label="Opciones"
+          >
+            {!matches.length && (
+              <p role="status">Sin coincidencias. Prueba con otra palabra.</p>
+            )}
+            {matches.map(({ value, label, group, swatch }, index) => (
+              <div key={value}>
+                {group && matches[index - 1]?.group !== group && (
+                  <h3>{group}</h3>
+                )}
+                <button
+                  type="button"
+                  tabIndex={index === 0 ? 0 : -1}
+                  aria-pressed={chosen.has(value)}
+                  onClick={() => toggle(value)}
+                >
+                  <Swatch color={swatch} />
+                  {label}
+                  {multiple ? (
+                    <i className={s.box} aria-hidden="true">
+                      {chosen.has(value) && <Check />}
+                    </i>
+                  ) : (
+                    chosen.has(value) && <Check aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             ))}
           </div>
-        )}
-        <div
-          className={s.results}
-          ref={list}
-          role="group"
-          aria-label="Opciones"
-        >
-          {!matches.length && (
-            <p role="status">Sin coincidencias. Prueba con otra palabra.</p>
-          )}
-          {matches.map(({ value, label, group, swatch }, index) => (
-            <div key={value}>
-              {group && matches[index - 1]?.group !== group && <h3>{group}</h3>}
-              <button
-                type="button"
-                tabIndex={index === 0 ? 0 : -1}
-                aria-pressed={chosen.has(value)}
-                onClick={() => toggle(value)}
-              >
-                <Swatch color={swatch} />
-                {label}
-                {multiple ? (
-                  <i className={s.box} aria-hidden="true">
-                    {chosen.has(value) && <Check />}
-                  </i>
-                ) : (
-                  chosen.has(value) && <Check aria-hidden="true" />
-                )}
-              </button>
-            </div>
-          ))}
         </div>
         {multiple ? (
           <div className={s.actions}>
