@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import {
   newDraft,
+  sameFilters,
   sampleActive,
   readDraft,
   resolveChosen,
@@ -115,4 +116,27 @@ it("only resumes examples after opting in and keeps the personal draft separate"
   expect(readDraft(false)).toEqual(personal);
   writeDraft(personal, false);
   expect(sampleActive()).toBe(false);
+});
+
+it("detects partial overrides and restores the original request without losing text", () => {
+  const draft = newDraft(true);
+  const original = draft.request;
+  expect(original.rules.length).toBe(2);
+  const changed = {
+    ...original,
+    rules: original.rules.filter((rule) => !rule.exclude),
+  };
+  expect(sameFilters(original, changed)).toBe(false);
+  expect(sameFilters(original, { ...original, contexts: [] })).toBe(false);
+  expect(sameFilters(original, { ...original, gender: "Unisex" })).toBe(false);
+  expect(
+    sameFilters(original, {
+      ...original,
+      rules: original.rules.map((rule) => ({ ...rule, source: undefined })),
+    }),
+  ).toBe(true);
+  const edited = reviseText({ ...draft, request: changed }, draft.text + " ");
+  expect(sameFilters(edited.request, changed)).toBe(true);
+  const restored = reviseText(newDraft(), edited.text);
+  expect(sameFilters(original, restored.request)).toBe(true);
 });
