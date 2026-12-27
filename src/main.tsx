@@ -311,7 +311,7 @@ function Studio({
       >
         {demo && (
           <div className={s.demoBar}>
-            <p>{t("Estás probando con prendas de ejemplo.")}</p>
+            <p>{t("Modo de ejemplo")}</p>
             <button type="button" onClick={() => leaveDemo()}>
               {t("Salir del ejemplo")}
             </button>

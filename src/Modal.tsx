@@ -63,7 +63,7 @@ export function Modal({
   title: string;
   children: ReactNode;
   close: () => void;
-  garmentLayout?: boolean;
+  garmentLayout?: boolean | "sheet";
   fitKeyboard?: boolean;
   actions?: ReactNode;
 }) {
@@ -75,6 +75,7 @@ export function Modal({
     <dialog
       ref={garmentLayout || fitKeyboard ? openAboveKeyboard : open}
       className={garmentLayout ? s.garmentDialog : undefined}
+      data-sheet={garmentLayout === "sheet" || undefined}
       aria-labelledby={heading}
       onPointerDown={(event) => {
         pressedOutside.current = event.button === 0 && onBackdrop(event);

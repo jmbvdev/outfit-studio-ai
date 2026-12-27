@@ -26,9 +26,11 @@ Photo entries suggest a name from the category, color and confirmed material or 
 
 ### Search and combine filters
 
-Open **Más filtros** in the wardrobe. Type `camis` and select **Camisa** and **Camiseta**, then apply the filter. Choose **Azul** and **Blanco** under color. The results include shirts or T-shirts in either color, including secondary colors. Searches accept aliases such as `jeans` and ignore accents.
+On a phone, swipe across the wardrobe groups or use the arrow. Open **Filtros** and choose **Categoría**. Type `camis` and select **Camisa** and **Camiseta**. Apply the selection, then choose **Azul** and **Blanco** under color. The count previews how many shirts or T-shirts match either color, including secondary colors. Apply the filters to see them or close the panel to discard the changes. On desktop the controls sit above the gallery and each picker updates the results when applied. Searches accept aliases such as `jeans` and ignore accents.
 
-Checking and unchecking options keeps the list in place. Reopen the picker to see the applied choices first, under **Selección inicial**. The active filters stay visible when you collapse **Más filtros**. Select a tag to remove just that filter, or use **Limpiar todo** to reset the filters and search together.
+Checking and unchecking options keeps the list in place. Reopen the picker to see the applied choices first, under **Selección inicial**. Select a tag above the gallery to remove just that filter, or use **Limpiar todo** to reset the filters and search together.
+
+The gallery starts with the most recently added batch. You can reverse that order or sort by name or primary color in the current language. Sorting only affects the view. It leaves the wardrobe and its backups in their original order.
 
 The group tabs narrow the current results. For example, with **Camisa** and **Mocasines** selected, **Calzado** shows only loafers. Choose **Todo** to see both categories again. Switching groups preserves the search, colors and other filters.
 
