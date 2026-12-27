@@ -1,6 +1,6 @@
 import { useTranslator } from "./language";
 import { useEffect, useRef, useState } from "react";
-import { Camera, Image, SwitchCamera } from "lucide-react";
+import { Check, Camera, Image, SwitchCamera } from "lucide-react";
 import { cameraError, requestCamera, type CameraSide } from "./camera";
 import { cameraFrame, encodePhoto, thumbnail, type PhotoIntake } from "./photo";
 import { recognizePhoto } from "./recognizePhoto";
@@ -206,13 +206,17 @@ export function PhotoEntry({
             ? t(
                 "La prenda se sale del encuadre. Puedes usar la parte visible o repetir la foto desde más lejos.",
               )
-            : retry.failed
+            : retry.failed && !navigator.onLine
               ? t(
-                  "No se pudo analizar la foto. Puedes volver a intentarlo o completar la ficha a mano.",
+                  "No se pudo analizar la foto sin conexión. Puedes completar la ficha a mano.",
                 )
-              : t(
-                  "No se pudo aislar una prenda. Prueba con la prenda entera y con luz de frente.",
-                )}
+              : retry.failed
+                ? t(
+                    "No se pudo analizar la foto. Puedes volver a intentarlo o completar la ficha a mano.",
+                  )
+                : t(
+                    "No se pudo aislar una prenda. Prueba con la prenda entera y con luz de frente.",
+                  )}
         </p>
         <img
           className={s.preview}
@@ -256,11 +260,7 @@ export function PhotoEntry({
   }
   return (
     <div className={s.list}>
-      <p>
-        {t(
-          "Encuadra las prendas completas. Podrás revisar cada recorte antes de guardar.",
-        )}
-      </p>
+      <p>{t("Podrás revisar cada recorte antes de guardar.")}</p>
       <label className={s.upload}>
         <Image size={19} aria-hidden="true" /> {t("Galería o archivo")}
         <input
@@ -283,6 +283,24 @@ export function PhotoEntry({
       >
         <Camera size={19} aria-hidden="true" /> {t("Cámara")}
       </button>
+      {!busy && (
+        <div className={s.photoTips}>
+          <strong>{t("Para una foto más clara")}</strong>
+          <p>
+            <Check aria-hidden="true" size={16} />
+            {t("Deja un margen alrededor de cada prenda.")}
+          </p>
+          <p>
+            <Check aria-hidden="true" size={16} />
+            {t("Busca luz de frente y evita las sombras.")}
+          </p>
+          <p>
+            <Check aria-hidden="true" size={16} />
+            {t("Separa las prendas para que no se tapen.")}
+          </p>
+          <small>{t("Tus fotos se procesan en este dispositivo.")}</small>
+        </div>
+      )}
       {busy && skipRefinement ? (
         <div>
           <p role="status" className={s.busyStatus}>

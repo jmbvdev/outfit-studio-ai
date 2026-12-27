@@ -96,3 +96,13 @@ it("warns about the same saved photo even when the category changes", () => {
   ).toBeUndefined();
   expect(samePhoto(saved, [saved])).toBeUndefined();
 });
+
+it("only adds color when the card name does not already say it", () => {
+  const shirt = parseGarment("Camisa blanca");
+  const custom = { ...parseGarment("Camisa azul"), name: "Camisa de verano" };
+  const { labels, swatches } = wardrobeDisplay([shirt, custom]);
+  expect(labels.get(custom.id)).toBe("Azul");
+  expect(swatches.get(custom.id)).toBe("Azul");
+  expect(swatches.has(shirt.id)).toBe(false);
+  expect(labels.has(shirt.id)).toBe(false);
+});

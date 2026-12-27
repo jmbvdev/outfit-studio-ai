@@ -12,9 +12,10 @@ import {
   storePreferences,
   type Gender,
 } from "./preferences";
-import { StrictMode, useEffect, useState } from "react";
+import { deletion, recover, type Deletion } from "./deletion";
+import { StrictMode, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Shirt, Sparkle, Bookmark, Plus, Search, Globe } from "lucide-react";
+import { Shirt, Sparkle, Bookmark, Plus, Search, Globe, X } from "lucide-react";
 import { Planner, Saved } from "./Planner";
 import "@fontsource-variable/dm-sans";
 import "@fontsource/instrument-serif/latin-400.css";
@@ -83,6 +84,68 @@ function App({ initial }: StudioProps) {
   );
 }
 
+function UndoNotice({
+  action,
+  undo,
+  dismiss,
+}: {
+  action: Deletion;
+  undo: () => Promise<boolean>;
+  dismiss: () => void;
+}) {
+  const t = useTranslator();
+  const [waiting, setWaiting] = useState(false);
+  const [hover, setHover] = useState(false);
+  const [focused, setFocused] = useState(false);
+  useEffect(() => {
+    if (hover || focused || waiting) return;
+    const timer = window.setTimeout(dismiss, 20000);
+    return () => window.clearTimeout(timer);
+  }, [dismiss, hover, focused, waiting]);
+  return (
+    <div
+      className={s.undoNotice}
+      tabIndex={-1}
+      id="undo-notice"
+      onPointerEnter={(e) => setHover(e.pointerType === "mouse")}
+      onPointerLeave={() => setHover(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+    >
+      <span role="status">
+        {action.garments
+          ? t(
+              action.garments === 1
+                ? "Prenda eliminada."
+                : "Prendas eliminadas.",
+            )
+          : t("Conjunto eliminado.")}
+        {action.garments > 0 && action.outfits > 0 && (
+          <small>{t("Conjuntos eliminados") + " · " + action.outfits}</small>
+        )}
+      </span>
+      <button
+        type="button"
+        className={s.trySample}
+        disabled={waiting}
+        onClick={async () => {
+          setWaiting(true);
+          if (!(await undo())) setWaiting(false);
+        }}
+      >
+        {t("Deshacer")}
+      </button>
+      <button
+        type="button"
+        disabled={waiting}
+        onClick={dismiss}
+        aria-label={t("Cerrar aviso")}
+      >
+        <X size={18} />
+      </button>
+    </div>
+  );
+}
 function Studio({
   initial,
   switchLanguage,
@@ -102,6 +165,8 @@ function Studio({
       );
   }
   const [record, setRecord] = useState(initial);
+  const [removed, setRemoved] = useState<Deletion>();
+  const dismissRemoval = useCallback(() => setRemoved(undefined), []);
   const [recentSave, setRecentSave] = useState<
     { garmentIds: Set<string> } | { outfitId: string }
   >();
@@ -150,6 +215,7 @@ function Studio({
     !demo && !record.data.garments.length && !record.data.outfits.length;
   const data = demo ? { garments: sampleGarments, outfits: [] } : record.data;
   function enterDemo() {
+    setRemoved(undefined);
     setAdding(false);
     setPreview(true);
     changeDraft(newDraft(true), true);
@@ -210,11 +276,13 @@ function Studio({
     setRecord((current) => ({ ...current, learning }));
     setLearningWarning(false);
   }
-  async function update(data: Wardrobe, feedback?: Feedback) {
+  async function update(data: Wardrobe, feedback?: Feedback, removing = false) {
     if (demo) return false;
     try {
       const saved = await save(record.revision, data, feedback);
       setRecord(saved.record);
+      setRemoved(removing ? deletion(record.data, saved.record) : undefined);
+      if (removing) setRecentSave(undefined);
       return true;
     } catch (error) {
       window.alert(
@@ -226,12 +294,41 @@ function Studio({
     }
   }
 
+  function remove(next: Wardrobe) {
+    const keyboard = document.activeElement?.matches(":focus-visible");
+    return update(next, undefined, true).then((saved) => {
+      if (saved && keyboard)
+        requestAnimationFrame(() =>
+          document
+            .getElementById("undo-notice")
+            ?.focus({ preventScroll: true }),
+        );
+      return saved;
+    });
+  }
+  async function undoRemoval() {
+    const previous = removed && recover(removed, record.revision);
+    if (!previous || !(await update(previous))) return false;
+    requestAnimationFrame(() =>
+      document
+        .getElementById(
+          page === "Guardados"
+            ? "saved-title"
+            : page === "Crear"
+              ? "request"
+              : "wardrobe-title",
+        )
+        ?.focus(),
+    );
+    return true;
+  }
   async function resolvePair(next: Wardrobe, merge?: GarmentMerge) {
     const { previousLearning, record: saved } = await save(
       record.revision,
       next,
       merge,
     );
+    setRemoved(undefined);
     setRecord(saved);
     const changed =
       merge && draft.chosen?.some((item) => item.id === merge.removeId);
@@ -274,7 +371,7 @@ function Studio({
             className={s.logo}
             type="button"
             aria-label={t("vesti.ai, ir al armario")}
-            onClick={() => (demo ? leaveDemo() : navigate("Armario"))}
+            onClick={() => navigate("Armario")}
           >
             vesti<span>.ai</span>
           </button>
@@ -308,9 +405,11 @@ function Studio({
               <button
                 type="button"
                 className={s.exitSample}
+                aria-label={t("Salir del ejemplo")}
                 onClick={() => leaveDemo()}
               >
-                {t("Salir del ejemplo")}
+                <span>{t("Salir del ejemplo")}</span>
+                <span>{t("Salir")}</span>
               </button>
             )}
             <button
@@ -324,7 +423,7 @@ function Studio({
               <Globe aria-hidden="true" />
               {target.toUpperCase()}
             </button>
-            {!welcoming && !demo && (
+            {!welcoming && (
               <div className={s.actions}>
                 <button
                   className={s.mobile}
@@ -341,20 +440,26 @@ function Studio({
                     if (!show) setQuery("");
                     navigate(
                       "Armario",
-                      show ? "wardrobe-search" : "wardrobe-title",
+                      show
+                        ? "wardrobe-search"
+                        : demo
+                          ? "sample-title"
+                          : "wardrobe-title",
                     );
                   }}
                 >
                   <Search />
                 </button>
-                <button
-                  aria-label={t("Añadir prendas")}
-                  className={s.add}
-                  onClick={addGarments}
-                >
-                  <Plus />
-                  <span>{t("Añadir prendas")}</span>
-                </button>
+                {!demo && (
+                  <button
+                    aria-label={t("Añadir prendas")}
+                    className={s.add}
+                    onClick={addGarments}
+                  >
+                    <Plus />
+                    <span>{t("Añadir prendas")}</span>
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -372,10 +477,11 @@ function Studio({
         id="contenido"
         tabIndex={-1}
         data-screen={page}
-        data-update-blocked={draftWarning || adding || undefined}
+        data-update-blocked={draftWarning || adding || !!removed || undefined}
       >
         {page === "Guardados" && !welcoming ? (
           <Saved
+            onRemove={remove}
             data={data}
             update={update}
             navigate={navigate}
@@ -389,6 +495,7 @@ function Studio({
             onClickCapture={rememberPanel}
           >
             <Closet
+              onRemove={remove}
               recentIds={savedGarments}
               onSaved={(garmentIds) => setRecentSave({ garmentIds })}
               resolvePair={resolvePair}
@@ -436,6 +543,14 @@ function Studio({
           </div>
         )}
       </main>
+      {removed && !demo && (
+        <UndoNotice
+          key={removed.revision}
+          action={removed}
+          dismiss={dismissRemoval}
+          undo={undoRemoval}
+        />
+      )}
       {!demo && (
         <footer className={s.notice}>
           {" "}

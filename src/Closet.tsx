@@ -1,4 +1,6 @@
 import { detailText, useTranslator } from "./language";
+import { removeGarments } from "./deletion";
+import { changed, resumeReview } from "./reviewDraft";
 import { GuidedPhoto } from "./GuidedPhoto";
 import { PhotoCrop } from "./PhotoCrop";
 import { PhotoEntry } from "./PhotoEntry";
@@ -40,7 +42,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { colors, parseGarment, type Garment } from "./garments";
+import { colors, kinds, parseGarment, type Garment } from "./garments";
 import { WardrobeControls } from "./WardrobeControls";
 import {
   emptyFilters,
@@ -63,12 +65,7 @@ import {
   IntakeComparison,
   type ResolvePair,
 } from "./DuplicateReview";
-import {
-  comparisons,
-  entryIssues,
-  reviewIndex,
-  withoutComparisons,
-} from "./duplicates";
+import { comparisons, entryIssues, reviewIndex } from "./duplicates";
 import type { Wardrobe } from "./storage";
 import { Modal } from "./Modal";
 import s from "./Studio.module.css";
@@ -78,6 +75,7 @@ export type ScreenProps = {
   update: (next: Wardrobe) => Promise<boolean>;
 };
 type Props = ScreenProps & {
+  onRemove: ScreenProps["update"];
   recentIds?: Set<string>;
   onSaved: (ids: Set<string>) => void;
   resolvePair: ResolvePair;
@@ -93,6 +91,7 @@ type Props = ScreenProps & {
   setQuery: (value: string) => void;
 };
 export function Closet({
+  onRemove,
   recentIds,
   onSaved,
   data,
@@ -115,6 +114,8 @@ export function Closet({
   const [photograph, setPhotograph] = useState(false);
   const [text, setText] = useState("");
   const [draft, setDraft] = useState<ReviewGarment[]>([]);
+  const [corrections, setCorrections] = useState<Garment[]>([]);
+  const [discard, setDiscard] = useState<{ proceed: () => void }>();
   const [savedInBatch, setSavedInBatch] = useState(0);
   const [settings, setSettings] = useState(false);
   const [group, setGroup] = useState<Group>("");
@@ -142,8 +143,15 @@ export function Closet({
   const cropSource = cropItem?.photo ?? cropItem?.review?.original;
   const photoReviewSource = draft.find((item) => item.review)?.review;
   const partialSave = !!photoReviewSource && savedInBatch > 0;
-  function closeReview() {
-    if (busy) return;
+  function clearText() {
+    setCorrections([]);
+    setText("");
+  }
+  function confirmLoss(dirty: boolean, proceed: () => void) {
+    if (dirty) setDiscard({ proceed });
+    else proceed();
+  }
+  function finishReview() {
     setDraft([]);
     if (partialSave) {
       setPhotograph(false);
@@ -153,6 +161,20 @@ export function Closet({
         document.getElementById("wardrobe-title")?.focus(),
       );
     }
+  }
+  function closeReview() {
+    if (busy) return;
+    if (!editing && !photoReviewSource) {
+      setCorrections(draft);
+      finishReview();
+      return;
+    }
+    const original =
+      editing && data.garments.find((item) => item.id === draft[0].id);
+    confirmLoss(
+      original ? changed(draft[0], original) : !allRepeated,
+      finishReview,
+    );
   }
   const reviewing = draft.length > 0;
   const lookup = useMemo(
@@ -183,9 +205,16 @@ export function Closet({
   }
   const searchTerm = useDeferredValue(query.trim());
   const searching = query.trim() !== searchTerm;
+  const allMatches = useMemo(
+    () => searchGroup(data.garments, "", searchTerm),
+    [data.garments, searchTerm],
+  );
   const candidates = useMemo(
-    () => searchGroup(data.garments, group, searchTerm),
-    [data.garments, group, searchTerm],
+    () =>
+      group
+        ? allMatches.filter((item) => kinds[item.kind][0] === group)
+        : allMatches,
+    [allMatches, group],
   );
   const filtered = useMemo(
     () => filterGarments(candidates, filters),
@@ -241,7 +270,7 @@ export function Closet({
       label: t("«") + query.trim() + t("»"),
       remove: () => setQuery(""),
     });
-  const { labels, shared } = useMemo(
+  const { labels, shared, swatches } = useMemo(
     () => wardrobeDisplay(data.garments, t),
     [data.garments, t],
   );
@@ -340,7 +369,7 @@ export function Closet({
         setAdding(false);
         if (!editing) {
           setPhotograph(false);
-          setText("");
+          clearText();
           resetFilters();
         }
         // The form trigger disappears after adding from the welcome screen.
@@ -359,10 +388,8 @@ export function Closet({
     : data.garments.filter((item) => isSampleGarment(item.id));
   async function remove(items: Garment[]) {
     const ids = new Set(items.map((item) => item.id));
-    const outfits = data.outfits.filter(
-      (outfit) => !outfit.garmentIds.some((id) => ids.has(id)),
-    );
-    const count = data.outfits.length - outfits.length;
+    const next = removeGarments(data, ids);
+    const count = data.outfits.length - next.outfits.length;
     const subject =
       items.length === 1
         ? t("«") + items[0].name + t("»")
@@ -376,14 +403,7 @@ export function Closet({
       !window.confirm(t("¿Eliminar ") + subject + t(" del armario?") + warning)
     )
       return;
-    if (
-      await update({
-        ...withoutComparisons(data, ids),
-        outfits,
-        garments: data.garments.filter((item) => !ids.has(item.id)),
-      })
-    )
-      setDraft([]);
+    if (await onRemove(next)) setDraft([]);
   }
   return (
     <section className={welcome ? s.onboarding : s.closet} data-panel="Armario">
@@ -454,6 +474,8 @@ export function Closet({
             setOrder={setOrder}
             trigger={filterToggle}
             candidates={candidates}
+            count={activeFilters.length}
+            all={allMatches}
           />
           {activeFilters.length > 0 && (
             <div
@@ -516,6 +538,7 @@ export function Closet({
           <div className={s.gallery} aria-busy={searching}>
             {rows.map((row) => {
               const item = row[0];
+              const swatch = swatches.get(item.id);
               return demo ? (
                 <div className={s.card} key={item.id}>
                   <div className={s.picture}>
@@ -570,6 +593,12 @@ export function Closet({
                     ) : (
                       labels.get(item.id) && (
                         <small className={s.cardDetail}>
+                          {swatch && (
+                            <i
+                              aria-hidden="true"
+                              style={{ backgroundColor: colors[swatch][0] }}
+                            />
+                          )}
                           {labels.get(item.id)}
                         </small>
                       )
@@ -591,21 +620,29 @@ export function Closet({
                     t("».")
                   : t("No hay prendas con estos filtros.")}
               </p>
-              {group &&
-                (selectedKinds.length > 0 ||
-                  selectedColors.length > 0 ||
-                  gender ||
-                  searchTerm) && (
+              {group && filterGarments(allMatches, filters).length > 0 ? (
+                <button
+                  className={s.trySample}
+                  onClick={() => {
+                    setGroup("");
+                    filterToggle.current?.focus();
+                  }}
+                >
+                  {t("Buscar en todos los grupos")}
+                </button>
+              ) : (
+                activeFilters.length > 0 && (
                   <button
                     className={s.trySample}
                     onClick={() => {
-                      setGroup("");
+                      resetFilters();
                       filterToggle.current?.focus();
                     }}
                   >
-                    {t("Buscar en todos los grupos")}
+                    {t("Quitar filtros y búsqueda")}
                   </button>
-                )}
+                )
+              )}
             </div>
           )}
           {samples.length > 0 && (
@@ -729,10 +766,13 @@ export function Closet({
               </button>
             )
           }
-          close={() => {
-            setPhotograph(false);
-            setAdding(false);
-          }}
+          close={() =>
+            confirmLoss(!!text.trim() || corrections.length > 0, () => {
+              clearText();
+              setPhotograph(false);
+              setAdding(false);
+            })
+          }
         >
           <div
             className={s.methods}
@@ -749,7 +789,12 @@ export function Closet({
             <button
               type="button"
               aria-pressed={photograph}
-              onClick={() => setPhotograph(true)}
+              onClick={() =>
+                confirmLoss(!!text.trim() || corrections.length > 0, () => {
+                  clearText();
+                  setPhotograph(true);
+                })
+              }
             >
               {t("Por foto")}
             </button>
@@ -767,12 +812,8 @@ export function Closet({
               className={s.list}
               onSubmit={(event) => {
                 event.preventDefault();
-                setDraft(
-                  text
-                    .split("\n")
-                    .filter((line) => line.trim())
-                    .map(parseGarment),
-                );
+                const { items, losesEdits } = resumeReview(text, corrections);
+                confirmLoss(losesEdits, () => setDraft(items));
               }}
             >
               <label>
@@ -820,7 +861,11 @@ export function Closet({
             <>
               {!(partialSave && allRepeated) && (
                 <button type="button" disabled={busy} onClick={closeReview}>
-                  {partialSave ? t("Listo") : t("Cancelar")}
+                  {partialSave
+                    ? t("Listo")
+                    : editing
+                      ? t("Cancelar")
+                      : t("Volver")}
                 </button>
               )}
               {allRepeated ? (
@@ -1304,6 +1349,39 @@ export function Closet({
               </button>
             )}
           </form>
+        </Modal>
+      )}
+      {discard && (
+        <Modal
+          title={t("¿Descartar los cambios?")}
+          close={() => setDiscard(undefined)}
+          garmentLayout="sheet"
+          actions={
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setDiscard(undefined);
+                  discard.proceed();
+                }}
+              >
+                {t("Descartar cambios")}
+              </button>
+              <button
+                type="button"
+                className={s.primary}
+                onClick={() => setDiscard(undefined)}
+              >
+                {t("Seguir editando")}
+              </button>
+            </>
+          }
+        >
+          <p>
+            {t(
+              "Se perderán los cambios sin guardar. Las prendas ya guardadas se conservarán.",
+            )}
+          </p>
         </Modal>
       )}
     </section>

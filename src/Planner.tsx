@@ -31,6 +31,7 @@ import {
   useTransition,
 } from "react";
 import {
+  ChevronDown,
   Bookmark,
   Trash2,
   X,
@@ -74,15 +75,30 @@ import type { Outfit } from "./storage";
 import s from "./Studio.module.css";
 
 type Props = ScreenProps & { navigate: (page: string) => void };
+function incomplete(rule: Rule) {
+  return !rule.kind && !rule.color && !rule.details?.length;
+}
 function Filters({
-  request,
-  change,
+  initial,
+  reset,
+  apply,
+  close,
 }: {
-  request: Request;
-  change: (request: Request) => void;
+  initial: Request;
+  reset?: Request;
+  apply: (next: Request) => void;
+  close: () => void;
 }) {
   const t = useTranslator();
-
+  const [request, change] = useState(initial);
+  const [expanded, setExpanded] = useState<number>();
+  const root = useRef<HTMLDivElement>(null);
+  const focus = useRef<string>(null);
+  useLayoutEffect(() => {
+    if (!focus.current) return;
+    root.current?.querySelector<HTMLElement>(focus.current)?.focus();
+    focus.current = null;
+  }, [request]);
   const { rules, unknown, style } = request;
   function patch(index: number, fields: Partial<Rule>) {
     change({
@@ -93,166 +109,248 @@ function Filters({
     });
   }
   return (
-    <>
-      {unknown.length > 0 && (
-        <p role="status">
-          {t("No he reconocido «")}
-          {unknown.join(" ")}
-          {t("». Solo se aplicarán los filtros que ves aquí.")}
-        </p>
-      )}
-      <label className={s.row}>
-        {t("Estilo preferido")}
-        <select
-          value={style}
-          onChange={(event) =>
-            change({
-              ...request,
-              style: event.target.value as Request["style"],
-            })
-          }
-        >
-          <option value="">{t("Cualquiera")}</option>
-          {styleNames.map((name) => (
-            <option key={name} value={name}>
-              {t(name)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className={s.row}>
-        {t("Moda preferida")}
-        <select
-          value={request.gender ?? "default"}
-          onChange={(e) =>
-            change({
-              ...request,
-              gender:
-                e.target.value === "default"
-                  ? undefined
-                  : (e.target.value as Gender | ""),
-            })
-          }
-        >
-          <option value="default">{t("Mis preferencias")}</option>
-          <option value="">{t("Todas")}</option>
-          {genders.map((g) => (
-            <option key={g} value={g}>
-              {t(g)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className={s.row}>
-        {t("Situación")}
-        <ChoiceField
-          label={t("Situación")}
-          placeholder={t("Añadir situación")}
-          multiple
-          choices={occasions}
-          selected={request.contexts}
-          onChange={(contexts) => change({ ...request, contexts })}
-        />
-      </label>
-      {request.contexts.map((context) => (
-        <div className={s.row} key={context}>
-          <span>{t(situations[context])}</span>
+    <Modal
+      title={t("Editar filtros")}
+      close={close}
+      garmentLayout
+      actions={
+        <>
+          {reset && (
+            <button
+              type="button"
+              title={t("Volver a interpretar el texto")}
+              onClick={() => {
+                change(reset);
+                setExpanded(undefined);
+              }}
+            >
+              {t("Restablecer")}
+            </button>
+          )}
           <button
             type="button"
-            aria-label={t("Quitar ") + t(context)}
-            onClick={() =>
-              change({
-                ...request,
-                contexts: request.contexts.filter((c) => c !== context),
-              })
-            }
+            className={s.primary}
+            disabled={rules.some(incomplete)}
+            onClick={() => apply(request)}
           >
-            <X size={18} />
+            {t("Aplicar filtros")}
           </button>
+        </>
+      }
+    >
+      <div ref={root} className={s.filterEditor}>
+        {unknown.length > 0 && (
+          <p role="status">
+            {t("No he reconocido «")}
+            {unknown.join(" ")}
+            {t("». Solo se aplicarán los filtros que ves aquí.")}
+          </p>
+        )}
+        <div className={s.preferences}>
+          <label>
+            {t("Estilo preferido")}
+            <select
+              value={style}
+              onChange={(event) =>
+                change({
+                  ...request,
+                  style: event.target.value as Request["style"],
+                })
+              }
+            >
+              <option value="">{t("Cualquiera")}</option>
+              {styleNames.map((name) => (
+                <option key={name} value={name}>
+                  {t(name)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            {t("Moda preferida")}
+            <select
+              value={request.gender ?? "default"}
+              onChange={(e) =>
+                change({
+                  ...request,
+                  gender:
+                    e.target.value === "default"
+                      ? undefined
+                      : (e.target.value as Gender | ""),
+                })
+              }
+            >
+              <option value="default">{t("Mis preferencias")}</option>
+              <option value="">{t("Todas")}</option>
+              {genders.map((g) => (
+                <option key={g} value={g}>
+                  {t(g)}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
-      ))}
-      {rules.map((rule, index) => (
-        <div className={s.rule} key={index}>
-          <select
-            aria-label={t("Condición ") + (index + 1)}
-            value={rule.exclude ? "sin" : "con"}
-            onChange={(e) =>
-              patch(index, { exclude: e.target.value === "sin" })
-            }
-          >
-            <option value="con">{t("Incluir")}</option>
-            <option value="sin">{t("Excluir")}</option>
-          </select>
+        <label>
+          {t("Situación")}
           <ChoiceField
-            label={t("Categoría ") + (index + 1)}
-            placeholder={t("Categoría")}
+            label={t("Situación")}
+            placeholder={t("Añadir situación")}
             multiple
-            choices={outfitCategories}
-            selected={ruleKinds(rule)}
-            onChange={([kind, ...rest]) =>
-              patch(index, { kind, otherKinds: rest.length ? rest : undefined })
-            }
+            choices={occasions}
+            selected={request.contexts}
+            onChange={(contexts) => change({ ...request, contexts })}
           />
-          <ChoiceField
-            label={t("Color ") + (index + 1)}
-            placeholder={t("Color")}
-            multiple
-            choices={palette}
-            selected={ruleColors(rule)}
-            onChange={([color, ...rest]) =>
-              patch(index, {
-                color,
-                otherColors: rest.length ? rest : undefined,
-              })
-            }
-          />
-          <button
-            type="button"
-            aria-label={t("Quitar filtro ") + (index + 1)}
-            onClick={() =>
-              change({ ...request, rules: rules.filter((_, i) => i !== index) })
-            }
-          >
-            <X />
-          </button>
-          <div className={s.attributes}>
-            {rule.details?.map((detail, i) => (
+        </label>
+        {request.contexts.map((context) => (
+          <div className={s.row} key={context}>
+            <span>{t(situations[context])}</span>
+            <button
+              type="button"
+              aria-label={t("Quitar ") + t(context)}
+              onClick={() =>
+                change({
+                  ...request,
+                  contexts: request.contexts.filter((c) => c !== context),
+                })
+              }
+            >
+              <X size={18} />
+            </button>
+          </div>
+        ))}
+        {rules.map((rule, index) => (
+          <div className={s.condition} key={index}>
+            <div className={s.conditionHeader}>
               <button
+                data-rule={index}
                 type="button"
-                key={i}
-                aria-label={t("Quitar ") + t(detail)}
+                aria-expanded={expanded === index}
                 onClick={() =>
-                  patch(index, {
-                    details: rule.details?.filter((_, j) => i !== j),
-                  })
+                  setExpanded(expanded === index ? undefined : index)
                 }
               >
-                {t(detail)}
-                <X size={15} />
+                <span>
+                  <small>{rule.exclude ? t("Excluir") : t("Incluir")}</small>
+                  {describe(rule, t) || t("Nueva condición")}
+                </span>
+                <ChevronDown aria-hidden="true" size={18} />
               </button>
-            ))}
-            <ChoiceField
-              label={t("Detalles ") + (index + 1)}
-              placeholder={t("+ Detalle")}
-              multiple
-              choices={attributes}
-              selected={rule.details ?? []}
-              onChange={(details) => patch(index, { details })}
-            />
+              <button
+                type="button"
+                aria-label={t("Quitar filtro ") + (index + 1)}
+                onClick={() => {
+                  focus.current =
+                    rules.length === 1
+                      ? "[data-add]"
+                      : '[data-rule="' +
+                        Math.min(index, rules.length - 2) +
+                        '"]';
+                  setExpanded((current) =>
+                    current === undefined || current === index
+                      ? undefined
+                      : current > index
+                        ? current - 1
+                        : current,
+                  );
+                  change({
+                    ...request,
+                    rules: rules.filter((_, i) => i !== index),
+                  });
+                }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            {incomplete(rule) && (
+              <p role="status">
+                {t(
+                  "Elige una categoría, un color o un detalle para aplicar los filtros.",
+                )}
+              </p>
+            )}
+            {expanded === index && (
+              <div className={s.conditionFields}>
+                <select
+                  data-condition={index}
+                  aria-label={t("Condición ") + (index + 1)}
+                  value={rule.exclude ? "sin" : "con"}
+                  onChange={(e) =>
+                    patch(index, { exclude: e.target.value === "sin" })
+                  }
+                >
+                  <option value="con">{t("Incluir")}</option>
+                  <option value="sin">{t("Excluir")}</option>
+                </select>
+                <ChoiceField
+                  label={t("Categoría ") + (index + 1)}
+                  placeholder={t("Categoría")}
+                  multiple
+                  choices={outfitCategories}
+                  selected={ruleKinds(rule)}
+                  onChange={([kind, ...rest]) =>
+                    patch(index, {
+                      kind,
+                      otherKinds: rest.length ? rest : undefined,
+                    })
+                  }
+                />
+                <ChoiceField
+                  label={t("Color ") + (index + 1)}
+                  placeholder={t("Color")}
+                  multiple
+                  choices={palette}
+                  selected={ruleColors(rule)}
+                  onChange={([color, ...rest]) =>
+                    patch(index, {
+                      color,
+                      otherColors: rest.length ? rest : undefined,
+                    })
+                  }
+                />
+                <div className={s.attributes}>
+                  {rule.details?.map((detail, i) => (
+                    <button
+                      type="button"
+                      key={i}
+                      aria-label={t("Quitar ") + t(detail)}
+                      onClick={() =>
+                        patch(index, {
+                          details: rule.details?.filter((_, j) => i !== j),
+                        })
+                      }
+                    >
+                      {t(detail)}
+                      <X size={15} />
+                    </button>
+                  ))}
+                  <ChoiceField
+                    label={t("Detalles ") + (index + 1)}
+                    placeholder={t("+ Detalle")}
+                    multiple
+                    choices={attributes}
+                    selected={rule.details ?? []}
+                    onChange={(details) => patch(index, { details })}
+                  />
+                </div>
+              </div>
+            )}
           </div>
-        </div>
-      ))}
-      <button
-        className={s.link}
-        type="button"
-        onClick={() =>
-          change({ ...request, rules: [...rules, { exclude: false }] })
-        }
-      >
-        <Plus />
-        {t("Añadir filtro")}
-      </button>
-    </>
+        ))}
+        <button
+          className={s.link}
+          data-add
+          type="button"
+          onClick={() => {
+            focus.current = '[data-condition="' + rules.length + '"]';
+            setExpanded(rules.length);
+            change({ ...request, rules: [...rules, { exclude: false }] });
+          }}
+        >
+          <Plus />
+          {t("Añadir condición")}
+        </button>
+      </div>
+    </Modal>
   );
 }
 
@@ -329,7 +427,19 @@ function Composition({
   const t = useTranslator();
 
   return (
-    <div className={s.composition} data-count={items.length}>
+    <div
+      className={s.composition}
+      data-count={items.length}
+      data-grid={
+        new Set(items.map((item) => kinds[item.kind][0])).size !==
+          items.length ||
+        (items.some((item) => kinds[item.kind][0] === "dress") &&
+          items.some((item) =>
+            ["top", "bottom"].includes(kinds[item.kind][0]),
+          )) ||
+        undefined
+      }
+    >
       {items.map((item) => (
         <div
           key={item.id}
@@ -521,6 +631,14 @@ export function Planner({
   const { text, request, applied, name } = draft;
   const original = useMemo(() => interpret(text), [text]);
   const edited = Boolean(text.trim()) && !sameFilters(original, request);
+  const filterCount =
+    request.rules.length +
+    request.contexts.length +
+    Number(!!request.style) +
+    Number(
+      !!request.gender ||
+        (request.gender === undefined && preferences.length > 0),
+    );
   const chips = useRef<HTMLDivElement>(null);
   const focusIndex = useRef<number | "edit" | null>(null);
   useLayoutEffect(() => {
@@ -710,7 +828,11 @@ export function Planner({
           {t("Preparando el conjunto…")}
         </p>
       )}
-      <div className={s.chips} ref={chips}>
+      <div
+        className={s.chips}
+        ref={chips}
+        data-compact={(!!items && filterCount > 1) || undefined}
+      >
         {request.rules.map((rule, index) => (
           <button
             key={index}
@@ -765,6 +887,9 @@ export function Planner({
           aria-label={t("Editar filtros")}
           onClick={() => setFilters(request)}
         >
+          <span className={s.filterSummary}>
+            {t("Filtros")} ({filterCount})
+          </span>
           <SlidersHorizontal />
         </button>
       </div>
@@ -906,7 +1031,8 @@ export function Planner({
         <div className={s.proposalActions}>
           {(next || (idea && ideas.length > 1)) && (
             <button type="button" className={s.alternative} onClick={cycle}>
-              {t("Otra combinación")}
+              <span className={s.longLabel}>{t("Otra combinación")}</span>
+              <span className={s.shortLabel}>{t("Otra opción")}</span>
             </button>
           )}
           <button
@@ -914,37 +1040,27 @@ export function Planner({
             className={s.primary}
             onClick={demo ? startWardrobe : () => setSaving(true)}
           >
-            {demo ? t("Añadir mis prendas") : t("Guardar conjunto")}
+            {demo ? (
+              t("Añadir mis prendas")
+            ) : (
+              <>
+                <span className={s.longLabel}>{t("Guardar conjunto")}</span>
+                <span className={s.shortLabel}>{t("Guardar")}</span>
+              </>
+            )}
           </button>
         </div>
       )}
       {filters && (
-        <Modal title={t("Editar filtros")} close={() => setFilters(undefined)}>
-          <div className={s.list}>
-            <Filters request={filters} change={setFilters} />
-            {text.trim() && (
-              <button
-                type="button"
-                className={s.link}
-                onClick={() => setFilters(interpret(text))}
-              >
-                {t("Volver a interpretar el texto")}
-              </button>
-            )}
-            <button
-              className={s.primary}
-              disabled={filters.rules.some(
-                (rule) => !rule.kind && !rule.color && !rule.details?.length,
-              )}
-              onClick={() => {
-                change(filters, true);
-                setFilters(undefined);
-              }}
-            >
-              {t("Aplicar filtros")}
-            </button>
-          </div>
-        </Modal>
+        <Filters
+          initial={filters}
+          reset={text.trim() ? original : undefined}
+          close={() => setFilters(undefined)}
+          apply={(next) => {
+            change(next, true);
+            setFilters(undefined);
+          }}
+        />
       )}
       {swapping && items && (
         <Swap
@@ -1021,6 +1137,7 @@ export function Planner({
 }
 
 function SavedOutfitCard({
+  variantCount = 0,
   justSaved,
   outfit,
   wardrobe,
@@ -1028,6 +1145,7 @@ function SavedOutfitCard({
   remove,
   comparison,
 }: {
+  variantCount?: number;
   justSaved?: boolean;
   outfit: Outfit;
   wardrobe: Map<string, Garment>;
@@ -1043,27 +1161,44 @@ function SavedOutfitCard({
     <article className={comparison ? s.savedVariant : undefined}>
       <button type="button" className={s.card} onClick={open}>
         {justSaved && <Check className={s.saveMark} aria-hidden="true" />}
-        <div className={s.thumbs}>
-          {pieces.slice(0, comparison ? 3 : 5).map(({ item, owned }) => (
-            <Photo
-              key={(owned ? "owned-" : "pending-") + item.id}
-              item={item}
+        {comparison ? (
+          <div className={s.thumbs}>
+            {pieces.slice(0, 3).map(({ item, owned }) => (
+              <Photo
+                key={(owned ? "owned-" : "pending-") + item.id}
+                item={item}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className={s.savedLook} aria-hidden="true">
+            <Composition
+              items={pieces.slice(0, 5).map((piece) => piece.item)}
             />
-          ))}
-        </div>
+          </div>
+        )}
         <span>
           {outfit.name}
-          {pieces.length > 5 && !missing && (
-            <small className={s.savedCounts}>
-              {pieces.length} {t("prendas")}
-            </small>
-          )}
-          {missing > 0 && (
-            <small className={s.savedCounts}>
-              {pieces.length - missing} {t("en tu armario ·")} {missing}{" "}
-              {t(missing === 1 ? "pendiente" : "pendientes")}
-            </small>
-          )}
+          <small className={s.savedCounts}>
+            {missing ? (
+              <>
+                {pieces.length - missing} {t("en tu armario ·")} {missing}{" "}
+                {t(missing === 1 ? "pendiente" : "pendientes")}
+              </>
+            ) : (
+              <>
+                {pieces.length}
+                {t(pieces.length === 1 ? " prenda" : " prendas")}
+              </>
+            )}
+            {variantCount > 0 && (
+              <>
+                {" "}
+                · {variantCount}
+                {t(variantCount === 1 ? " variante" : " variantes")}
+              </>
+            )}
+          </small>
         </span>
       </button>
       {comparison && (
@@ -1091,11 +1226,12 @@ function SavedOutfitCard({
 }
 
 export function Saved({
+  onRemove,
   data,
   update,
   navigate,
   recentId,
-}: Props & { recentId?: string }) {
+}: Props & { recentId?: string; onRemove: ScreenProps["update"] }) {
   const t = useTranslator();
 
   const [selection, setSelection] = useState<{
@@ -1130,7 +1266,7 @@ export function Saved({
           (hasVariants ? t(" Sus variantes seguirán en Guardados.") : ""),
       )
     )
-      void update({
+      void onRemove({
         ...data,
         outfits: data.outfits.filter((entry) => entry.id !== outfit.id),
       });
@@ -1141,19 +1277,27 @@ export function Saved({
         <h1 id="saved-title" tabIndex={-1}>
           {t("Guardados")}
         </h1>
-        <button onClick={() => navigate("Crear")}>
-          <Plus />
-          {t("Crear conjunto")}
-        </button>
+        {!!data.outfits.length && (
+          <button onClick={() => navigate("Crear")}>
+            <Plus />
+            {t("Crear conjunto")}
+          </button>
+        )}
       </div>
       {!data.outfits.length ? (
-        <div className={s.empty}>{t("Aún no hay conjuntos guardados.")}</div>
+        <div className={s.empty}>
+          <p>{t("Aún no hay conjuntos guardados.")}</p>
+          <button className={s.trySample} onClick={() => navigate("Crear")}>
+            {t("Crear mi primer conjunto")}
+          </button>
+        </div>
       ) : (
         <div className={s.gallery}>
           {groups.map(({ original, variants }) => (
             <div className={s.savedGroup} key={original.id}>
               <SavedOutfitCard
                 outfit={original}
+                variantCount={variants.length}
                 justSaved={original.id === recentId}
                 wardrobe={byId}
                 open={() => setSelection({ id: original.id })}

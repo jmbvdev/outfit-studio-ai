@@ -1332,11 +1332,6 @@ fieldset select,
   width: auto;
   max-width: 100%;
 }
-.rule {
-  display: grid;
-  grid-template-columns: 110px 1.1fr 1fr auto;
-  gap: 6px;
-}
 .list label.row:has(> select, > [aria-haspopup="dialog"]) {
   display: grid;
   grid-template-columns: 1fr minmax(185px, 56%);
@@ -1685,9 +1680,6 @@ fieldset select,
     position: sticky;
     bottom: 0;
   }
-  .rule {
-    grid-template-columns: 1fr 1fr;
-  }
   .current {
     height: 36dvh;
   }
@@ -1710,17 +1702,6 @@ fieldset select,
     font:
       400 16px/1.4 "DM Sans Variable",
       sans-serif;
-  }
-  .rule {
-    grid-template-columns: 1fr 44px;
-    border-top: 1px solid var(--line);
-    padding-top: 14px;
-  }
-  .rule > [aria-haspopup] {
-    grid-column: 1 / -1;
-  }
-  .rule > button:not([aria-haspopup]) {
-    grid-area: 1 / 2;
   }
 }
 .list input[type="checkbox"] {
@@ -2786,4 +2767,281 @@ fieldset .reviewSelection {
   display: flex;
   flex-wrap: wrap;
   gap: 0 12px;
+}
+
+.exitSample span + span {
+  display: none;
+}
+@media (max-width: 380px) {
+  .exitSample span:first-child {
+    display: none;
+  }
+  .exitSample span + span {
+    display: inline;
+  }
+  .exitSample {
+    min-width: 44px;
+  }
+}
+.scopeHint {
+  font-size: 15px;
+  margin-bottom: 12px;
+}
+/* The inline filter panel already explains the empty gallery. */
+.closet > .scopeHint ~ .empty {
+  display: none;
+}
+.scopeHint p {
+  margin: 0;
+}
+.filterEditor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  font-size: 15px;
+}
+.filterEditor label {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.filterEditor select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+  font-size: 16px;
+  font-weight: 400;
+}
+.filterEditor .row {
+  gap: 8px;
+  font-size: 14px;
+}
+.filterEditor button,
+.filterEditor select {
+  min-height: 44px;
+  min-width: 44px;
+}
+.preferences,
+.conditionFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.condition {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  min-width: 0;
+}
+.conditionHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+}
+.conditionHeader button:first-child {
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  padding: 9px 0 9px 13px;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.conditionHeader small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 450;
+}
+.conditionHeader svg {
+  flex: none;
+}
+.conditionHeader [aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.conditionFields {
+  padding: 4px 12px 12px;
+}
+.conditionFields select {
+  grid-column: 1/-1;
+}
+.condition p {
+  margin: 0 12px 10px;
+  font-size: 14px;
+}
+.filterEditor .link {
+  justify-self: start;
+  gap: 6px;
+}
+@media (max-width: 359px) {
+  .preferences,
+  .conditionFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.shortLabel {
+  display: none;
+}
+@media (max-width: 800px) {
+  .panel .composition button {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-width: 380px) {
+  .proposalActions .longLabel {
+    display: none;
+  }
+  .proposalActions .shortLabel {
+    display: inline;
+  }
+}
+.filterSummary {
+  display: none;
+}
+@media (max-width: 800px) and (max-height: 740px) {
+  .panel .heading {
+    margin-bottom: 4px;
+  }
+  .panel > .composition {
+    flex-basis: clamp(132px, calc(100dvh - 482px), 225px);
+    margin-block: 2px 6px;
+  }
+  .panel .chips {
+    margin: 4px 0;
+  }
+  .chips[data-compact] button:not(:first-child, :last-child) {
+    display: none;
+  }
+  .chips[data-compact] button:first-child {
+    max-width: calc(100% - 118px);
+    text-align: left;
+  }
+  .chips[data-compact] .filterSummary {
+    display: inline;
+  }
+  .proposalActions {
+    padding-block: 6px;
+  }
+  .panel .summary {
+    font-size: 13px;
+  }
+}
+
+.cardDetail i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.savedLook {
+  padding: 16px 14px 6px;
+}
+.savedLook .composition {
+  height: clamp(210px, 22vw, 340px);
+  margin: 0 auto 8px;
+}
+.savedLook .composition > div:only-child {
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+.savedLook .composition:is([data-grid], [data-count="4"], [data-count="5"]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 8px;
+}
+.savedLook
+  .composition:is([data-grid], [data-count="4"], [data-count="5"])
+  > div {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: 100%;
+}
+.savedLook .composition[data-count="5"] > div:last-child {
+  grid-column: span 2;
+}
+@media (max-width: 600px) {
+  .saved .gallery {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .savedLook .composition {
+    height: clamp(200px, 64vw, 300px);
+  }
+  .savedVariant .thumbs {
+    height: 105px;
+  }
+}
+.photoTips {
+  font-size: 15px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  margin-top: 8px;
+  display: grid;
+  gap: 12px;
+}
+.photoTips p {
+  margin: 0;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+.photoTips svg {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 3px;
+}
+.photoTips small {
+  font-size: 14px;
+  color: var(--muted);
+}
+.savedLook .composition[data-grid][data-count="3"] > div:last-child {
+  grid-column: span 2;
+}
+
+.undoNotice {
+  position: fixed;
+  z-index: 6;
+  bottom: calc(var(--mobile-nav-height, 0px) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 44px;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 4px 5px 16px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 15px;
+  line-height: 1.35;
+  border-radius: 16px;
+}
+.undoNotice button {
+  color: inherit;
+  min-height: 44px;
+}
+.undoNotice button:focus-visible {
+  outline-color: var(--surface);
+  outline-offset: -3px;
+}
+.undoNotice small {
+  display: block;
+  font-size: 13px;
+}
+@media (max-width: 800px) {
+  main[data-screen="Crear"] + .undoNotice {
+    bottom: auto;
+    top: calc(8px + env(safe-area-inset-top));
+  }
+  .undoNotice {
+    font-size: 14px;
+  }
 }
