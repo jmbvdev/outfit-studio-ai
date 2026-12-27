@@ -227,20 +227,43 @@ export function suggestWithIdeas(
   preferences: Gender[],
   learning?: Learning,
 ): OutfitIdea | undefined {
+  return ideaOptions(garments, request, preferences, learning)[0];
+}
+
+export function ideaOptions(
+  garments: Garment[],
+  request: Request,
+  preferences: Gender[],
+  learning?: Learning,
+): OutfitIdea[] {
   const owned = new Set(garments);
-  const choice = recommend(
+  const { combinations = [] } = recommend(
     garments,
     request,
     preferences,
     learning,
     outfitIdeas(request.rules),
-  ).items;
-  if (
-    !choice?.some((item) => owned.has(item)) ||
-    choice.every((item) => owned.has(item))
-  )
-    return;
-  return choice.map((item) => ({ item, owned: owned.has(item) }));
+  );
+  return combinations
+    .filter(
+      (items) =>
+        items.some((item) => owned.has(item)) &&
+        items.some((item) => !owned.has(item)),
+    )
+    .map((items) => items.map((item) => ({ item, owned: owned.has(item) })));
+}
+
+// Keep the current outfit when there is no distinct match. A manual swap
+// can put it outside the shortlist, in which case return the top match.
+export function nextCombination(options: Garment[][], current: Garment[]) {
+  if (!options.length) return;
+  const ids = new Set(current.map((item) => item.id));
+  const index = options.findIndex(
+    (items) =>
+      items.length === ids.size && items.every((item) => ids.has(item.id)),
+  );
+  if (index >= 0 && options.length === 1) return;
+  return options[(index + 1) % options.length];
 }
 
 function recommend(
@@ -327,9 +350,8 @@ function recommend(
         choices.some((slot) => layout.includes(slot)),
       ),
     );
-  let best: Garment[] = [];
-  let bestScore = -Infinity;
-  let mostOwned = 0;
+  const finalists: { items: Garment[]; score: number; ownedCount: number }[] =
+    [];
   const missingLayouts: Slot[][] = [];
   let checkedCompleteLayout = false;
   for (const layout of layouts) {
@@ -399,27 +421,21 @@ function recommend(
         }
       states = next;
     }
-    const choice = states.get("")?.[0];
-    // With ideas, keep as much of the wardrobe as possible. On ties, favor
-    // familiar separate pieces over adding an unrequested dress.
-    const suggestedDress =
-      ideas &&
-      choice?.items.some(
-        (item) => !owned.has(item) && kinds[item.kind][0] === "dress",
-      ) &&
-      !slots.includes("dress");
-    const score = (choice?.points ?? -Infinity) - (suggestedDress ? 0.8 : 0);
-    if (
-      choice &&
-      (choice.ownedCount > mostOwned ||
-        (choice.ownedCount === mostOwned && score > bestScore))
-    ) {
-      mostOwned = choice.ownedCount;
-      bestScore = score;
-      best = choice.items;
+    for (const { items, points, ownedCount } of states.get("") ?? []) {
+      const suggestedDress =
+        ideas &&
+        items.some(
+          (item) => !owned.has(item) && kinds[item.kind][0] === "dress",
+        ) &&
+        !slots.includes("dress");
+      finalists.push({
+        items,
+        ownedCount,
+        score: points - (suggestedDress ? 0.8 : 0),
+      });
     }
   }
-  if (!best.length) {
+  if (!finalists.length) {
     if (!checkedCompleteLayout && missingLayouts.length) {
       const matched = new Set(
         allowed
@@ -467,5 +483,11 @@ function recommend(
       ),
     };
   }
-  return { items: best };
+  // Cycling through suggestions must never trade available clothes for
+  // more missing items. The same bounded search powers the first and next looks.
+  finalists.sort((a, b) => b.ownedCount - a.ownedCount || b.score - a.score);
+  const combinations = finalists
+    .filter((entry) => entry.ownedCount === finalists[0].ownedCount)
+    .map((entry) => entry.items);
+  return { items: combinations[0], combinations };
 }

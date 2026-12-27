@@ -1,7 +1,31 @@
 import { expect, it } from "vitest";
 import { parseGarment } from "./garments";
-import { accepts, interpret, suggest, suggestWithIdeas } from "./outfits";
+import {
+  accepts,
+  ideaOptions,
+  interpret,
+  suggest,
+  suggestWithIdeas,
+} from "./outfits";
 import { kinds } from "./vocabulary";
+
+it("offers alternative ideas that still use the available jacket and trousers", () => {
+  const clothes = ["Chaqueta azul", "Pantalón beige"].map(parseGarment);
+  const request = interpret("con mi chaqueta azul sin zapatillas");
+  const ideas = ideaOptions(clothes, request, []);
+  expect(ideas.length).toBeGreaterThan(1);
+  for (const pieces of ideas) {
+    expect(
+      pieces.filter((piece) => piece.owned).map((piece) => piece.item),
+    ).toEqual(expect.arrayContaining(clothes));
+    expect(
+      accepts(
+        pieces.map((piece) => piece.item),
+        request.rules,
+      ),
+    ).toBe(true);
+  }
+});
 
 it("builds a look around a blue jacket and distinguishes the suggested pieces", () => {
   const jacket = parseGarment("Chaqueta azul");

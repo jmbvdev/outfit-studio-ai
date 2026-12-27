@@ -66,6 +66,24 @@ it("restores swaps by stable IDs and rechecks edits against the wardrobe", () =>
   expect(resolveChosen(draft, clothes)).toBeUndefined();
 });
 
+it("keeps a selected idea across reloads until the filters change", () => {
+  const draft = reviseText(newDraft(), "con mi chaqueta azul");
+  draft.applied = true;
+  draft.ideaIds = ["jacket", "idea-2", "idea-3"];
+  const store = new Map<string, string>();
+  vi.stubGlobal("sessionStorage", {
+    getItem: store.get.bind(store),
+    setItem: store.set.bind(store),
+  });
+  expect(writeDraft(draft, false)).toBe(true);
+  const restored = readDraft(false);
+  expect(restored.ideaIds).toEqual(draft.ideaIds);
+  expect(reviseText(restored, draft.text + ".").ideaIds).toEqual(draft.ideaIds);
+  expect(
+    reviseText(restored, draft.text + " sin zapatillas").ideaIds,
+  ).toBeUndefined();
+});
+
 it("falls back safely when storage is corrupt or blocked", () => {
   vi.stubGlobal("sessionStorage", {
     getItem: () => "{",

@@ -15,6 +15,7 @@ export type Draft = {
   name: string;
   applied: boolean;
   chosen?: { id: string; slot: Slot }[];
+  ideaIds?: string[];
 };
 
 const key = "vesti.planner.v1";
@@ -66,6 +67,9 @@ export function readDraft(demo: boolean): Draft {
       request.rules.every(validRule) &&
       Array.isArray(request.contexts) &&
       request.contexts.every((c) => situationNames.includes(c)) &&
+      (!draft.ideaIds ||
+        (Array.isArray(draft.ideaIds) &&
+          draft.ideaIds.every((id) => typeof id === "string"))) &&
       (!draft.chosen ||
         (Array.isArray(draft.chosen) &&
           draft.chosen.every((c) => typeof c.id === "string")))
@@ -139,6 +143,7 @@ export function reviseText(draft: Draft, text: string): Draft {
     request: next,
     applied: same && draft.applied,
     chosen: same ? draft.chosen : undefined,
+    ideaIds: same ? draft.ideaIds : undefined,
   };
 }
 

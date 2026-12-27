@@ -22,7 +22,7 @@ import {
 } from "./learning";
 import { reasons } from "./ranking";
 import { genders, type Gender } from "./preferences";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import {
   Bookmark,
   Trash2,
@@ -51,7 +51,8 @@ import { kinds, searchWardrobe, type Garment } from "./garments";
 import {
   interpret,
   suggest,
-  suggestWithIdeas,
+  ideaOptions,
+  nextCombination,
   optionalJacket,
   rankedSwaps,
   describe,
@@ -432,12 +433,16 @@ function Swap({
   options,
   apply,
   editFilters,
+  add,
+  demo,
   close,
 }: {
   item: Garment;
   options: Garment[];
   apply: (item: Garment) => void;
   editFilters: () => void;
+  add: () => void;
+  demo: boolean;
   close: () => void;
 }) {
   const t = useTranslator();
@@ -462,9 +467,15 @@ function Swap({
         )}
       />
       {!options.length && (
-        <button type="button" className={s.primary} onClick={editFilters}>
-          {t("Editar filtros")}
-        </button>
+        <div className={s.swapRecovery}>
+          <button type="button" className={s.primary} onClick={editFilters}>
+            {t("Editar filtros")}
+          </button>
+          <button type="button" className={s.trySample} onClick={add}>
+            <Plus size={18} aria-hidden="true" />
+            {demo ? t("Añadir mis prendas") : t("Añadir prenda")}
+          </button>
+        </div>
       )}
     </Modal>
   );
@@ -507,21 +518,45 @@ export function Planner({
   const [storing, setStoring] = useState(false);
   const [pending, startTransition] = useTransition();
   const focusResult = useRef(false);
-  const result =
-    applied && !chosen
-      ? suggest(data.garments, request, preferences, learning, t)
+  const { garments } = data;
+  // Keep the shortlist stable while naming, swapping or cycling through outfits.
+  const { result, ideas } = useMemo(() => {
+    const result = applied
+      ? suggest(garments, request, preferences, learning, t)
       : undefined;
-  const idea =
-    !demo && result?.error
-      ? suggestWithIdeas(data.garments, request, preferences, learning)
-      : undefined;
+    const ideas =
+      !demo && result?.error
+        ? ideaOptions(garments, request, preferences, learning)
+        : [];
+    return { result, ideas };
+  }, [applied, garments, request, preferences, learning, t, demo]);
+  const ideaIndex = Math.max(
+    0,
+    ideas.findIndex(
+      (option) =>
+        option.length === draft.ideaIds?.length &&
+        option.every(({ item }, index) => item.id === draft.ideaIds?.[index]),
+    ),
+  );
+  const idea = !chosen ? ideas[ideaIndex] : undefined;
   const items = chosen ?? result?.items;
+  const next = items && nextCombination(result?.combinations ?? [], items);
   const pieces = items ? items.map((item) => ({ item, owned: true })) : idea;
   const suggestedCount = idea?.filter((piece) => !piece.owned).length;
   const familiar =
     !chosen &&
     items?.filter((item) => learningScore(item, request, learning) >= 0.35);
   const feedback = useRef<HTMLParagraphElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    // Let long proposals scroll with the wardrobe before pinning the panel.
+    const element = panel.current!;
+    const observer = new ResizeObserver(() => {
+      element.style.setProperty("--panel-height", element.offsetHeight + "px");
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   useEffect(() => {
     if (!pending && focusResult.current && feedback.current) {
       focusResult.current = false;
@@ -534,15 +569,33 @@ export function Planner({
     startTransition(() => change(request, true));
   }
   const jacket = items && optionalJacket(data.garments, items, request);
-  function choose(next: Garment[]) {
+  function choose(next: Garment[], focus = true) {
     setDraft({
       ...draft,
+      ideaIds: undefined,
       chosen: next.map((item) => ({ id: item.id, slot: kinds[item.kind][0] })),
     });
-    requestAnimationFrame(() => feedback.current?.focus());
+    if (focus) requestAnimationFrame(() => feedback.current?.focus());
+  }
+  function cycle() {
+    if (next) choose(next, false);
+    else if (idea && ideas.length > 1) {
+      const alternative = ideas[(ideaIndex + 1) % ideas.length];
+      setDraft({
+        ...draft,
+        chosen: undefined,
+        ideaIds: alternative.map(({ item }) => item.id),
+      });
+    }
   }
   function change(next: Request, apply = false) {
-    setDraft({ ...draft, request: next, applied: apply, chosen: undefined });
+    setDraft({
+      ...draft,
+      request: next,
+      applied: apply,
+      chosen: undefined,
+      ideaIds: undefined,
+    });
   }
   async function save() {
     if (storing || !pieces || !name.trim()) return;
@@ -571,7 +624,7 @@ export function Planner({
     change({ ...request, rules: request.rules.filter((_, i) => index !== i) });
   }
   return (
-    <section className={s.panel}>
+    <section className={s.panel} ref={panel}>
       <div className={s.heading}>
         <button
           className={s.mobile}
@@ -738,7 +791,9 @@ export function Planner({
               : suggestedCount +
                 t(" prendas sugeridas para combinar con tu ropa.")}
           </p>
-          <OutfitPieces pieces={idea} />
+          <div aria-live="polite" aria-atomic="true">
+            <OutfitPieces pieces={idea} />
+          </div>
           <details className={s.reasons}>
             <summary>{t("Por qué combinan")}</summary>
             <ul>
@@ -751,19 +806,12 @@ export function Planner({
               ))}
             </ul>
           </details>
-          <button
-            type="button"
-            className={s.primary}
-            onClick={() => setSaving(true)}
-          >
-            {t("Guardar conjunto")}
-          </button>
           <button type="button" className={s.trySample} onClick={startWardrobe}>
             {t("Añadir prendas que ya tengo")}
           </button>
         </section>
       )}
-      {result?.error && !idea && (
+      {result?.error && !idea && !chosen && (
         <div className={s.proposalGap}>
           <p ref={feedback} tabIndex={-1} role="alert">
             {result.error}
@@ -813,15 +861,6 @@ export function Planner({
               </button>
             </div>
           )}
-          {demo ? (
-            <button className={s.primary} type="button" onClick={startWardrobe}>
-              {t("Añadir mis prendas")}
-            </button>
-          ) : (
-            <button className={s.primary} onClick={() => setSaving(true)}>
-              {t("Guardar conjunto")}
-            </button>
-          )}
         </>
       ) : (
         !applied && (
@@ -830,6 +869,22 @@ export function Planner({
             {t("Crear propuesta")}
           </button>
         )
+      )}
+      {pieces && (
+        <div className={s.proposalActions}>
+          {(next || (idea && ideas.length > 1)) && (
+            <button type="button" className={s.alternative} onClick={cycle}>
+              {t("Otra combinación")}
+            </button>
+          )}
+          <button
+            type="button"
+            className={s.primary}
+            onClick={demo ? startWardrobe : () => setSaving(true)}
+          >
+            {demo ? t("Añadir mis prendas") : t("Guardar conjunto")}
+          </button>
+        </div>
       )}
       {filters && (
         <Modal title={t("Editar filtros")} close={() => setFilters(undefined)}>
@@ -862,6 +917,11 @@ export function Planner({
       {swapping && items && (
         <Swap
           item={swapping}
+          demo={demo}
+          add={() => {
+            setSwapping(undefined);
+            startWardrobe();
+          }}
           options={rankedSwaps(
             data.garments,
             items,
