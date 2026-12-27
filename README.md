@@ -30,6 +30,8 @@ Open **Más filtros** in the wardrobe. Type `camis` and select **Camisa** and **
 
 Checking and unchecking options keeps the list in place. Reopen the picker to see the applied choices first, under **Selección inicial**. The active filters stay visible when you collapse **Más filtros**. Select a tag to remove just that filter, or use **Limpiar todo** to reset the filters and search together.
 
+The group tabs narrow the current results. For example, with **Camisa** and **Mocasines** selected, **Calzado** shows only loafers. Choose **Todo** to see both categories again. Switching groups preserves the search, colors and other filters.
+
 In **Crear → Editar filtros**, categories and colors in one rule are alternatives for the same garment. Use separate rules to require separate matches. A garment record keeps one category, a primary and optional secondary color, and can list several materials and cuts. Close a picker to discard unapplied choices.
 
 ### Duplicate garments

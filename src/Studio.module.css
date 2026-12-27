@@ -354,8 +354,9 @@ select:disabled {
 
 .search {
   width: 40%;
-  gap: 13px;
-  padding: 11px 15px;
+  min-width: min(100%, 228px);
+  gap: 8px;
+  padding: 5px 8px 5px 14px;
 }
 .search input,
 .prompt textarea {
@@ -384,6 +385,7 @@ textarea::placeholder {
 }
 .tabs button {
   white-space: nowrap;
+  min-width: 44px;
   flex-shrink: 0;
   height: 44px;
   padding: 0 2px;
@@ -412,7 +414,7 @@ textarea::placeholder {
 }
 .filterTag,
 .clearFilters {
-  min-height: 40px;
+  min-height: 44px;
   font-size: 15px;
 }
 .filterTag {
@@ -438,12 +440,6 @@ textarea::placeholder {
 .clearFilters {
   text-decoration: underline;
   text-underline-offset: 4px;
-}
-@media (pointer: coarse) {
-  .filterTag,
-  .clearFilters {
-    min-height: 44px;
-  }
 }
 .gallery {
   display: grid;
@@ -776,8 +772,19 @@ button.card:hover:not(:disabled) {
   font-size: clamp(46px, 4.7vw, 80px);
 }
 .prompt {
-  padding: 7px 10px 7px 14px;
+  padding: 5px 6px 5px 14px;
   min-height: 50px;
+}
+.prompt button,
+.panel .heading button,
+.actions .mobile,
+dialog > .row > button,
+.composition button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.prompt button {
+  flex: none;
 }
 .prompt textarea {
   resize: none;
@@ -805,11 +812,15 @@ button.card:hover:not(:disabled) {
   height: 19px;
 }
 .chips {
-  gap: 7px;
+  gap: 8px;
   flex-wrap: wrap;
   margin: 11px 0 18px;
 }
 .chips button {
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   font-size: 14px;
   background: var(--pearl);
   gap: 7px;
@@ -1327,9 +1338,6 @@ fieldset select,
     width: 19px;
     height: 19px;
   }
-  .chips {
-    gap: 4px;
-  }
   .chips button {
     font-size: 13px;
     padding: 6px 9px;
@@ -1801,9 +1809,6 @@ fieldset .reviewSelection {
 .skipLink:focus {
   transform: none;
 }
-.search {
-  min-width: 0;
-}
 .search input {
   flex: 1;
   min-width: 0;
@@ -1812,15 +1817,15 @@ fieldset .reviewSelection {
   appearance: none;
 }
 .search button {
-  min-width: 38px;
-  min-height: 38px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
   display: grid;
   place-items: center;
   flex: none;
 }
 .search button:disabled {
-  visibility: hidden;
+  display: none;
 }
 .searchStatus {
   font-size: 14px;

@@ -433,16 +433,12 @@ export function Closet({
             </div>
           </div>
           <div className={s.tabs}>
-            <div>
+            <div role="group" aria-label={t("Grupos de prendas")}>
               {groups.map(([name, slot]) => (
                 <button
                   key={name}
-                  aria-pressed={group === slot && !selectedKinds.length}
-                  onClick={() => {
-                    setGroup(slot);
-                    setKinds([]);
-                    if (!slot) setColors([]);
-                  }}
+                  aria-pressed={group === slot}
+                  onClick={() => setGroup(slot)}
                 >
                   {t(name)}
                 </button>
@@ -466,10 +462,7 @@ export function Closet({
                 choices={categories}
                 selected={selectedKinds}
                 multiple
-                onChange={(values) => {
-                  setKinds(values);
-                  if (values.length) setGroup("");
-                }}
+                onChange={setKinds}
               />
               <ChoiceField
                 label={t("Filtrar por color")}
@@ -637,6 +630,21 @@ export function Closet({
                     t("».")
                   : t("No hay prendas con estos filtros.")}
               </p>
+              {group &&
+                (selectedKinds.length > 0 ||
+                  selectedColors.length > 0 ||
+                  gender ||
+                  searchTerm) && (
+                  <button
+                    className={s.trySample}
+                    onClick={() => {
+                      setGroup("");
+                      filterToggle.current?.focus();
+                    }}
+                  >
+                    {t("Buscar en todos los grupos")}
+                  </button>
+                )}
             </div>
           )}
           {samples.length > 0 && (

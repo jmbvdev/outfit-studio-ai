@@ -431,11 +431,13 @@ function Swap({
   item,
   options,
   apply,
+  editFilters,
   close,
 }: {
   item: Garment;
   options: Garment[];
   apply: (item: Garment) => void;
+  editFilters: () => void;
   close: () => void;
 }) {
   const t = useTranslator();
@@ -459,6 +461,11 @@ function Swap({
           "No hay otra prenda que cumpla los filtros. Ajusta la petición o añade más prendas.",
         )}
       />
+      {!options.length && (
+        <button type="button" className={s.primary} onClick={editFilters}>
+          {t("Editar filtros")}
+        </button>
+      )}
     </Modal>
   );
 }
@@ -864,6 +871,10 @@ export function Planner({
             learning,
           )}
           close={() => setSwapping(undefined)}
+          editFilters={() => {
+            setSwapping(undefined);
+            setFilters(request);
+          }}
           apply={(replacement) => {
             const next = items.map((item) =>
               item.id === swapping.id ? replacement : item,
