@@ -482,6 +482,7 @@ function Swap({
 }
 
 export function Planner({
+  onSaved,
   data,
   update,
   navigate,
@@ -495,6 +496,7 @@ export function Planner({
   storeSwap,
   preferences,
 }: Props & {
+  onSaved: (id: string) => void;
   demo: boolean;
   startWardrobe: () => void;
   draft: Draft;
@@ -616,6 +618,7 @@ export function Planner({
       )
     ) {
       setDraft(newDraft(), false);
+      onSaved(outfit.id);
       navigate("Guardados");
     }
     setStoring(false);
@@ -989,12 +992,14 @@ export function Planner({
 }
 
 function SavedOutfitCard({
+  justSaved,
   outfit,
   wardrobe,
   open,
   remove,
   comparison,
 }: {
+  justSaved?: boolean;
   outfit: Outfit;
   wardrobe: Map<string, Garment>;
   open: () => void;
@@ -1008,6 +1013,7 @@ function SavedOutfitCard({
   return (
     <article className={comparison ? s.savedVariant : undefined}>
       <button type="button" className={s.card} onClick={open}>
+        {justSaved && <Check className={s.saveMark} aria-hidden="true" />}
         <div className={s.thumbs}>
           {pieces.slice(0, comparison ? 3 : 5).map(({ item, owned }) => (
             <Photo
@@ -1055,7 +1061,12 @@ function SavedOutfitCard({
   );
 }
 
-export function Saved({ data, update, navigate }: Props) {
+export function Saved({
+  data,
+  update,
+  navigate,
+  recentId,
+}: Props & { recentId?: string }) {
   const t = useTranslator();
 
   const [selection, setSelection] = useState<{
@@ -1114,6 +1125,7 @@ export function Saved({ data, update, navigate }: Props) {
             <div className={s.savedGroup} key={original.id}>
               <SavedOutfitCard
                 outfit={original}
+                justSaved={original.id === recentId}
                 wardrobe={byId}
                 open={() => setSelection({ id: original.id })}
                 remove={() => remove(original)}
