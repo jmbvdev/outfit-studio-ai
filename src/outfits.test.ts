@@ -1,6 +1,13 @@
 import { expect, it } from "vitest";
 import { parseGarment } from "./garments";
-import { optionalJacket, interpret, suggest, swapOptions } from "./outfits";
+import {
+  accepts,
+  nextCombination,
+  optionalJacket,
+  interpret,
+  suggest,
+  swapOptions,
+} from "./outfits";
 
 const wardrobe = [
   "Blusa rosa",
@@ -11,6 +18,26 @@ const wardrobe = [
   "Mocasines negros",
   "Vestido verde",
 ].map(parseGarment);
+it("cycles through distinct matches without dropping a required shirt or allowing sneakers", () => {
+  const request = interpret("con mi camisa blanca sin zapatillas");
+  const { items, combinations = [] } = suggest(wardrobe, request);
+  expect(combinations).toHaveLength(2);
+  const alternative = nextCombination(combinations, [...items!].reverse())!;
+  expect(alternative).not.toEqual(items);
+  expect(accepts(alternative, request.rules)).toBe(true);
+  expect(nextCombination(combinations, alternative)).toEqual(items);
+  expect(nextCombination([items!], items!)).toBeUndefined();
+  expect(nextCombination([], items!)).toBeUndefined();
+});
+
+it("offers both separates and dresses, and resumes after a custom choice", () => {
+  const { combinations = [] } = suggest(wardrobe, interpret("para cenar"));
+  expect(combinations.some((items) => items.length === 2)).toBe(true);
+  expect(combinations.some((items) => items.length === 3)).toBe(true);
+  expect(nextCombination(combinations, [parseGarment("Traje")])).toEqual(
+    combinations[0],
+  );
+});
 it("applies exclusions and required colors before style preferences and swaps", () => {
   const query = interpret(
     "algo casual para cenar con mi camisa blanca y sin zapatillas",

@@ -255,6 +255,15 @@ function Studio({
             </nav>
           )}
           <div className={s.headerTools}>
+            {demo && (
+              <button
+                type="button"
+                className={s.exitSample}
+                onClick={() => leaveDemo()}
+              >
+                {t("Salir del ejemplo")}
+              </button>
+            )}
             <button
               type="button"
               className={s.language}
@@ -309,14 +318,6 @@ function Studio({
         data-screen={page}
         data-update-blocked={draftWarning || adding || undefined}
       >
-        {demo && (
-          <div className={s.demoBar}>
-            <p>{t("Modo de ejemplo")}</p>
-            <button type="button" onClick={() => leaveDemo()}>
-              {t("Salir del ejemplo")}
-            </button>
-          </div>
-        )}
         {page === "Guardados" && !welcoming ? (
           <Saved data={data} update={update} navigate={navigate} />
         ) : (
