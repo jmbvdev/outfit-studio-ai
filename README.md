@@ -20,7 +20,7 @@ Mocasines marrones
 Pantalón beige
 ```
 
-Choose **Revisar prendas** to correct names, categories, colors or details. The original line stays with each item. Search and filter your saved clothes in **Mi armario**.
+Choose **Revisar prendas** to check the thumbnail, name, category and color for each item. Select a row to expand or collapse it. **Más detalles** includes the second color, fit, fabric, size and other optional fields. Edits stay in place when a row closes. If two names conflict, use **Corregir nombre** to jump to the field. The original line stays with each item. Search and filter your saved clothes in **Mi armario**.
 
 Photo entries suggest a name from the category, color and confirmed material or cut. For example, a white shirt becomes **Camisa blanca de lino** when you select linen. Typing your own name stops automatic renaming. Older generic names get a more descriptive label in the wardrobe without rewriting the saved record.
 
