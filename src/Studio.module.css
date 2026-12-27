@@ -1194,8 +1194,17 @@ dialog > .row > button,
   line-height: 1.55;
   padding-block: 4px;
 }
+.aboutLead {
+  font: 400 clamp(24px, 6vw, 29px)/1.16 var(--serif);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
 .about p + p {
   margin-top: 12px;
+  text-wrap: pretty;
+}
+.about p:last-of-type {
+  font-size: 14px;
   color: var(--muted);
 }
 .about h3 {
