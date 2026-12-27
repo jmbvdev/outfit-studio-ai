@@ -8,7 +8,7 @@ function open(dialog: HTMLDialogElement | null) {
   return () => dialog.close();
 }
 
-function openGarmentDialog(dialog: HTMLDialogElement | null) {
+function openAboveKeyboard(dialog: HTMLDialogElement | null) {
   const close = open(dialog);
   const viewport = window.visualViewport;
   if (!dialog || !viewport) return close;
@@ -56,19 +56,21 @@ export function Modal({
   children,
   close,
   garmentLayout,
+  fitKeyboard,
   actions,
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
   garmentLayout?: boolean;
+  fitKeyboard?: boolean;
   actions?: ReactNode;
 }) {
   const heading = useId();
   const pressedOutside = useRef(false);
   return (
     <dialog
-      ref={garmentLayout ? openGarmentDialog : open}
+      ref={garmentLayout || fitKeyboard ? openAboveKeyboard : open}
       className={garmentLayout ? s.garmentDialog : undefined}
       aria-labelledby={heading}
       onPointerDown={(event) => {
@@ -84,6 +86,7 @@ export function Modal({
       }}
       onCancel={(event) => {
         event.preventDefault();
+        event.stopPropagation();
         close();
       }}
     >

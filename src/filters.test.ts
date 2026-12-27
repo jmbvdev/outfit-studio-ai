@@ -11,7 +11,7 @@ import {
 } from "./outfits";
 import { makeSavedOutfit } from "./savedOutfits";
 import { parseBackup, serialize } from "./backup";
-import { categories, palette, findChoices } from "./choices";
+import { attributes, categories, palette, findChoices } from "./choices";
 import { matchesChoices } from "./filters";
 
 const rule: Rule = {
@@ -23,6 +23,7 @@ const rule: Rule = {
 };
 
 it("finds partial labels, aliases and unaccented words", () => {
+  expect(findChoices(attributes, "algodon")[0].label).toBe("algodón");
   expect(findChoices(categories, "pantalon").map((c) => c.value)).toContain(
     "Pantalón",
   );

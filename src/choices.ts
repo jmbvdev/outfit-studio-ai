@@ -47,8 +47,11 @@ export function findChoices<T extends string>(
   const search = normalize(query);
   if (!search) return choices;
   const terms = search.split(" ");
-  return choices.filter(({ label, group, aliases }) => {
+  const found = choices.filter(({ label, group, aliases }) => {
     const text = normalize([label, group, aliases].join(" "));
     return terms.every((term) => text.includes(term));
   });
+  const exact = found.findIndex((choice) => normalize(choice.label) === search);
+  if (exact > 0) found.unshift(...found.splice(exact, 1));
+  return found;
 }

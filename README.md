@@ -22,6 +22,12 @@ Choose **Revisar prendas** to correct names, categories, colors or details. The 
 
 Photo entries suggest a name from the category, color and confirmed material or cut. For example, a white shirt becomes **Camisa blanca de lino** when you select linen. Typing your own name stops automatic renaming. Older generic names get a more descriptive label in the wardrobe without rewriting the saved record.
 
+### Search and combine filters
+
+Open **Más filtros** in the wardrobe. Type `camis` and select **Camisa** and **Camiseta**, then apply the filter. Choose **Azul** and **Blanco** under color. The results include shirts or T-shirts in either color, including secondary colors. Searches accept aliases such as `jeans` and ignore accents.
+
+In **Crear → Editar filtros**, categories and colors in one rule are alternatives for the same garment. Use separate rules to require separate matches. A garment record keeps one category, a primary and optional secondary color, and can list several materials and cuts. Close a picker to discard unapplied choices.
+
 ### Duplicate garments
 
 Each selected image is checked against the wardrobe and the other selected cards. An exact match on the stored image blocks a second save, even across categories. **Mantener la del armario** skips that card and keeps the existing record. Use **Ajustar recorte** to isolate a different garment. Distinct crops and re-encoded images can pass this check. When category and colors match an existing photo, compare the pictures side by side. These hints use garment attributes, not facial recognition or perceptual image matching.
