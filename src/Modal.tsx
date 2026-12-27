@@ -1,3 +1,4 @@
+import { useTranslator } from "./language";
 import { useId, useRef, type MouseEvent, type ReactNode } from "react";
 import { X } from "lucide-react";
 import s from "./Studio.module.css";
@@ -66,6 +67,8 @@ export function Modal({
   fitKeyboard?: boolean;
   actions?: ReactNode;
 }) {
+  const t = useTranslator();
+
   const heading = useId();
   const pressedOutside = useRef(false);
   return (
@@ -92,7 +95,7 @@ export function Modal({
     >
       <div className={s.row}>
         <h2 id={heading}>{title}</h2>
-        <button type="button" aria-label="Cerrar" onClick={close}>
+        <button type="button" aria-label={t("Cerrar")} onClick={close}>
           <X />
         </button>
       </div>

@@ -30,8 +30,10 @@ export function sampleActive() {
   }
 }
 
+export const sampleRequest = "Para cenar con mi camisa blanca y sin zapatillas";
+
 export function newDraft(demo = false): Draft {
-  const text = demo ? "Para cenar con mi camisa blanca y sin zapatillas" : "";
+  const text = demo ? sampleRequest : "";
   return { text, request: interpret(text), applied: demo, name: "" };
 }
 

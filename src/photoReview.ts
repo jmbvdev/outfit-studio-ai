@@ -1,3 +1,4 @@
+import { spanish, type Translator } from "./translation";
 import { parseGarment, type Garment, type Kind } from "./garments";
 import { referenceFor } from "./catalogReference";
 import type { PhotoDraft, PhotoIntake } from "./photo";
@@ -27,12 +28,13 @@ export type ReviewGarment = Garment & {
 export function photoReview(
   original: string,
   photo?: PhotoDraft,
+  t: Translator = spanish,
 ): ReviewGarment {
   const parsed = parseGarment(photo?.name ?? "");
   const garment = { ...parsed, ...mergePhotoColors(parsed, photo?.colors) };
   return {
     ...garment,
-    name: displayName(garment),
+    name: displayName(garment, t),
     original: garment.name || "Fotografía",
     photo: photo?.photo,
     review: {
@@ -56,12 +58,13 @@ export function photoReview(
 export function changeReview(
   item: ReviewGarment,
   patch: Partial<ReviewGarment>,
+  t: Translator = spanish,
 ): ReviewGarment {
   const next = { ...item, ...patch };
   if (!next.review?.automaticName) return next;
   if (patch.name !== undefined && !patch.kind)
     return { ...next, review: { ...next.review, automaticName: false } };
-  if (next.kind !== "Otra") next.name = suggestedName(next);
+  if (next.kind !== "Otra") next.name = suggestedName(next, t);
   return next;
 }
 
@@ -121,9 +124,10 @@ export function intakeMatch(
 export function reviewPhotoIntake(
   { original, garments }: PhotoIntake,
   saved: Garment[] = [],
+  t: Translator = spanish,
 ) {
   return (garments.length ? garments : [undefined]).map((photo) => {
-    const item = photoReview(original, photo);
+    const item = photoReview(original, photo, t);
     if (item.review && samePhoto(item, saved)) item.review.selected = false;
     return item;
   });

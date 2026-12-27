@@ -1,3 +1,4 @@
+import { useTranslator } from "./language";
 import { useRef, useState } from "react";
 import { cropPhoto, type CropEdges } from "./photo";
 import { Modal } from "./Modal";
@@ -19,6 +20,8 @@ export function PhotoCrop({
   onApply: (photo: string) => void;
   onCancel: () => void;
 }) {
+  const t = useTranslator();
+
   const image = useRef<HTMLImageElement>(null);
   const [crop, setCrop] = useState<CropEdges>({
     top: 0,
@@ -30,13 +33,13 @@ export function PhotoCrop({
   const [error, setError] = useState(false);
   return (
     <Modal
-      title="Ajustar encuadre"
+      title={t("Ajustar encuadre")}
       garmentLayout
       close={onCancel}
       actions={
         <>
           <button type="button" onClick={onCancel}>
-            Cancelar
+            {t("Cancelar")}
           </button>
           <button
             type="button"
@@ -51,7 +54,7 @@ export function PhotoCrop({
               }
             }}
           >
-            Aplicar recorte
+            {t("Aplicar recorte")}
           </button>
         </>
       }
@@ -61,7 +64,7 @@ export function PhotoCrop({
           <div className={s.cropFrame}>
             <img
               ref={image}
-              alt="Foto con el encuadre seleccionado"
+              alt={t("Foto con el encuadre seleccionado")}
               src={source}
               onLoad={() => setReady(true)}
               onError={() => setError(true)}
@@ -75,11 +78,11 @@ export function PhotoCrop({
           </div>
         </div>
         <div className={s.cropControls}>
-          <p>Mueve los bordes para dejar solo la prenda.</p>
+          <p>{t("Mueve los bordes para dejar solo la prenda.")}</p>
           {edges.map(([edge, label, opposite]) => (
             <label key={edge}>
               <span>
-                {label} <small aria-hidden="true">{crop[edge]} %</small>
+                {t(label)} <small aria-hidden="true">{crop[edge]} %</small>
               </span>
               <input
                 type="range"
@@ -95,7 +98,9 @@ export function PhotoCrop({
           ))}
           {error && (
             <p role="alert">
-              No se pudo recortar la foto. Puedes volver a la imagen anterior.
+              {t(
+                "No se pudo recortar la foto. Puedes volver a la imagen anterior.",
+              )}
             </p>
           )}
         </div>

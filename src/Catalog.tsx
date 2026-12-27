@@ -1,3 +1,4 @@
+import { useTranslator } from "./language";
 import { fabric } from "./silhouettes";
 import { catalogAsset, type CatalogItem } from "./catalogAsset";
 import { Tag } from "lucide-react";
@@ -80,6 +81,8 @@ export function ReferenceImage({
   reference: CatalogReference;
   showNotice?: boolean;
 }) {
+  const t = useTranslator();
+
   const [unavailable, setUnavailable] = useState(false);
   if (unavailable) {
     const path = outlines[kinds[reference.kind][0]];
@@ -89,7 +92,7 @@ export function ReferenceImage({
       <>
         <span
           role="img"
-          aria-label={`Silueta aproximada · ${reference.kind}`}
+          aria-label={t("Silueta aproximada · ") + t(reference.kind)}
           className={s.tint}
           style={{
             maskImage: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`,
@@ -100,7 +103,9 @@ export function ReferenceImage({
           }}
         />
         {showNotice && (
-          <p role="status">Silueta aproximada · La imagen no ha cargado</p>
+          <p role="status">
+            {t("Silueta aproximada · La imagen no ha cargado")}
+          </p>
         )}
       </>
     );
@@ -115,7 +120,7 @@ export function ReferenceImage({
       base={reference.base}
       texture={reference.texture}
       item={{ ...reference, name: "", details: pattern ?? "" }}
-      alt="Imagen de referencia"
+      alt={t("Imagen de referencia")}
       onError={() => setUnavailable(true)}
     />
   );

@@ -1,3 +1,4 @@
+import { spanish, type Translator } from "./translation";
 import { normalize, type Garment } from "./garments";
 import { displayName } from "./garmentName";
 import { isSampleGarment } from "./sampleWardrobe";
@@ -114,6 +115,7 @@ type EntryIssue = { field: "photo" | "name"; message: string };
 export function entryIssues(
   drafts: ReviewGarment[],
   index: ReturnType<typeof reviewIndex>,
+  t: Translator = spanish,
 ) {
   const errors = new Map<string, EntryIssue>();
   const names = new Set<string>();
@@ -129,24 +131,25 @@ export function entryIssues(
       errors.set(item.id, {
         field: "photo",
         message: match
-          ? "Esta imagen ya está en «" +
+          ? t("Esta imagen ya está en «") +
             displayName(match) +
-            "». Elige otro recorte."
-          : "Ya elegiste esta imagen para «" +
+            t("». Elige otro recorte.")
+          : t("Ya elegiste esta imagen para «") +
             other +
-            "». Cambia el recorte o desmarca una de las prendas.",
+            t("». Cambia el recorte o desmarca una de las prendas."),
       });
     } else if (!previous || nameKey(previous) !== key) {
       if (!/\p{L}/u.test(item.name))
         errors.set(item.id, {
           field: "name",
-          message: "Escribe un nombre con al menos una letra.",
+          message: t("Escribe un nombre con al menos una letra."),
         });
       else if (normalize(item.name) && (index.names.has(key) || names.has(key)))
         errors.set(item.id, {
           field: "name",
-          message:
+          message: t(
             "Ya hay otra prenda con ese nombre y color. Añade la marca o el corte para distinguirlas.",
+          ),
         });
     }
     names.add(key);

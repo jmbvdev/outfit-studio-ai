@@ -80,7 +80,7 @@ const vocabulary = {
   ],
   Vaquero: [
     "bottom",
-    "vaqueros|jean|jeans|tejano|tejanos|pantalón vaquero|pantalones vaqueros|pantalón de mezclilla|blue jeans|pantalón denim|pantalones denim|denim pants|denim trousers|denims|pantalones tejanos",
+    "vaqueros|jean|jeans|tejano|tejanos|pantalón vaquero|pantalones vaqueros|pantalón de mezclilla|denim jeans|pantalón denim|pantalones denim|denim pants|denim trousers|denims|pantalones tejanos",
   ],
   Chino: [
     "bottom",

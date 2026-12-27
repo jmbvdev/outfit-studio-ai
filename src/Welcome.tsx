@@ -1,3 +1,4 @@
+import { useTranslator } from "./language";
 import { Photo } from "./Catalog";
 import { sampleGarments } from "./sampleWardrobe";
 import s from "./Studio.module.css";
@@ -9,22 +10,25 @@ export function Welcome({
   add: () => void;
   explore: () => void;
 }) {
+  const t = useTranslator();
+
   return (
     <section className={s.welcome} aria-labelledby="welcome-title">
       <div className={s.welcomeCopy}>
         <h1 id="welcome-title" tabIndex={-1}>
-          Empieza con tu ropa
+          {t("Empieza con tu ropa")}
         </h1>
         <p>
-          Describe tus prendas o sube una foto. Luego pide un conjunto para el
-          plan que tengas.
+          {t(
+            "Describe tus prendas o sube una foto. Luego pide un conjunto para el plan que tengas.",
+          )}
         </p>
         <div className={s.welcomeActions}>
           <button className={s.primary} type="button" onClick={add}>
-            Añadir mis prendas
+            {t("Añadir mis prendas")}
           </button>
           <button className={s.trySample} type="button" onClick={explore}>
-            Probar con prendas de ejemplo
+            {t("Probar con prendas de ejemplo")}
           </button>
         </div>
       </div>
@@ -36,7 +40,7 @@ export function Welcome({
             </div>
           ))}
         </div>
-        <figcaption>Conjunto de ejemplo</figcaption>
+        <figcaption>{t("Conjunto de ejemplo")}</figcaption>
       </figure>
     </section>
   );

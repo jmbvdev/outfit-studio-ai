@@ -1,3 +1,4 @@
+import { useTranslator } from "./language";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search } from "lucide-react";
@@ -30,13 +31,16 @@ function Swatch({ color }: { color?: string }) {
 }
 
 export function ChoiceField<T extends string>(props: Props<T>) {
+  const t = useTranslator();
   const { label, placeholder, choices, selected, id, describedBy, autoFocus } =
     props;
   const [open, setOpen] = useState(false);
   const first = choices.find((choice) => choice.value === selected[0]);
-  const names = selected.map(
-    (value) => choices.find((choice) => choice.value === value)?.label ?? value,
-  );
+  const names = selected.map((value) => {
+    const label =
+      choices.find((choice) => choice.value === value)?.label ?? value;
+    return label === value ? t(label) : label;
+  });
   return (
     <>
       <button
@@ -51,9 +55,7 @@ export function ChoiceField<T extends string>(props: Props<T>) {
         onClick={() => setOpen(true)}
       >
         {!props.showPlaceholder && <Swatch color={first?.swatch} />}
-        <b>
-          {props.showPlaceholder ? placeholder : (first?.label ?? placeholder)}
-        </b>
+        <b>{props.showPlaceholder ? placeholder : (names[0] ?? placeholder)}</b>
         {!props.showPlaceholder && selected.length > 1 && (
           <small>+{selected.length - 1}</small>
         )}
@@ -78,12 +80,14 @@ function ChoiceDialog<T extends string>({
   clearable,
   close,
 }: Props<T> & { close: () => void }) {
+  const t = useTranslator();
+
   const [query, setQuery] = useState("");
   const [pending, setPending] = useState(selected);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   // Only the applied selection determines order. Pending edits change the checks in place.
-  const matches = findChoices(choices, query, selected);
+  const matches = findChoices(choices, query, selected, t);
   const chosen = new Set(pending);
   useEffect(() => {
     input.current?.focus();
@@ -125,10 +129,10 @@ function ChoiceDialog<T extends string>({
           <Search aria-hidden="true" />
           <input
             ref={input}
-            aria-label="Buscar opciones"
+            aria-label={t("Buscar opciones")}
             type="search"
             value={query}
-            placeholder="Buscar…"
+            placeholder={t("Buscar…")}
             autoComplete="off"
             onChange={(event) => {
               setQuery(event.target.value);
@@ -140,14 +144,18 @@ function ChoiceDialog<T extends string>({
           className={s.results}
           ref={list}
           role="group"
-          aria-label="Opciones"
+          aria-label={t("Opciones")}
         >
           {!matches.length && (
-            <p role="status">Sin coincidencias. Prueba con otra palabra.</p>
+            <p role="status">
+              {t("Sin coincidencias. Prueba con otra palabra.")}
+            </p>
           )}
           {matches.map(({ value, label, group, swatch }, index) => (
             <div key={value}>
-              {group && matches[index - 1]?.group !== group && <h3>{group}</h3>}
+              {group && matches[index - 1]?.group !== group && (
+                <h3>{t(group)}</h3>
+              )}
               <button
                 type="button"
                 tabIndex={index === 0 ? 0 : -1}
@@ -155,7 +163,7 @@ function ChoiceDialog<T extends string>({
                 onClick={() => toggle(value)}
               >
                 <Swatch color={swatch} />
-                {label}
+                {label === value ? t(label) : label}
                 {multiple ? (
                   <i className={s.box} aria-hidden="true">
                     {chosen.has(value) && <Check />}
@@ -174,10 +182,11 @@ function ChoiceDialog<T extends string>({
               disabled={!pending.length}
               onClick={() => setPending([])}
             >
-              Limpiar
+              {t("Limpiar")}
             </button>
             <button type="button" onClick={() => commit(pending)}>
-              Aplicar{pending.length ? " (" + pending.length + ")" : ""}
+              {t("Aplicar")}
+              {pending.length ? " (" + pending.length + ")" : ""}
             </button>
           </div>
         ) : (

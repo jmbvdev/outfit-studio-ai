@@ -1,3 +1,4 @@
+import { useTranslator, itemName } from "./language";
 import {
   addablePieces,
   addSavedPiece,
@@ -33,7 +34,13 @@ import {
   SlidersHorizontal,
   Plus,
 } from "lucide-react";
-import { newDraft, resolveChosen, reviseText, type Draft } from "./draft";
+import {
+  newDraft,
+  resolveChosen,
+  reviseText,
+  sampleRequest,
+  type Draft,
+} from "./draft";
 import { ChoiceField } from "./ChoiceField";
 import { outfitCategories, palette, attributes, occasions } from "./choices";
 import { ruleKinds, ruleColors } from "./filters";
@@ -65,6 +72,8 @@ function Filters({
   request: Request;
   change: (request: Request) => void;
 }) {
+  const t = useTranslator();
+
   const { rules, unknown, style } = request;
   function patch(index: number, fields: Partial<Rule>) {
     change({
@@ -78,12 +87,13 @@ function Filters({
     <>
       {unknown.length > 0 && (
         <p role="status">
-          No he reconocido «{unknown.join(" ")}». Solo se aplicarán los filtros
-          que ves aquí.
+          {t("No he reconocido «")}
+          {unknown.join(" ")}
+          {t("». Solo se aplicarán los filtros que ves aquí.")}
         </p>
       )}
       <label className={s.row}>
-        Estilo preferido
+        {t("Estilo preferido")}
         <select
           value={style}
           onChange={(event) =>
@@ -93,14 +103,16 @@ function Filters({
             })
           }
         >
-          <option value="">Cualquiera</option>
+          <option value="">{t("Cualquiera")}</option>
           {styleNames.map((name) => (
-            <option key={name}>{name}</option>
+            <option key={name} value={name}>
+              {t(name)}
+            </option>
           ))}
         </select>
       </label>
       <label className={s.row}>
-        Moda preferida
+        {t("Moda preferida")}
         <select
           value={request.gender ?? "default"}
           onChange={(e) =>
@@ -113,18 +125,20 @@ function Filters({
             })
           }
         >
-          <option value="default">Mis preferencias</option>
-          <option value="">Todas</option>
+          <option value="default">{t("Mis preferencias")}</option>
+          <option value="">{t("Todas")}</option>
           {genders.map((g) => (
-            <option key={g}>{g}</option>
+            <option key={g} value={g}>
+              {t(g)}
+            </option>
           ))}
         </select>
       </label>
       <label className={s.row}>
-        Situación
+        {t("Situación")}
         <ChoiceField
-          label="Situación"
-          placeholder="Añadir situación"
+          label={t("Situación")}
+          placeholder={t("Añadir situación")}
           multiple
           choices={occasions}
           selected={request.contexts}
@@ -133,10 +147,10 @@ function Filters({
       </label>
       {request.contexts.map((context) => (
         <div className={s.row} key={context}>
-          <span>{situations[context]}</span>
+          <span>{t(situations[context])}</span>
           <button
             type="button"
-            aria-label={"Quitar " + context}
+            aria-label={t("Quitar ") + t(context)}
             onClick={() =>
               change({
                 ...request,
@@ -151,18 +165,18 @@ function Filters({
       {rules.map((rule, index) => (
         <div className={s.rule} key={index}>
           <select
-            aria-label={"Condición " + (index + 1)}
+            aria-label={t("Condición ") + (index + 1)}
             value={rule.exclude ? "sin" : "con"}
             onChange={(e) =>
               patch(index, { exclude: e.target.value === "sin" })
             }
           >
-            <option value="con">Incluir</option>
-            <option value="sin">Excluir</option>
+            <option value="con">{t("Incluir")}</option>
+            <option value="sin">{t("Excluir")}</option>
           </select>
           <ChoiceField
-            label={"Categoría " + (index + 1)}
-            placeholder="Categoría"
+            label={t("Categoría ") + (index + 1)}
+            placeholder={t("Categoría")}
             multiple
             choices={outfitCategories}
             selected={ruleKinds(rule)}
@@ -171,8 +185,8 @@ function Filters({
             }
           />
           <ChoiceField
-            label={"Color " + (index + 1)}
-            placeholder="Color"
+            label={t("Color ") + (index + 1)}
+            placeholder={t("Color")}
             multiple
             choices={palette}
             selected={ruleColors(rule)}
@@ -185,7 +199,7 @@ function Filters({
           />
           <button
             type="button"
-            aria-label={"Quitar filtro " + (index + 1)}
+            aria-label={t("Quitar filtro ") + (index + 1)}
             onClick={() =>
               change({ ...request, rules: rules.filter((_, i) => i !== index) })
             }
@@ -197,20 +211,20 @@ function Filters({
               <button
                 type="button"
                 key={i}
-                aria-label={"Quitar " + detail}
+                aria-label={t("Quitar ") + t(detail)}
                 onClick={() =>
                   patch(index, {
                     details: rule.details?.filter((_, j) => i !== j),
                   })
                 }
               >
-                {detail}
+                {t(detail)}
                 <X size={15} />
               </button>
             ))}
             <ChoiceField
-              label={"Detalles " + (index + 1)}
-              placeholder="+ Detalle"
+              label={t("Detalles ") + (index + 1)}
+              placeholder={t("+ Detalle")}
               multiple
               choices={attributes}
               selected={rule.details ?? []}
@@ -227,7 +241,7 @@ function Filters({
         }
       >
         <Plus />
-        Añadir filtro
+        {t("Añadir filtro")}
       </button>
     </>
   );
@@ -242,6 +256,8 @@ function OutfitPieces({
   onChangePiece?: (item: OutfitPiece) => void;
   onRemovePiece?: (item: OutfitPiece) => void;
 }) {
+  const t = useTranslator();
+
   const ordered = [
     ...pieces.filter((piece) => piece.owned),
     ...pieces.filter((piece) => !piece.owned),
@@ -258,29 +274,31 @@ function OutfitPieces({
             <Photo item={item} />
           </div>
           <div className={s.ideaCaption}>
-            <span>{owned ? "En tu armario" : "Te falta"}</span>
-            <strong>{item.name}</strong>
+            <span>{owned ? t("En tu armario") : t("Te falta")}</span>
+            <strong>{itemName(item, t)}</strong>
             {(onChangePiece || onRemovePiece) && (
               <div className={s.pieceActions}>
                 {onChangePiece && (
                   <button
                     type="button"
                     className={s.trySample}
-                    aria-label={"Cambiar " + item.name}
+                    aria-label={t("Cambiar ") + itemName(item, t)}
                     onClick={() => onChangePiece({ item, owned })}
                   >
-                    Cambiar
+                    {t("Cambiar")}
                   </button>
                 )}
                 {onRemovePiece && (
                   <button
                     type="button"
                     className={s.trySample}
-                    aria-label={"Quitar " + item.name + " del conjunto"}
+                    aria-label={
+                      t("Quitar ") + itemName(item, t) + t(" del conjunto")
+                    }
                     disabled={pieces.length <= 1}
                     onClick={() => onRemovePiece({ item, owned })}
                   >
-                    Quitar
+                    {t("Quitar")}
                   </button>
                 )}
               </div>
@@ -299,21 +317,23 @@ function Composition({
   items: Garment[];
   swap?: (item: Garment) => void;
 }) {
+  const t = useTranslator();
+
   return (
     <div className={s.composition} data-count={items.length}>
       {items.map((item) => (
         <div
           key={item.id}
           data-slot={kinds[item.kind][0]}
-          title={item.name}
+          title={itemName(item, t)}
           role="group"
-          aria-label={item.name}
+          aria-label={itemName(item, t)}
         >
           <Photo item={item} />
           {swap && (
             <button
               type="button"
-              aria-label={"Cambiar " + item.name}
+              aria-label={t("Cambiar ") + itemName(item, t)}
               onClick={() => swap(item)}
             >
               <ArrowRightLeft />
@@ -337,6 +357,8 @@ function SwapOptions({
   emptyMessage: string;
   addMode?: boolean;
 }) {
+  const t = useTranslator();
+
   const [selectedId, select] = useState(options[0]?.id);
   const [query, setQuery] = useState("");
   const filtered =
@@ -347,7 +369,7 @@ function SwapOptions({
     <>
       {addMode && options.length > 0 && (
         <label>
-          Buscar en mi armario
+          {t("Buscar en mi armario")}
           <input
             type="search"
             autoFocus
@@ -370,7 +392,7 @@ function SwapOptions({
               <div className={s.picture}>
                 <Photo item={option} />
               </div>
-              <span>{option.name}</span>
+              <span>{itemName(option, t)}</span>
               {option === selected && <Check />}
             </button>
           ))}
@@ -378,7 +400,7 @@ function SwapOptions({
       ) : (
         <p>
           {options.length
-            ? "No hay prendas que coincidan con la búsqueda."
+            ? t("No hay prendas que coincidan con la búsqueda.")
             : emptyMessage}
         </p>
       )}
@@ -386,7 +408,7 @@ function SwapOptions({
         <div className={s.footer}>
           {close && (
             <button type="button" onClick={close}>
-              Volver al conjunto
+              {t("Volver al conjunto")}
             </button>
           )}
           {selected && (
@@ -395,7 +417,8 @@ function SwapOptions({
               className={s.primary}
               onClick={() => apply(selected)}
             >
-              {addMode ? "Añadir" : "Usar"} {selected.name.toLowerCase()}
+              {addMode ? t("Añadir") : t("Usar")}{" "}
+              {itemName(selected, t).toLowerCase()}
             </button>
           )}
         </div>
@@ -415,10 +438,14 @@ function Swap({
   apply: (item: Garment) => void;
   close: () => void;
 }) {
+  const t = useTranslator();
+
   return (
     <Modal
       title={
-        kinds[item.kind][0] === "shoes" ? "Cambiar calzado" : "Cambiar prenda"
+        kinds[item.kind][0] === "shoes"
+          ? t("Cambiar calzado")
+          : t("Cambiar prenda")
       }
       close={close}
     >
@@ -428,7 +455,9 @@ function Swap({
       <SwapOptions
         options={options}
         apply={apply}
-        emptyMessage="No hay otra prenda que cumpla los filtros. Ajusta la petición o añade más prendas."
+        emptyMessage={t(
+          "No hay otra prenda que cumpla los filtros. Ajusta la petición o añade más prendas.",
+        )}
       />
     </Modal>
   );
@@ -459,6 +488,8 @@ export function Planner({
   update: (data: Props["data"], feedback?: Feedback) => Promise<boolean>;
   preferences: Gender[];
 }) {
+  const t = useTranslator();
+
   const { text, request, applied, name } = draft;
   const removedRules =
     text.trim() && !request.rules.length ? interpret(text).rules : [];
@@ -471,7 +502,7 @@ export function Planner({
   const focusResult = useRef(false);
   const result =
     applied && !chosen
-      ? suggest(data.garments, request, preferences, learning)
+      ? suggest(data.garments, request, preferences, learning, t)
       : undefined;
   const idea =
     !demo && result?.error
@@ -538,16 +569,16 @@ export function Planner({
         <button
           className={s.mobile}
           aria-label={
-            demo ? "Volver a las prendas de ejemplo" : "Volver al armario"
+            demo ? t("Volver a las prendas de ejemplo") : t("Volver al armario")
           }
           onClick={() => navigate("Armario")}
         >
           <ArrowLeft />
         </button>
-        <h1>Crear conjunto</h1>
+        <h1>{t("Crear conjunto")}</h1>
         {!demo && (
           <button
-            aria-label="Ver guardados"
+            aria-label={t("Ver guardados")}
             onClick={() => navigate("Guardados")}
           >
             <Bookmark />
@@ -563,17 +594,17 @@ export function Planner({
       >
         <textarea
           id="request"
-          aria-label="Petición de conjunto"
+          aria-label={t("Petición de conjunto")}
           rows={2}
-          placeholder="Ej. Un conjunto con mi chaqueta azul"
-          value={text}
+          placeholder={t("Ej. Un conjunto con mi chaqueta azul")}
+          value={demo && text === sampleRequest ? t(text) : text}
           onChange={(event) => {
             setDraft(reviseText(draft, event.target.value));
           }}
         />
         <button
           type="submit"
-          aria-label="Ver propuesta"
+          aria-label={t("Ver propuesta")}
           disabled={pending || !text.trim()}
         >
           {pending ? (
@@ -585,7 +616,7 @@ export function Planner({
       </form>
       {pending && (
         <p className={s.searchStatus} role="status">
-          Preparando el conjunto…
+          {t("Preparando el conjunto…")}
         </p>
       )}
       <div className={s.chips}>
@@ -594,22 +625,22 @@ export function Planner({
             key={index}
             onClick={() => remove(index)}
             aria-label={
-              "Quitar filtro " +
+              t("Quitar filtro ") +
               (rule.exclude
-                ? "Sin " + describe(rule).toLowerCase()
-                : describe(rule))
+                ? t("Sin ") + describe(rule, t).toLowerCase()
+                : describe(rule, t))
             }
           >
             {rule.exclude
-              ? "Sin " + describe(rule).toLowerCase()
-              : describe(rule)}{" "}
+              ? t("Sin ") + describe(rule, t).toLowerCase()
+              : describe(rule, t)}{" "}
             <X />
           </button>
         ))}
         {request.contexts.map((context) => (
           <button
             key={context}
-            aria-label={"Quitar " + context}
+            aria-label={t("Quitar ") + t(context)}
             onClick={() =>
               change({
                 ...request,
@@ -617,31 +648,40 @@ export function Planner({
               })
             }
           >
-            {context} <X />
+            {t(context)} <X />
           </button>
         ))}
         {(request.gender ||
           (request.gender === undefined && preferences.length > 0)) && (
           <button onClick={() => change({ ...request, gender: "" })}>
-            Moda {request.gender || preferences.join(" / ")} <X />
+            {t("Moda")}{" "}
+            {request.gender
+              ? t(request.gender)
+              : preferences.map(t).join(" / ")}{" "}
+            <X />
           </button>
         )}
         {request.style && (
           <button
-            aria-label={"Quitar estilo " + request.style}
+            aria-label={t("Quitar estilo ") + t(request.style)}
             onClick={() => change({ ...request, style: "" })}
           >
-            {request.style}
+            {t(request.style)}
             <X />
           </button>
         )}
-        <button aria-label="Editar filtros" onClick={() => setFilters(request)}>
+        <button
+          aria-label={t("Editar filtros")}
+          onClick={() => setFilters(request)}
+        >
           <SlidersHorizontal />
         </button>
       </div>
       {removedRules.length > 0 && (
         <div className={s.proposalGap}>
-          <p>Los filtros de prenda de esta petición están desactivados.</p>
+          <p>
+            {t("Los filtros de prenda de esta petición están desactivados.")}
+          </p>
           <button
             type="button"
             className={s.trySample}
@@ -653,50 +693,52 @@ export function Planner({
             }}
             disabled={pending}
           >
-            Restaurar filtros del texto
+            {t("Restaurar filtros del texto")}
           </button>
         </div>
       )}
       {draftWarning && (
         <p role="status">
-          No se puede conservar el borrador al recargar esta pestaña.
+          {t("No se puede conservar el borrador al recargar esta pestaña.")}
         </p>
       )}
       {draft.chosen && !chosen && (
         <p role="status">
-          Ha cambiado el armario. He vuelto a comprobar la propuesta.
+          {t("Ha cambiado el armario. He vuelto a comprobar la propuesta.")}
         </p>
       )}
       {request.unknown.length > 0 && (
         <p role="status">
-          No se aplicará «{request.unknown.join(" ")}». Puedes editar los
-          filtros.
+          {t("No se aplicará «")}
+          {request.unknown.join(" ")}
+          {t("». Puedes editar los filtros.")}
         </p>
       )}
       {learningWarning && (
         <p role="status">
-          No se pudo recordar el último cambio en este navegador.
+          {t("No se pudo recordar el último cambio en este navegador.")}
         </p>
       )}
       {idea && (
         <section
           className={s.outfitIdea}
-          aria-label="Propuesta para completar tu conjunto"
+          aria-label={t("Propuesta para completar tu conjunto")}
         >
-          <h2>Completa el conjunto</h2>
+          <h2>{t("Completa el conjunto")}</h2>
           <p ref={feedback} tabIndex={-1} role="status">
             {suggestedCount === 1
-              ? "Una prenda sugerida para combinar con tu ropa."
+              ? t("Una prenda sugerida para combinar con tu ropa.")
               : suggestedCount +
-                " prendas sugeridas para combinar con tu ropa."}
+                t(" prendas sugeridas para combinar con tu ropa.")}
           </p>
           <OutfitPieces pieces={idea} />
           <details className={s.reasons}>
-            <summary>Por qué combinan</summary>
+            <summary>{t("Por qué combinan")}</summary>
             <ul>
               {reasons(
                 idea.map(({ item }) => item),
                 request,
+                t,
               ).map((line) => (
                 <li key={line}>{line}</li>
               ))}
@@ -707,10 +749,10 @@ export function Planner({
             className={s.primary}
             onClick={() => setSaving(true)}
           >
-            Guardar conjunto
+            {t("Guardar conjunto")}
           </button>
           <button type="button" className={s.trySample} onClick={startWardrobe}>
-            Añadir prendas que ya tengo
+            {t("Añadir prendas que ya tengo")}
           </button>
         </section>
       )}
@@ -725,7 +767,7 @@ export function Planner({
               className={s.trySample}
               onClick={startWardrobe}
             >
-              Añadir prendas al armario
+              {t("Añadir prendas al armario")}
             </button>
           )}
         </div>
@@ -740,37 +782,37 @@ export function Planner({
             aria-atomic="true"
             className={s.summary}
           >
-            {items.map((item) => item.name).join(" · ")}
+            {items.map((item) => itemName(item, t)).join(" · ")}
           </p>
           <details className={s.reasons}>
-            <summary>Por qué este conjunto</summary>
+            <summary>{t("Por qué este conjunto")}</summary>
             <ul>
               {familiar && familiar.length > 0 && (
                 <li>
-                  Tus elecciones anteriores favorecen{" "}
-                  {familiar.map((item) => item.name).join(" · ")}.
+                  {t("Tus elecciones anteriores favorecen")}{" "}
+                  {familiar.map((item) => itemName(item, t)).join(" · ")}.
                 </li>
               )}
-              {reasons(items, request).map((line) => (
+              {reasons(items, request, t).map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
           </details>
           {jacket && (
             <div className={s.layer}>
-              <span>No sé cuánto abriga esta prenda.</span>
+              <span>{t("No sé cuánto abriga esta prenda.")}</span>
               <button type="button" onClick={() => choose([...items, jacket])}>
-                Añadir {jacket.name}
+                {t("Añadir")} {itemName(jacket, t)}
               </button>
             </div>
           )}
           {demo ? (
             <button className={s.primary} type="button" onClick={startWardrobe}>
-              Añadir mis prendas
+              {t("Añadir mis prendas")}
             </button>
           ) : (
             <button className={s.primary} onClick={() => setSaving(true)}>
-              Guardar conjunto
+              {t("Guardar conjunto")}
             </button>
           )}
         </>
@@ -778,12 +820,12 @@ export function Planner({
         !applied && (
           <button className={s.primary} disabled={pending} onClick={propose}>
             {pending ? <span className={s.spinner} aria-hidden="true" /> : null}
-            Crear propuesta
+            {t("Crear propuesta")}
           </button>
         )
       )}
       {filters && (
-        <Modal title="Editar filtros" close={() => setFilters(undefined)}>
+        <Modal title={t("Editar filtros")} close={() => setFilters(undefined)}>
           <div className={s.list}>
             <Filters request={filters} change={setFilters} />
             {text.trim() && (
@@ -792,7 +834,7 @@ export function Planner({
                 className={s.link}
                 onClick={() => setFilters(interpret(text))}
               >
-                Volver a interpretar el texto
+                {t("Volver a interpretar el texto")}
               </button>
             )}
             <button
@@ -805,7 +847,7 @@ export function Planner({
                 setFilters(undefined);
               }}
             >
-              Aplicar filtros
+              {t("Aplicar filtros")}
             </button>
           </div>
         </Modal>
@@ -833,7 +875,7 @@ export function Planner({
         />
       )}
       {saving && pieces && (
-        <Modal title="Guardar conjunto" close={() => setSaving(false)}>
+        <Modal title={t("Guardar conjunto")} close={() => setSaving(false)}>
           <form
             className={s.list}
             onSubmit={(event) => {
@@ -844,29 +886,29 @@ export function Planner({
             <p>
               {pieces
                 .filter((piece) => piece.owned)
-                .map(({ item }) => item.name)
+                .map(({ item }) => itemName(item, t))
                 .join(" · ")}
             </p>
             {!!suggestedCount && (
               <p>
                 {suggestedCount === 1
-                  ? "Una prenda quedará pendiente en Guardados."
+                  ? t("Una prenda quedará pendiente en Guardados.")
                   : suggestedCount +
-                    " prendas quedarán pendientes en Guardados."}
+                    t(" prendas quedarán pendientes en Guardados.")}
               </p>
             )}
             <label>
-              Nombre del conjunto
+              {t("Nombre del conjunto")}
               <input
                 required
                 value={name}
                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                placeholder="Cena del viernes"
+                placeholder={t("Cena del viernes")}
               />
             </label>
             <button className={s.primary} disabled={storing || !name.trim()}>
               {storing && <span className={s.spinner} aria-hidden="true" />}
-              {storing ? "Guardando…" : "Guardar"}
+              {storing ? t("Guardando…") : t("Guardar")}
             </button>
           </form>
         </Modal>
@@ -888,6 +930,8 @@ function SavedOutfitCard({
   remove: () => void;
   comparison?: { originalName: string; open: () => void };
 }) {
+  const t = useTranslator();
+
   const pieces = savedPieces(outfit, wardrobe);
   const missing = pieces.filter((piece) => !piece.owned).length;
   return (
@@ -904,12 +948,14 @@ function SavedOutfitCard({
         <span>
           {outfit.name}
           {pieces.length > 5 && !missing && (
-            <small className={s.savedCounts}>{pieces.length} prendas</small>
+            <small className={s.savedCounts}>
+              {pieces.length} {t("prendas")}
+            </small>
           )}
           {missing > 0 && (
             <small className={s.savedCounts}>
-              {pieces.length - missing} en tu armario · {missing}{" "}
-              {missing === 1 ? "pendiente" : "pendientes"}
+              {pieces.length - missing} {t("en tu armario ·")} {missing}{" "}
+              {t(missing === 1 ? "pendiente" : "pendientes")}
             </small>
           )}
         </span>
@@ -918,16 +964,18 @@ function SavedOutfitCard({
         <button
           type="button"
           className={s.trySample}
-          aria-label={`Comparar ${outfit.name} con ${comparison.originalName}`}
+          aria-label={
+            t("Comparar ") + outfit.name + t(" con ") + comparison.originalName
+          }
           onClick={comparison.open}
         >
-          Comparar
+          {t("Comparar")}
         </button>
       )}
       <button
         type="button"
         className={s.savedDelete}
-        aria-label={"Eliminar " + outfit.name}
+        aria-label={t("Eliminar ") + outfit.name}
         onClick={remove}
       >
         <Trash2 />
@@ -937,6 +985,8 @@ function SavedOutfitCard({
 }
 
 export function Saved({ data, update, navigate }: Props) {
+  const t = useTranslator();
+
   const [selection, setSelection] = useState<{
     id: string;
     startEditing?: boolean;
@@ -950,6 +1000,7 @@ export function Saved({ data, update, navigate }: Props) {
       outfit,
       data.outfits,
       crypto.randomUUID(),
+      t("copia"),
     );
     if (await update({ ...data, outfits: [copy, ...data.outfits] })) {
       setSelection({ id: copy.id, startEditing: true });
@@ -962,8 +1013,10 @@ export function Saved({ data, update, navigate }: Props) {
     );
     if (
       window.confirm(
-        `¿Eliminar el conjunto «${outfit.name}»? Conservarás las prendas.` +
-          (hasVariants ? " Sus variantes seguirán en Guardados." : ""),
+        t("¿Eliminar el conjunto «") +
+          outfit.name +
+          t("»? Conservarás las prendas.") +
+          (hasVariants ? t(" Sus variantes seguirán en Guardados.") : ""),
       )
     )
       void update({
@@ -975,15 +1028,15 @@ export function Saved({ data, update, navigate }: Props) {
     <section className={s.saved}>
       <div className={s.heading}>
         <h1 id="saved-title" tabIndex={-1}>
-          Guardados
+          {t("Guardados")}
         </h1>
         <button onClick={() => navigate("Crear")}>
           <Plus />
-          Crear conjunto
+          {t("Crear conjunto")}
         </button>
       </div>
       {!data.outfits.length ? (
-        <div className={s.empty}>Aún no hay conjuntos guardados.</div>
+        <div className={s.empty}>{t("Aún no hay conjuntos guardados.")}</div>
       ) : (
         <div className={s.gallery}>
           {groups.map(({ original, variants }) => (
@@ -996,8 +1049,8 @@ export function Saved({ data, update, navigate }: Props) {
               />
               {variants.length > 0 && (
                 <div className={s.savedVariants}>
-                  <h2>Variantes</h2>
-                  <ul aria-label={`Variantes de ${original.name}`}>
+                  <h2>{t("Variantes")}</h2>
+                  <ul aria-label={t("Variantes de ") + original.name}>
                     {variants.map((variant) => (
                       <li key={variant.id}>
                         <SavedOutfitCard
@@ -1066,6 +1119,8 @@ function SavedOutfitDetail({
   duplicate: () => Promise<void>;
   save: (next: Outfit) => Promise<boolean>;
 }) {
+  const t = useTranslator();
+
   const [draft, setDraft] = useState(() => (startEditing ? outfit : undefined));
   const [comparing, setComparing] = useState(!!compareWith);
   const [picker, setPicker] = useState<
@@ -1073,7 +1128,7 @@ function SavedOutfitDetail({
   >();
   const [operation, setOperation] = useState<"save" | "duplicate">();
   const [message, setMessage] = useState(
-    startEditing ? "Copia guardada. Puedes editarla aquí." : "",
+    startEditing ? t("Copia guardada. Puedes editarla aquí.") : "",
   );
   const saving = operation !== undefined;
   const editButton = useRef<HTMLButtonElement>(null);
@@ -1115,7 +1170,7 @@ function SavedOutfitDetail({
     setOperation("save");
     try {
       if (await save({ ...draft, name: draft.name.trim() })) {
-        setMessage("Cambios guardados.");
+        setMessage(t("Cambios guardados."));
         finishEditing();
       }
     } finally {
@@ -1159,15 +1214,15 @@ function SavedOutfitDetail({
     <Modal
       title={
         comparing
-          ? "Comparar conjuntos"
+          ? t("Comparar conjuntos")
           : picker?.type === "add"
-            ? "Añadir prenda al conjunto"
+            ? t("Añadir prenda al conjunto")
             : target
               ? target.owned
-                ? "Cambiar prenda del armario"
-                : "Cambiar prenda pendiente"
+                ? t("Cambiar prenda del armario")
+                : t("Cambiar prenda pendiente")
               : draft
-                ? "Editar conjunto"
+                ? t("Editar conjunto")
                 : outfit.name
       }
       close={exit}
@@ -1186,7 +1241,9 @@ function SavedOutfitDetail({
             addMode
             key="add-piece"
             options={addablePieces(draft, wardrobe)}
-            emptyMessage="No hay más prendas de tu armario que cumplan los filtros del conjunto."
+            emptyMessage={t(
+              "No hay más prendas de tu armario que cumplan los filtros del conjunto.",
+            )}
             close={() => backToEditor()}
             apply={(item) => {
               setDraft(addSavedPiece(draft, wardrobe, item.id));
@@ -1197,10 +1254,12 @@ function SavedOutfitDetail({
       ) : target && draft ? (
         <div className={s.list}>
           <p>
-            Reemplaza «{target.item.name}» por{" "}
+            {t("Reemplaza «")}
+            {itemName(target.item, t)}
+            {t("» por")}{" "}
             {target.owned
-              ? "otra prenda de tu armario"
-              : "otra sugerencia para el conjunto"}
+              ? t("otra prenda de tu armario")
+              : t("otra sugerencia para el conjunto")}
             .
           </p>
           <SwapOptions
@@ -1212,8 +1271,12 @@ function SavedOutfitDetail({
             }
             emptyMessage={
               target.owned
-                ? "No hay otra prenda de este tipo en tu armario que cumpla los filtros."
-                : "El catálogo no tiene otra sugerencia que encaje con el conjunto y sus filtros."
+                ? t(
+                    "No hay otra prenda de este tipo en tu armario que cumpla los filtros.",
+                  )
+                : t(
+                    "El catálogo no tiene otra sugerencia que encaje con el conjunto y sus filtros.",
+                  )
             }
             close={() => backToEditor()}
             apply={(replacement) => {
@@ -1241,7 +1304,7 @@ function SavedOutfitDetail({
         >
           {message && <p role="status">{message}</p>}
           <label>
-            Nombre del conjunto
+            {t("Nombre del conjunto")}
             <input
               autoFocus
               required
@@ -1268,11 +1331,11 @@ function SavedOutfitDetail({
           {(draft.criteria?.rules.length ?? 0) <
             (outfit.criteria?.rules.length ?? 0) && (
             <p role="status">
-              Se actualizarán los filtros de las prendas quitadas.
+              {t("Se actualizarán los filtros de las prendas quitadas.")}
             </p>
           )}
           {pieces.length === 1 && (
-            <p>Deja al menos una prenda en el conjunto.</p>
+            <p>{t("Deja al menos una prenda en el conjunto.")}</p>
           )}
           <button
             type="button"
@@ -1281,11 +1344,11 @@ function SavedOutfitDetail({
             disabled={saving}
             onClick={() => setPicker({ type: "add" })}
           >
-            <Plus /> Añadir prenda
+            <Plus /> {t("Añadir prenda")}
           </button>
           <div className={s.footer}>
             <button type="button" disabled={saving} onClick={finishEditing}>
-              Cancelar
+              {t("Cancelar")}
             </button>
             <button
               className={s.primary}
@@ -1293,7 +1356,7 @@ function SavedOutfitDetail({
               disabled={saving || !changed || !draft.name.trim()}
             >
               {saving && <span className={s.spinner} aria-hidden="true" />}
-              {saving ? "Guardando…" : "Guardar cambios"}
+              {saving ? t("Guardando…") : t("Guardar cambios")}
             </button>
           </div>
         </form>
@@ -1312,7 +1375,7 @@ function SavedOutfitDetail({
                 setDraft(outfit);
               }}
             >
-              Editar conjunto
+              {t("Editar conjunto")}
             </button>
             <button
               type="button"
@@ -1323,7 +1386,9 @@ function SavedOutfitDetail({
               {operation === "duplicate" && (
                 <span className={s.spinner} aria-hidden="true" />
               )}
-              {operation === "duplicate" ? "Duplicando…" : "Duplicar conjunto"}
+              {operation === "duplicate"
+                ? t("Duplicando…")
+                : t("Duplicar conjunto")}
             </button>
             {outfits.length > 1 && (
               <button
@@ -1333,7 +1398,7 @@ function SavedOutfitDetail({
                 disabled={saving}
                 onClick={() => setComparing(true)}
               >
-                Comparar conjuntos
+                {t("Comparar conjuntos")}
               </button>
             )}
           </div>

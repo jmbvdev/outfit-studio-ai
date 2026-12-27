@@ -1,3 +1,4 @@
+import { useTranslator } from "./language";
 import { useMemo } from "react";
 import { ReferenceImage } from "./Catalog";
 import { referenceFor, referencesFor } from "./catalogReference";
@@ -25,6 +26,16 @@ export function PhotoReviewPicture({
   onConfirmKind: (kind: Kind, base: number) => void;
   onTexture: (enabled: boolean) => void;
 }) {
+  const t = useTranslator();
+  function finish(base: number, fallback = "") {
+    const label = finishLabels.get(base);
+    if (!label) return t(fallback);
+    const translated = t(label.toLowerCase());
+    return translated === label.toLowerCase()
+      ? t(label)
+      : translated[0].toUpperCase() + translated.slice(1);
+  }
+
   const matches = useMemo(() => referencesFor(item), [item]);
   const showCuts = matches.every(
     (match) => match.kind === "Camisa" && shirtCuts.has(match.base),
@@ -40,10 +51,10 @@ export function PhotoReviewPicture({
         : fallback;
   const options = [
     ...(availableReference
-      ? [{ value: "reference" as const, label: "Imagen de referencia" }]
+      ? [{ value: "reference" as const, label: t("Imagen de referencia") }]
       : []),
-    ...(item.photo ? [{ value: "cutout" as const, label: "Recorte" }] : []),
-    { value: "original" as const, label: "Foto original" },
+    ...(item.photo ? [{ value: "cutout" as const, label: t("Recorte") }] : []),
+    { value: "original" as const, label: t("Foto original") },
   ];
   return (
     <div className={s.photoReview}>
@@ -58,7 +69,9 @@ export function PhotoReviewPicture({
           <img
             src={selected === "original" ? original : item.photo}
             alt={
-              selected === "original" ? "Foto original" : "Recorte de la prenda"
+              selected === "original"
+                ? t("Foto original")
+                : t("Recorte de la prenda")
             }
           />
         )}
@@ -67,22 +80,27 @@ export function PhotoReviewPicture({
         <div
           className={showCuts ? `${s.references} ${s.shirtCuts}` : s.references}
           role="group"
-          aria-label="Referencias del catálogo"
+          aria-label={t("Referencias del catálogo")}
         >
           {matches.map((match, index) => (
             <button
               type="button"
               key={match.base}
-              aria-label={`Elegir referencia ${index + 1} de ${matches.length}`}
+              aria-label={
+                t("Elegir referencia ") +
+                (index + 1) +
+                t(" de ") +
+                matches.length
+              }
               aria-description={
                 showCuts
-                  ? shirtCuts.get(match.base)
-                  : (finishLabels.get(match.base) ?? match.kind)
+                  ? t(shirtCuts.get(match.base) ?? match.kind)
+                  : finish(match.base, match.kind)
               }
               title={
                 showCuts
-                  ? shirtCuts.get(match.base)
-                  : (finishLabels.get(match.base) ?? match.kind)
+                  ? t(shirtCuts.get(match.base) ?? match.kind)
+                  : finish(match.base, match.kind)
               }
               aria-pressed={
                 selected === "reference" &&
@@ -91,7 +109,9 @@ export function PhotoReviewPicture({
               onClick={() => onChoice("reference", match.base)}
             >
               <ReferenceImage reference={match} />
-              {showCuts && <small>{shirtCuts.get(match.base)}</small>}
+              {showCuts && (
+                <small>{t(shirtCuts.get(match.base) ?? match.kind)}</small>
+              )}
             </button>
           ))}
         </div>
@@ -99,8 +119,8 @@ export function PhotoReviewPicture({
       {selected === "reference" && availableReference?.approximate && (
         <div className={s.finish} aria-live="polite">
           <p>
-            Referencia aproximada · {availableReference.kind}
-            {!item.color && " · Color por confirmar"}
+            {t("Referencia aproximada ·")} {t(availableReference.kind)}
+            {!item.color && t(" · Color por confirmar")}
           </p>
           {item.kind !== availableReference.kind && (
             <button
@@ -110,7 +130,9 @@ export function PhotoReviewPicture({
                 onConfirmKind(availableReference.kind, availableReference.base)
               }
             >
-              Usar categoría «{availableReference.kind}»
+              {t("Usar categoría «")}
+              {t(availableReference.kind)}
+              {t("»")}
             </button>
           )}
         </div>
@@ -120,13 +142,13 @@ export function PhotoReviewPicture({
         !availableReference.approximate &&
         finishLabels.has(availableReference.base) && (
           <p className={s.finish} aria-live="polite">
-            {finishLabels.get(availableReference.base)}
+            {finish(availableReference.base)}
           </p>
         )}
       {options.length > 1 && (
         <div
           role="radiogroup"
-          aria-label="Imagen para la ficha"
+          aria-label={t("Imagen para la ficha")}
           className={s.photoOptions}
         >
           {options.map(({ value, label }) => (
@@ -143,7 +165,9 @@ export function PhotoReviewPicture({
         </div>
       )}
       {!availableReference && review.needsCategory && (
-        <p>Elige una categoría o escribe el nombre para ver referencias.</p>
+        <p>
+          {t("Elige una categoría o escribe el nombre para ver referencias.")}
+        </p>
       )}
       {selected === "reference" && review.texture && (
         <label className={s.reviewSelection}>
@@ -152,7 +176,7 @@ export function PhotoReviewPicture({
             checked={review.useTexture !== false}
             onChange={(event) => onTexture(event.target.checked)}
           />
-          Usar textura del recorte
+          {t("Usar textura del recorte")}
         </label>
       )}
     </div>

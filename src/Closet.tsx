@@ -1,3 +1,4 @@
+import { detailText, useTranslator } from "./language";
 import { GuidedPhoto } from "./GuidedPhoto";
 import { PhotoCrop } from "./PhotoCrop";
 import { PhotoEntry } from "./PhotoEntry";
@@ -106,6 +107,8 @@ export function Closet({
   query,
   setQuery,
 }: Props) {
+  const t = useTranslator();
+
   const garmentForm = useId();
   const [photograph, setPhotograph] = useState(false);
   const [text, setText] = useState("");
@@ -167,7 +170,10 @@ export function Closet({
   const selectedDrafts = draft.filter(
     (item) => item.review?.selected !== false,
   );
-  const issues = useMemo(() => entryIssues(draft, lookup), [draft, lookup]);
+  const issues = useMemo(
+    () => entryIssues(draft, lookup, t),
+    [draft, lookup, t],
+  );
   const firstIssue = issues.entries().next().value;
   function focusIssue() {
     if (!firstIssue) return;
@@ -199,21 +205,21 @@ export function Closet({
     if (category)
       activeFilters.push({
         key: "group",
-        label: category[0],
+        label: t(category[0]),
         remove: () => setGroup(""),
       });
   }
   for (const kind of selectedKinds) {
     activeFilters.push({
       key: "kind-" + kind,
-      label: kind,
+      label: t(kind),
       remove: () => setKinds(selectedKinds.filter((value) => value !== kind)),
     });
   }
   for (const color of selectedColors) {
     activeFilters.push({
       key: "color-" + color,
-      label: color,
+      label: t(color),
       swatch: colors[color][0],
       remove: () =>
         setColors(selectedColors.filter((value) => value !== color)),
@@ -222,18 +228,18 @@ export function Closet({
   if (gender)
     activeFilters.push({
       key: "gender",
-      label: gender === "unknown" ? "Sin clasificar" : gender,
+      label: gender === "unknown" ? t("Sin clasificar") : t(gender),
       remove: () => setGender(""),
     });
   if (query.trim())
     activeFilters.push({
       key: "search",
-      label: "«" + query.trim() + "»",
+      label: t("«") + query.trim() + t("»"),
       remove: () => setQuery(""),
     });
   const { labels, shared } = useMemo(
-    () => wardrobeDisplay(data.garments),
-    [data.garments],
+    () => wardrobeDisplay(data.garments, t),
+    [data.garments, t],
   );
   const rows = useMemo(
     () => (demo ? filtered.map((item) => [item]) : photoStacks(filtered)),
@@ -249,7 +255,9 @@ export function Closet({
   }
   function change(id: string, patch: Partial<ReviewGarment>) {
     setDraft((items) =>
-      items.map((item) => (item.id === id ? changeReview(item, patch) : item)),
+      items.map((item) =>
+        item.id === id ? changeReview(item, patch, t) : item,
+      ),
     );
   }
   function reuse(item: ReviewGarment, existing: Garment) {
@@ -354,14 +362,16 @@ export function Closet({
     const count = data.outfits.length - outfits.length;
     const subject =
       items.length === 1
-        ? "«" + items[0].name + "»"
-        : items.length + " prendas de ejemplo";
+        ? t("«") + items[0].name + t("»")
+        : items.length + t(" prendas de ejemplo");
     const warning = count
-      ? " También se eliminarán los conjuntos que usan esas prendas (" +
+      ? t(" También se eliminarán los conjuntos que usan esas prendas (") +
         count +
         ")."
       : "";
-    if (!window.confirm("¿Eliminar " + subject + " del armario?" + warning))
+    if (
+      !window.confirm(t("¿Eliminar ") + subject + t(" del armario?") + warning)
+    )
       return;
     if (
       await update({
@@ -382,13 +392,13 @@ export function Closet({
               tabIndex={-1}
               className={demo ? s.sample : undefined}
             >
-              {demo ? "Armario de ejemplo" : "Mi armario"}
+              {demo ? t("Armario de ejemplo") : t("Mi armario")}
             </h1>
             <div
               className={s.search}
               data-show={search || !!query}
               role="search"
-              aria-label="Armario"
+              aria-label={t("Armario")}
             >
               {searching ? (
                 <span className={s.spinner} aria-hidden="true" />
@@ -398,8 +408,8 @@ export function Closet({
               <input
                 id="wardrobe-search"
                 type="search"
-                aria-label="Buscar en mi armario"
-                placeholder="Buscar en el armario"
+                aria-label={t("Buscar en mi armario")}
+                placeholder={t("Buscar en el armario")}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 onKeyDown={(event) => {
@@ -412,7 +422,7 @@ export function Closet({
               <button
                 type="button"
                 disabled={!query}
-                aria-label="Limpiar búsqueda"
+                aria-label={t("Limpiar búsqueda")}
                 onClick={() => {
                   setQuery("");
                   document.getElementById("wardrobe-search")?.focus();
@@ -434,13 +444,13 @@ export function Closet({
                     if (!slot) setColors([]);
                   }}
                 >
-                  {name}
+                  {t(name)}
                 </button>
               ))}
             </div>
             <button
               ref={filterToggle}
-              aria-label="Más filtros"
+              aria-label={t("Más filtros")}
               aria-expanded={filters}
               onClick={() => setFilters(!filters)}
             >
@@ -450,8 +460,8 @@ export function Closet({
           {filters && (
             <div className={s.filters}>
               <ChoiceField
-                label="Filtrar por categoría"
-                placeholder="Categoría"
+                label={t("Filtrar por categoría")}
+                placeholder={t("Categoría")}
                 showPlaceholder
                 choices={categories}
                 selected={selectedKinds}
@@ -462,8 +472,8 @@ export function Closet({
                 }}
               />
               <ChoiceField
-                label="Filtrar por color"
-                placeholder="Color"
+                label={t("Filtrar por color")}
+                placeholder={t("Color")}
                 showPlaceholder
                 choices={palette}
                 selected={selectedColors}
@@ -471,15 +481,17 @@ export function Closet({
                 onChange={setColors}
               />
               <select
-                aria-label="Filtrar por moda"
+                aria-label={t("Filtrar por moda")}
                 value={gender}
                 onChange={(e) => setGender(e.target.value)}
               >
-                <option value="">Toda la moda</option>
+                <option value="">{t("Toda la moda")}</option>
                 {genders.map((g) => (
-                  <option key={g}>{g}</option>
+                  <option key={g} value={g}>
+                    {t(g)}
+                  </option>
                 ))}
-                <option value="unknown">Sin clasificar</option>
+                <option value="unknown">{t("Sin clasificar")}</option>
               </select>
             </div>
           )}
@@ -487,14 +499,14 @@ export function Closet({
             <div
               className={s.activeFilters}
               role="group"
-              aria-label="Filtros activos"
+              aria-label={t("Filtros activos")}
             >
               {activeFilters.map(({ key, label, swatch, remove }, index) => (
                 <button
                   key={key}
                   type="button"
                   className={s.filterTag}
-                  aria-label={"Quitar filtro " + label}
+                  aria-label={t("Quitar filtro ") + label}
                   onClick={(event) => {
                     const button = event.currentTarget;
                     const neighbor =
@@ -523,19 +535,19 @@ export function Closet({
                     resetFilters();
                   }}
                 >
-                  Limpiar todo
+                  {t("Limpiar todo")}
                 </button>
               )}
             </div>
           )}
           <p role="status" className={s.searchStatus}>
             {searching
-              ? "Buscando prendas…"
+              ? t("Buscando prendas…")
               : activeFilters.length
                 ? filtered.length +
                   (filtered.length === 1
-                    ? " prenda encontrada"
-                    : " prendas encontradas")
+                    ? t(" prenda encontrada")
+                    : t(" prendas encontradas"))
                 : ""}
           </p>
           {pairs.length > 0 && (
@@ -546,8 +558,8 @@ export function Closet({
             >
               <Copy size={18} aria-hidden="true" />
               {pairs.length === 1
-                ? "1 posible duplicado"
-                : pairs.length + " posibles duplicados"}
+                ? t("1 posible duplicado")
+                : pairs.length + t(" posibles duplicados")}
               <ChevronRight size={18} aria-hidden="true" />
             </button>
           )}
@@ -559,7 +571,7 @@ export function Closet({
                   <div className={s.picture}>
                     <Photo item={item} />
                   </div>
-                  <span>{item.name}</span>
+                  <span>{t(item.name)}</span>
                 </div>
               ) : (
                 <button
@@ -571,11 +583,14 @@ export function Closet({
                   id={"garment-" + item.id}
                   aria-label={
                     row.length > 1
-                      ? "Ver " +
+                      ? t("Ver ") +
                         row.length +
-                        " fichas con esta imagen de " +
-                        displayName(item)
-                      : ["Editar " + displayName(item), labels.get(item.id)]
+                        t(" fichas con esta imagen de ") +
+                        displayName(item, t)
+                      : [
+                          t("Editar ") + displayName(item, t),
+                          labels.get(item.id),
+                        ]
                           .filter(Boolean)
                           .join(", ")
                   }
@@ -593,10 +608,10 @@ export function Closet({
                     )}
                   </div>
                   <span>
-                    {displayName(item)}
+                    {displayName(item, t)}
                     {row.length > 1 ? (
                       <small className={s.cardDetail}>
-                        {row.length} fichas con esta imagen
+                        {row.length} {t("fichas con esta imagen")}
                       </small>
                     ) : (
                       labels.get(item.id) && (
@@ -605,7 +620,9 @@ export function Closet({
                         </small>
                       )
                     )}
-                    {isSampleGarment(item.id) && <small>De ejemplo</small>}
+                    {isSampleGarment(item.id) && (
+                      <small>{t("De ejemplo")}</small>
+                    )}
                   </span>
                 </button>
               );
@@ -615,34 +632,38 @@ export function Closet({
             <div className={s.empty}>
               <p>
                 {searchTerm
-                  ? "No hay prendas que coincidan con «" + searchTerm + "»."
-                  : "No hay prendas con estos filtros."}
+                  ? t("No hay prendas que coincidan con «") +
+                    searchTerm +
+                    t("».")
+                  : t("No hay prendas con estos filtros.")}
               </p>
             </div>
           )}
           {samples.length > 0 && (
             <div className={s.legacySamples}>
               <p>
-                Estas prendas de ejemplo se guardaron con una versión anterior.
+                {t(
+                  "Estas prendas de ejemplo se guardaron con una versión anterior.",
+                )}
               </p>
               <button
                 type="button"
                 className={s.trySample}
                 onClick={() => void remove(samples)}
               >
-                Quitar prendas de ejemplo
+                {t("Quitar prendas de ejemplo")}
               </button>
             </div>
           )}
           {!demo && (
             <button className={s.link} onClick={() => setSettings(true)}>
-              Preferencias de moda
+              {t("Preferencias de moda")}
             </button>
           )}
         </>
       )}
       {stack && (
-        <Modal title="Misma imagen" close={() => setStack(undefined)}>
+        <Modal title={t("Misma imagen")} close={() => setStack(undefined)}>
           <div className={s.list}>
             {stack[0].photo ? (
               <img className={s.preview} alt="" src={stack[0].photo} />
@@ -651,7 +672,7 @@ export function Closet({
                 <Photo item={stack[0]} />
               </div>
             )}
-            <p>Elige la prenda que quieres editar.</p>
+            <p>{t("Elige la prenda que quieres editar.")}</p>
             {stack.map((item) => (
               <button
                 key={item.id}
@@ -661,7 +682,7 @@ export function Closet({
                   setDraft([item]);
                 }}
               >
-                {displayName(item)} {labels.get(item.id)}
+                {displayName(item, t)} {labels.get(item.id)}
               </button>
             ))}
           </div>
@@ -682,15 +703,18 @@ export function Closet({
         />
       )}
       {settings && (
-        <Modal title="Preferencias de moda" close={() => setSettings(false)}>
+        <Modal
+          title={t("Preferencias de moda")}
+          close={() => setSettings(false)}
+        >
           <div className={s.list}>
             <p>
-              Elige qué prendas priorizar al crear conjuntos. Con «Todas» se
-              incluyen por igual las prendas sin clasificar. Puedes asignar el
-              género en cada ficha.
+              {t(
+                "Elige qué prendas priorizar al crear conjuntos. Con «Todas» se incluyen por igual las prendas sin clasificar. Puedes asignar el género en cada ficha.",
+              )}
             </p>
             <label className={s.row}>
-              Todas
+              {t("Todas")}
               <input
                 type="checkbox"
                 checked={!preferences.length}
@@ -699,7 +723,7 @@ export function Closet({
             </label>
             {genders.map((g) => (
               <label key={g} className={s.row}>
-                Moda {g.toLowerCase()}
+                {t("Moda " + g.toLowerCase())}
                 <input
                   type="checkbox"
                   checked={preferences.includes(g)}
@@ -715,14 +739,14 @@ export function Closet({
             ))}
             {learningSettings}
             <button className={s.primary} onClick={() => setSettings(false)}>
-              Listo
+              {t("Listo")}
             </button>
           </div>
         </Modal>
       )}
       {!demo && adding && !draft.length && (
         <Modal
-          title="Añadir prendas"
+          title={t("Añadir prendas")}
           garmentLayout
           actions={
             !photograph && (
@@ -732,7 +756,7 @@ export function Closet({
                 className={s.primary}
                 disabled={!text.trim()}
               >
-                Revisar prendas
+                {t("Revisar prendas")}
               </button>
             )
           }
@@ -744,28 +768,28 @@ export function Closet({
           <div
             className={s.methods}
             role="group"
-            aria-label="Cómo añadir prendas"
+            aria-label={t("Cómo añadir prendas")}
           >
             <button
               type="button"
               aria-pressed={!photograph}
               onClick={() => setPhotograph(false)}
             >
-              Por texto
+              {t("Por texto")}
             </button>
             <button
               type="button"
               aria-pressed={photograph}
               onClick={() => setPhotograph(true)}
             >
-              Por foto
+              {t("Por foto")}
             </button>
           </div>
           {photograph ? (
             <PhotoEntry
               accept={(intake) => {
                 setSavedInBatch(0);
-                setDraft(reviewPhotoIntake(intake, data.garments));
+                setDraft(reviewPhotoIntake(intake, data.garments, t));
               }}
             />
           ) : (
@@ -783,14 +807,14 @@ export function Closet({
               }}
             >
               <label>
-                Escribe una prenda por línea
+                {t("Escribe una prenda por línea")}
                 <textarea
                   rows={4}
                   value={text}
                   onChange={(event) => setText(event.target.value)}
-                  placeholder={
-                    "Camisa blanca de lino\nVaqueros azules\nMocasines negros"
-                  }
+                  placeholder={t(
+                    "Camisa blanca de lino\nVaqueros azules\nMocasines negros",
+                  )}
                 />
               </label>
             </form>
@@ -811,7 +835,7 @@ export function Closet({
             onApply={(photo) => applyCrop(cropItem, photo)}
           />
         ) : (
-          <Modal title="Recorte guiado" garmentLayout close={closeCrop}>
+          <Modal title={t("Recorte guiado")} garmentLayout close={closeCrop}>
             <GuidedPhoto
               source={cropItem.review?.original ?? cropSource}
               onCancel={closeCrop}
@@ -821,13 +845,13 @@ export function Closet({
         ))}
       {draft.length > 0 && !cropping && (
         <Modal
-          title={editing ? "Editar prenda" : "Revisar prendas"}
+          title={editing ? t("Editar prenda") : t("Revisar prendas")}
           garmentLayout
           actions={
             <>
               {!(partialSave && allRepeated) && (
                 <button type="button" disabled={busy} onClick={closeReview}>
-                  {partialSave ? "Listo" : "Cancelar"}
+                  {partialSave ? t("Listo") : t("Cancelar")}
                 </button>
               )}
               {allRepeated ? (
@@ -840,7 +864,7 @@ export function Closet({
                     setAdding(false);
                   }}
                 >
-                  Volver al armario
+                  {t("Volver al armario")}
                 </button>
               ) : firstIssue ? (
                 <button
@@ -849,8 +873,8 @@ export function Closet({
                   onClick={focusIssue}
                 >
                   {firstIssue[1].field === "name"
-                    ? "Corregir nombre"
-                    : "Revisar imagen"}
+                    ? t("Corregir nombre")
+                    : t("Revisar imagen")}
                 </button>
               ) : (
                 <button
@@ -861,14 +885,16 @@ export function Closet({
                 >
                   {busy && <span className={s.spinner} aria-hidden="true" />}
                   {busy
-                    ? "Guardando…"
+                    ? t("Guardando…")
                     : editing
-                      ? "Guardar cambios"
+                      ? t("Guardar cambios")
                       : !selectedDrafts.length
-                        ? "Selecciona prendas"
+                        ? t("Selecciona prendas")
                         : selectedDrafts.length === 1
-                          ? "Guardar prenda"
-                          : "Guardar " + selectedDrafts.length + " prendas"}
+                          ? t("Guardar prenda")
+                          : t("Guardar ") +
+                            selectedDrafts.length +
+                            t(" prendas")}
                 </button>
               )}
             </>
@@ -890,20 +916,22 @@ export function Closet({
                 role="status"
               >
                 {savedInBatch === 1
-                  ? "Has guardado una prenda."
-                  : "Has guardado " + savedInBatch + " prendas."}{" "}
+                  ? t("Has guardado una prenda.")
+                  : t("Has guardado ") + savedInBatch + t(" prendas.")}{" "}
                 {allRepeated
                   ? draft.length === 1
-                    ? "La otra foto ya está en tu armario."
-                    : "Las demás fotos ya están en tu armario."
-                  : "Puedes revisar el resto o cerrar sin añadir más prendas."}
+                    ? t("La otra foto ya está en tu armario.")
+                    : t("Las demás fotos ya están en tu armario.")
+                  : t(
+                      "Puedes revisar el resto o cerrar sin añadir más prendas.",
+                    )}
               </p>
             )}
             {photoReviewSource && draft.length > 1 && (
               <div
                 className={s.reviewJump}
                 role="group"
-                aria-label="Ir a una ficha"
+                aria-label={t("Ir a una ficha")}
               >
                 {draft.map((item, index) => (
                   <button
@@ -920,7 +948,7 @@ export function Closet({
                     }}
                   >
                     {index + 1}. {item.name.trim() || item.original}
-                    {issues.has(item.id) && " (revisar)"}
+                    {issues.has(item.id) && t(" (revisar)")}
                   </button>
                 ))}
               </div>
@@ -940,14 +968,18 @@ export function Closet({
               );
               const detailField = (
                 <label>
-                  Detalles
+                  {t("Detalles")}
                   <input
-                    value={item.details}
+                    value={detailText(item.details, t, "display")}
                     placeholder={
-                      review ? "Ej. Cuello alto, cremallera, rayas" : undefined
+                      review
+                        ? t("Ej. Cuello alto, cremallera, rayas")
+                        : undefined
                     }
                     onChange={(e) =>
-                      change(item.id, { details: e.target.value })
+                      change(item.id, {
+                        details: detailText(e.target.value, t, "store"),
+                      })
                     }
                   />
                 </label>
@@ -955,7 +987,7 @@ export function Closet({
 
               return (
                 <fieldset key={item.id} disabled={busy}>
-                  <legend>{item.original}</legend>
+                  <legend>{review ? t(item.original) : item.original}</legend>
                   {match && review && (
                     <IntakeComparison
                       existing={match.existing}
@@ -995,7 +1027,7 @@ export function Closet({
                         );
                       }}
                     >
-                      Revisar datos y recorte
+                      {t("Revisar datos y recorte")}
                     </button>
                   ) : (
                     <>
@@ -1014,7 +1046,7 @@ export function Closet({
                               })
                             }
                           />
-                          Guardar {item.name || "esta ficha"}
+                          {t("Guardar")} {item.name || t("esta ficha")}
                         </label>
                       )}
                       {issue?.field === "photo" && (
@@ -1064,8 +1096,9 @@ export function Closet({
                           {!!review?.suggestions.length && (
                             <div className={s.detailSuggestions}>
                               <p>
-                                Sugerencias para la imagen. Toca para añadirlas
-                                a la ficha.
+                                {t(
+                                  "Sugerencias para la imagen. Toca para añadirlas a la ficha.",
+                                )}
                               </p>
                               {review.suggestions.map((detail) => {
                                 const applied = item.details
@@ -1093,7 +1126,7 @@ export function Closet({
                                       })
                                     }
                                   >
-                                    {detail}
+                                    {t(detail)}
                                   </button>
                                 );
                               })}
@@ -1110,7 +1143,7 @@ export function Closet({
                         <img
                           className={s.preview}
                           src={item.photo}
-                          alt="Fotografía de la prenda"
+                          alt={t("Fotografía de la prenda")}
                         />
                       )}
                       {source && (
@@ -1123,7 +1156,7 @@ export function Closet({
                               setCropping({ id: item.id, mode: "frame" })
                             }
                           >
-                            Ajustar encuadre
+                            {t("Ajustar encuadre")}
                           </button>
                           {(editing || review) && (
                             <>
@@ -1135,11 +1168,12 @@ export function Closet({
                                   setCropping({ id: item.id, mode: "points" })
                                 }
                               >
-                                Recorte guiado
+                                {t("Recorte guiado")}
                               </button>
                               <p>
-                                La primera vez, el recorte guiado descarga 44
-                                MB.
+                                {t(
+                                  "La primera vez, el recorte guiado descarga 44 MB.",
+                                )}
                               </p>
                             </>
                           )}
@@ -1147,12 +1181,13 @@ export function Closet({
                       )}
                       {review && (!item.photo || item.kind === "Otra") && (
                         <p className={s.reviewNote}>
-                          Si la prenda está tapada o se mezcla con otra, puedes
-                          aislarla con el recorte guiado y completar la ficha.
+                          {t(
+                            "Si la prenda está tapada o se mezcla con otra, puedes aislarla con el recorte guiado y completar la ficha.",
+                          )}
                         </p>
                       )}
                       <label>
-                        Nombre
+                        {t("Nombre")}
                         <input
                           id={"review-name-" + item.id}
                           aria-invalid={issue?.field === "name" || undefined}
@@ -1181,25 +1216,27 @@ export function Closet({
                         </p>
                       )}
                       {item.kind !== "Otra" &&
-                        suggestedName(item) !== item.name &&
-                        suggestedName(item) !== item.kind && (
+                        suggestedName(item, t) !== item.name &&
+                        suggestedName(item, t) !== t(item.kind) && (
                           <button
                             className={s.nameSuggestion}
                             type="button"
                             onClick={() =>
-                              change(item.id, { name: suggestedName(item) })
+                              change(item.id, { name: suggestedName(item, t) })
                             }
                           >
-                            Usar «{suggestedName(item)}»
+                            {t("Usar «")}
+                            {suggestedName(item, t)}
+                            {t("»")}
                           </button>
                         )}
                       {!review && classification}
                       <div className={s.colorFields}>
                         <label>
-                          Color
+                          {t("Color")}
                           <ChoiceField
-                            label="Color"
-                            placeholder="Sin definir"
+                            label={t("Color")}
+                            placeholder={t("Sin definir")}
                             choices={palette}
                             clearable
                             selected={item.color ? [item.color] : []}
@@ -1216,10 +1253,10 @@ export function Closet({
                         </label>
                         {item.color && (
                           <label>
-                            Segundo color
+                            {t("Segundo color")}
                             <ChoiceField
-                              label="Segundo color"
-                              placeholder="Ninguno"
+                              label={t("Segundo color")}
+                              placeholder={t("Ninguno")}
                               clearable
                               choices={palette.filter(
                                 (c) => c.value !== item.color,
@@ -1239,7 +1276,7 @@ export function Closet({
                         change={(patch) => change(item.id, patch)}
                       />
                       <label>
-                        Talla
+                        {t("Talla")}
                         <input
                           maxLength={40}
                           value={item.size ?? ""}
@@ -1249,11 +1286,11 @@ export function Closet({
                         />
                       </label>
                       <label>
-                        Composición
+                        {t("Composición")}
                         <input
                           maxLength={160}
                           value={item.composition ?? ""}
-                          placeholder="Ej. 95 % algodón"
+                          placeholder={t("Ej. 95 % algodón")}
                           onChange={(e) =>
                             change(item.id, { composition: e.target.value })
                           }
@@ -1275,12 +1312,14 @@ export function Closet({
                             });
                           }}
                         >
-                          Volver a interpretar el nombre
+                          {t("Volver a interpretar el nombre")}
                         </button>
                       )}
                       {item.kind === "Otra" && (
                         <span>
-                          Elige una categoría para incluirla en sugerencias.
+                          {t(
+                            "Elige una categoría para incluirla en sugerencias.",
+                          )}
                         </span>
                       )}
                     </>
@@ -1300,13 +1339,13 @@ export function Closet({
                   );
                 }}
               >
-                Añadir otra ficha de esta foto
+                {t("Añadir otra ficha de esta foto")}
               </button>
             )}
             {editing && (
               <button type="button" onClick={() => void remove([draft[0]])}>
                 <Trash2 />
-                Eliminar prenda
+                {t("Eliminar prenda")}
               </button>
             )}
           </form>

@@ -1,3 +1,4 @@
+import { spanish, type Translator } from "./translation";
 import type { OutfitPiece } from "./savedOutfits";
 import { outfitIdeas } from "./outfitIdeas";
 import type { Learning } from "./learning";
@@ -162,11 +163,11 @@ export function rankedSwaps(
     .map((candidate) => candidate.item);
 }
 
-export function describe(rule: Rule) {
+export function describe(rule: Rule, t: Translator = spanish) {
   return [
-    ruleKinds(rule).join(" o "),
-    ruleColors(rule).join(" o "),
-    ...(rule.details ?? []),
+    ruleKinds(rule).map(t).join(t(" o ")),
+    ruleColors(rule).map(t).join(t(" o ")),
+    ...(rule.details ?? []).map(t),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -213,8 +214,9 @@ export function suggest(
   request: Request,
   preferences: Gender[] = [],
   learning?: Learning,
+  t?: Translator,
 ) {
-  return recommend(garments, request, preferences, learning);
+  return recommend(garments, request, preferences, learning, undefined, t);
 }
 
 export type OutfitIdea = OutfitPiece[];
@@ -247,6 +249,7 @@ function recommend(
   preferences: Gender[],
   learning?: Learning,
   ideas?: Garment[],
+  t: Translator = spanish,
 ) {
   const { rules, contexts } = request;
   const required = rules.filter((r) => !r.exclude);
@@ -262,9 +265,9 @@ function recommend(
   if (missing)
     return {
       error:
-        "Falta una prenda que cumpla «" +
-        describe(missing) +
-        "». Revisa también las exclusiones.",
+        t("Falta una prenda que cumpla «") +
+        describe(missing, t) +
+        t("». Revisa también las exclusiones."),
     };
 
   const preferOwned = new Set(
@@ -359,7 +362,7 @@ function recommend(
               (!owned.has(item) && preferOwned.has(rule)) ||
               !matches(item, rule),
           );
-          const key = remaining.map(describe).join("|");
+          const key = remaining.map((rule) => describe(rule)).join("|");
           const shortlist = next.get(key) ?? [];
           for (const state of candidates) {
             const items = [...state.items, item];
@@ -432,29 +435,36 @@ function recommend(
               other.every((slot) => slots.includes(slot)),
           ),
       );
-      const list = new Intl.ListFormat("es", { type: "conjunction" });
+      const list = new Intl.ListFormat(t === spanish ? "es" : "en", {
+        type: "conjunction",
+      });
       const [first, ...alternatives] = simplest.map((slots) =>
-        list.format(slots.map((slot) => slotNames[slot])),
+        list.format(slots.map((slot) => t(slotNames[slot]))),
       );
-      const names = [...matched].slice(0, 3).map((name) => "«" + name + "»");
+      const names = [...matched]
+        .slice(0, 3)
+        .map((name) => t("«") + name + t("»"));
       if (matched.size > names.length)
-        names.push(String(matched.size - names.length) + " más");
-      const found = names.length ? "Encontré " + list.format(names) + ". " : "";
+        names.push(String(matched.size - names.length) + t(" más"));
+      const found = names.length
+        ? t("Encontré ") + list.format(names) + ". "
+        : "";
       const option = alternatives.length
-        ? " Otra opción es añadir " + alternatives.join(" o ") + "."
+        ? t(" Otra opción es añadir ") + alternatives.join(t(" o ")) + "."
         : "";
       return {
         error:
           found +
-          "Para completar el conjunto falta " +
+          t("Para completar el conjunto falta ") +
           first +
-          " que encaje con tus filtros." +
+          t(" que encaje con tus filtros.") +
           option,
       };
     }
     return {
-      error:
+      error: t(
         "No se pueden combinar todos los requisitos. Revisa si pides dos prendas del mismo tipo.",
+      ),
     };
   }
   return { items: best };
