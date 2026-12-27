@@ -32,6 +32,7 @@ import { LearningSettings } from "./LearningSettings";
 import { Closet } from "./Closet";
 import type { GarmentMerge } from "./duplicates";
 import { Backup } from "./BackupDialog";
+import { About } from "./About";
 import {
   sampleActive,
   readDraft,
@@ -551,9 +552,9 @@ function Studio({
           undo={undoRemoval}
         />
       )}
-      {!demo && (
-        <footer className={s.notice}>
-          {" "}
+      <footer className={s.notice}>
+        <About />
+        {!demo && (
           <Backup
             data={data}
             update={async (next) => {
@@ -566,8 +567,8 @@ function Studio({
               return true;
             }}
           />
-        </footer>
-      )}
+        )}
+      </footer>
     </>
   );
 }
