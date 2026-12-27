@@ -811,5 +811,22 @@
   "Paleta en ": "Color palette — ",
   "Hay varios estampados. Puedes cambiar uno por una prenda lisa.": "There are several patterns. Try swapping one for a solid color.",
   "El conjunto cumple los filtros. Añade el clima o la ocasión para afinar la propuesta.": "This outfit matches your filters. Add the weather or occasion to refine it.",
-  "N.º ": "No. "
+  "N.º ": "No. ",
+  "¿Descartar los cambios?": "Discard changes?",
+  "Descartar cambios": "Discard changes",
+  "Seguir editando": "Keep editing",
+  "Se perderán los cambios sin guardar. Las prendas ya guardadas se conservarán.": "Unsaved changes will be lost. Items you already saved will stay in your wardrobe.",
+  "Volver": "Back",
+  "Salir": "Exit",
+  "Sin resultados en ": "No results in ",
+  " coincidencia en todo el armario.": " match across your wardrobe.",
+  " coincidencias en todo el armario.": " matches across your wardrobe.",
+  "Prueba a quitar algún filtro.": "Try removing a filter.",
+  "Buscar en todo el armario": "Search all groups",
+  "Buscando en ": "Searching in ",
+  "Restablecer": "Reset",
+  "Nueva condición": "New condition",
+  "Elige una categoría, un color o un detalle para aplicar los filtros.": "Choose a category, color or detail to apply the filters.",
+  "Añadir condición": "Add condition",
+  "Otra opción": "Another look"
 }

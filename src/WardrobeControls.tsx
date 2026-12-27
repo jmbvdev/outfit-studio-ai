@@ -3,6 +3,7 @@ import {
   ArrowDownUp,
   ChevronLeft,
   ChevronRight,
+  X,
   SlidersHorizontal,
 } from "lucide-react";
 import { useMobileLayout } from "./useMobileLayout";
@@ -39,7 +40,19 @@ function GroupTabs({
       const end = list.scrollWidth - list.clientWidth;
       setEdge(end <= 1 ? null : list.scrollLeft >= end - 1 ? "left" : "right");
     };
-    const observer = new ResizeObserver(measure);
+    const reveal = () => {
+      if (!list.clientWidth) return;
+      const active = list.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (active && list.scrollWidth > list.clientWidth) {
+        const bounds = list.getBoundingClientRect();
+        const tab = active.getBoundingClientRect();
+        if (tab.left < bounds.left || tab.right > bounds.right)
+          list.scrollLeft +=
+            tab.left - bounds.left - (bounds.width - tab.width) / 2;
+      }
+      measure();
+    };
+    const observer = new ResizeObserver(reveal);
     observer.observe(list);
     observer.observe(list.firstElementChild!);
     list.addEventListener("scroll", measure);
@@ -47,16 +60,6 @@ function GroupTabs({
       list.removeEventListener("scroll", measure);
       observer.disconnect();
     };
-  }, []);
-  useEffect(() => {
-    const list = rail.current!;
-    const active = list.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!active || list.scrollWidth <= list.clientWidth) return;
-    const bounds = list.getBoundingClientRect();
-    const tab = active.getBoundingClientRect();
-    if (tab.left < bounds.left || tab.right > bounds.right)
-      list.scrollLeft +=
-        tab.left - bounds.left - (bounds.width - tab.width) / 2;
   }, [group, t]);
   function page() {
     const list = rail.current!;
@@ -146,15 +149,61 @@ function FilterFields({ value, change }: FieldsProps) {
   );
 }
 
+type Scope = {
+  group: Group;
+  setGroup: (value: Group) => void;
+  candidates: Garment[];
+  all: Garment[];
+};
+function ScopeHint({
+  group,
+  setGroup,
+  candidates,
+  all,
+  value,
+}: Scope & { value: Filters }) {
+  const t = useTranslator();
+  if (!group || filterGarments(candidates, value).length) return null;
+  const total = filterGarments(all, value).length;
+  return (
+    <div className={s.scopeHint}>
+      <p role="status">
+        {t("Sin resultados en ")}
+        {t(groups.find(([, key]) => key === group)![0])}.{" "}
+        {total
+          ? total +
+            t(
+              total === 1
+                ? " coincidencia en todo el armario."
+                : " coincidencias en todo el armario.",
+            )
+          : t("Prueba a quitar algún filtro.")}
+      </p>
+      {total > 0 && (
+        <button
+          type="button"
+          className={s.trySample}
+          onClick={() => setGroup("")}
+        >
+          {t("Buscar en todo el armario")}
+        </button>
+      )}
+    </div>
+  );
+}
 function FilterSheet({
   value,
   change,
   close,
   candidates,
-}: FieldsProps & { close: () => void; candidates: Garment[] }) {
+  all,
+  group,
+  setGroup,
+}: FieldsProps & Scope & { close: () => void }) {
   const t = useTranslator();
   const [draft, setDraft] = useState(value);
-  const count = filterGarments(candidates, draft).length;
+  const [scope, setScope] = useState(group);
+  const count = filterGarments(scope ? candidates : all, draft).length;
   return (
     <Modal
       title={t("Filtros")}
@@ -162,7 +211,13 @@ function FilterSheet({
       garmentLayout="sheet"
       actions={
         <>
-          <button type="button" onClick={() => setDraft(emptyFilters)}>
+          <button
+            type="button"
+            onClick={() => {
+              setDraft(emptyFilters);
+              setScope("");
+            }}
+          >
             {t("Limpiar")}
           </button>
           <button
@@ -170,6 +225,7 @@ function FilterSheet({
             className={s.primary}
             aria-live="polite"
             onClick={() => {
+              setGroup(scope);
               change(draft);
               close();
             }}
@@ -181,8 +237,32 @@ function FilterSheet({
         </>
       }
     >
+      {scope && (
+        <div className={s.activeFilters}>
+          <button
+            className={s.filterTag}
+            type="button"
+            onClick={() => setScope("")}
+          >
+            {t("Buscando en ")}
+            {t(groups.find(([, key]) => key === scope)![0])}
+            <X aria-hidden="true" />
+          </button>
+        </div>
+      )}
       <FilterFields value={draft} change={setDraft} />
-      {count === 0 && (
+      <ScopeHint
+        group={scope}
+        setGroup={() => {
+          setGroup("");
+          change(draft);
+          close();
+        }}
+        candidates={candidates}
+        all={all}
+        value={draft}
+      />
+      {!scope && count === 0 && (
         <p className={s.filterCount} role="status">
           {t("No hay prendas con estos filtros.")}
         </p>
@@ -200,20 +280,19 @@ export function WardrobeControls({
   change,
   trigger,
   candidates,
-}: FieldsProps & {
-  group: Group;
-  setGroup: (value: Group) => void;
-  order: Order;
-  setOrder: (value: Order) => void;
-  trigger: Ref<HTMLButtonElement>;
-  candidates: Garment[];
-}) {
+  all,
+  count,
+}: FieldsProps &
+  Scope & {
+    count: number;
+    order: Order;
+    setOrder: (value: Order) => void;
+    trigger: Ref<HTMLButtonElement>;
+  }) {
   const t = useTranslator();
   const mobile = useMobileLayout();
   const [expanded, setExpanded] = useState(false);
   const [sheet, setSheet] = useState(false);
-  const count =
-    value.categories.length + value.shades.length + Number(!!value.gender);
   return (
     <>
       <GroupTabs group={group} change={setGroup} />
@@ -244,9 +323,23 @@ export function WardrobeControls({
           </select>
         </label>
       </div>
-      {!mobile && expanded && <FilterFields value={value} change={change} />}
+      {!mobile && expanded && (
+        <>
+          <FilterFields value={value} change={change} />
+          <ScopeHint
+            group={group}
+            setGroup={setGroup}
+            value={value}
+            candidates={candidates}
+            all={all}
+          />
+        </>
+      )}
       {sheet && (
         <FilterSheet
+          group={group}
+          setGroup={setGroup}
+          all={all}
           candidates={candidates}
           value={value}
           change={change}

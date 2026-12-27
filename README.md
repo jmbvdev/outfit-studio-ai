@@ -20,7 +20,7 @@ Mocasines marrones
 Pantalón beige
 ```
 
-Choose **Revisar prendas** to check the thumbnail, name, category and color for each item. Select a row to expand or collapse it. **Más detalles** includes the second color, fit, fabric, size and other optional fields. Edits stay in place when a row closes. If two names conflict, use **Corregir nombre** to jump to the field. The original line stays with each item. Search and filter your saved clothes in **Mi armario**.
+Choose **Revisar prendas** to check the thumbnail, name, category and color for each item. Select a row to expand or collapse it. **Más detalles** includes the second color, fit, fabric, size and other optional fields. Use **Volver** or Escape to revisit the text. Unchanged lines keep your corrections in memory while the form is open, even if you reorder them. Closing the form or reloading the tab ends the review. If two names conflict, use **Corregir nombre** to jump to the field. The original line stays with each item. Search and filter your saved clothes in **Mi armario**.
 
 Photo entries suggest a name from the category, color and confirmed material or cut. For example, a white shirt becomes **Camisa blanca de lino** when you select linen. Typing your own name stops automatic renaming. Older generic names get a more descriptive label in the wardrobe without rewriting the saved record.
 
@@ -32,7 +32,7 @@ Checking and unchecking options keeps the list in place. Reopen the picker to se
 
 The gallery starts with the most recently added batch. You can reverse that order or sort by name or primary color in the current language. Sorting only affects the view. It leaves the wardrobe and its backups in their original order.
 
-The group tabs narrow the current results. For example, with **Camisa** and **Mocasines** selected, **Calzado** shows only loafers. Choose **Todo** to see both categories again. Switching groups preserves the search, colors and other filters.
+The group tabs narrow the current results. For example, with **Camisa** and **Mocasines** selected, **Calzado** shows only loafers. Choose **Todo** to see both categories again. Switching groups preserves the search, colors and other filters. The count includes the active group and search. If the group hides matches, choose **Buscar en todo el armario** to keep the other filters.
 
 In **Crear → Editar filtros**, categories and colors in one rule are alternatives for the same garment. Use separate rules to require separate matches. A garment record keeps one category, a primary and optional secondary color, and can list several materials and cuts. Close a picker to discard unapplied choices.
 
@@ -106,7 +106,7 @@ Under **Preferencias de moda**, choose which collections to prioritize when plan
 
 ## Drafts
 
-The current request, filter corrections, swaps and unsaved name survive navigation and reloads in the same tab using session storage. Saving the outfit or replacing the wardrobe clears the draft. Only saved outfits are included in backups. If you remove **Sol** from “una tarde soleada”, changing the punctuation keeps it off. Change “soleada” to “con sol” or choose **Volver a interpretar el texto** to restore it.
+The current request, filter corrections, swaps and unsaved name survive navigation and reloads in the same tab using session storage. Saving the outfit or replacing the wardrobe clears the draft. Only saved outfits are included in backups. If you remove **Sol** from “una tarde soleada”, changing the punctuation keeps it off. Change “soleada” to “con sol” or choose **Restablecer** in the filter editor to restore it. Open an inclusion or exclusion to edit it. Each new condition needs a category, color or detail before you can apply the filters.
 
 ## Photos
 

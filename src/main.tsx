@@ -274,7 +274,7 @@ function Studio({
             className={s.logo}
             type="button"
             aria-label={t("vesti.ai, ir al armario")}
-            onClick={() => (demo ? leaveDemo() : navigate("Armario"))}
+            onClick={() => navigate("Armario")}
           >
             vesti<span>.ai</span>
           </button>
@@ -308,9 +308,11 @@ function Studio({
               <button
                 type="button"
                 className={s.exitSample}
+                aria-label={t("Salir del ejemplo")}
                 onClick={() => leaveDemo()}
               >
-                {t("Salir del ejemplo")}
+                <span>{t("Salir del ejemplo")}</span>
+                <span>{t("Salir")}</span>
               </button>
             )}
             <button
@@ -324,7 +326,7 @@ function Studio({
               <Globe aria-hidden="true" />
               {target.toUpperCase()}
             </button>
-            {!welcoming && !demo && (
+            {!welcoming && (
               <div className={s.actions}>
                 <button
                   className={s.mobile}
@@ -341,20 +343,26 @@ function Studio({
                     if (!show) setQuery("");
                     navigate(
                       "Armario",
-                      show ? "wardrobe-search" : "wardrobe-title",
+                      show
+                        ? "wardrobe-search"
+                        : demo
+                          ? "sample-title"
+                          : "wardrobe-title",
                     );
                   }}
                 >
                   <Search />
                 </button>
-                <button
-                  aria-label={t("Añadir prendas")}
-                  className={s.add}
-                  onClick={addGarments}
-                >
-                  <Plus />
-                  <span>{t("Añadir prendas")}</span>
-                </button>
+                {!demo && (
+                  <button
+                    aria-label={t("Añadir prendas")}
+                    className={s.add}
+                    onClick={addGarments}
+                  >
+                    <Plus />
+                    <span>{t("Añadir prendas")}</span>
+                  </button>
+                )}
               </div>
             )}
           </div>
