@@ -386,7 +386,7 @@ export function Closet({
       setDraft([]);
   }
   return (
-    <section className={welcome ? s.onboarding : s.closet}>
+    <section className={welcome ? s.onboarding : s.closet} data-panel="Armario">
       {welcome ?? (
         <>
           <div className={s.heading}>

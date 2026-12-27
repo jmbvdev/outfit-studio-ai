@@ -1,16 +1,11 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type Ref,
-} from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import {
   ArrowDownUp,
   ChevronLeft,
   ChevronRight,
   SlidersHorizontal,
 } from "lucide-react";
+import { useMobileLayout } from "./useMobileLayout";
 import { ChoiceField } from "./ChoiceField";
 import { categories, palette } from "./choices";
 import type { Garment } from "./garments";
@@ -27,13 +22,6 @@ import {
   type Order,
 } from "./wardrobeView";
 import s from "./Studio.module.css";
-
-const narrow = window.matchMedia("(max-width: 800px)");
-function subscribe(notify: () => void) {
-  narrow.addEventListener("change", notify);
-  return () => narrow.removeEventListener("change", notify);
-}
-const isNarrow = () => narrow.matches;
 
 function GroupTabs({
   group,
@@ -221,7 +209,7 @@ export function WardrobeControls({
   candidates: Garment[];
 }) {
   const t = useTranslator();
-  const mobile = useSyncExternalStore(subscribe, isNarrow);
+  const mobile = useMobileLayout();
   const [expanded, setExpanded] = useState(false);
   const [sheet, setSheet] = useState(false);
   const count =

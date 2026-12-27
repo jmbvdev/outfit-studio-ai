@@ -654,7 +654,7 @@ export function Planner({
     change({ ...request, rules: request.rules.filter((_, i) => index !== i) });
   }
   return (
-    <section className={s.panel} ref={panel}>
+    <section className={s.panel} ref={panel} data-panel="Crear">
       <div className={s.heading}>
         <button
           className={s.mobile}

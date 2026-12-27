@@ -1502,6 +1502,7 @@ fieldset select,
     display: none;
     width: 100%;
   }
+  .search:focus-within,
   .search[data-show="true"] {
     display: flex;
   }
