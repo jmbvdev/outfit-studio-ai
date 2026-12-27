@@ -38,6 +38,26 @@ export function newDraft(demo = false): Draft {
   return { text, request: interpret(text), applied: demo, name: "" };
 }
 
+// Compare effective filters, ignoring the phrases used to recognize them.
+export function sameFilters(a: Request, b: Request) {
+  const rules = (request: Request) =>
+    request.rules.map((rule) => [
+      rule.exclude,
+      rule.kind,
+      rule.color,
+      rule.otherKinds ?? [],
+      rule.otherColors ?? [],
+      rule.details ?? [],
+    ]);
+  return (
+    a.gender === b.gender &&
+    a.style === b.style &&
+    JSON.stringify([...a.contexts].sort()) ===
+      JSON.stringify([...b.contexts].sort()) &&
+    JSON.stringify(rules(a)) === JSON.stringify(rules(b))
+  );
+}
+
 function validRule(rule: Rule) {
   return (
     typeof rule.exclude === "boolean" &&

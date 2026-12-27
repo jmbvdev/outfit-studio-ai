@@ -22,7 +22,14 @@ import {
 } from "./learning";
 import { reasons } from "./ranking";
 import { genders, type Gender } from "./preferences";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import {
   Bookmark,
   Trash2,
@@ -39,6 +46,7 @@ import {
   resolveChosen,
   reviseText,
   sampleRequest,
+  sameFilters,
   type Draft,
 } from "./draft";
 import { ChoiceField } from "./ChoiceField";
@@ -509,8 +517,20 @@ export function Planner({
   const t = useTranslator();
 
   const { text, request, applied, name } = draft;
-  const removedRules =
-    text.trim() && !request.rules.length ? interpret(text).rules : [];
+  const original = useMemo(() => interpret(text), [text]);
+  const edited = Boolean(text.trim()) && !sameFilters(original, request);
+  const chips = useRef<HTMLDivElement>(null);
+  const focusIndex = useRef<number | "edit" | null>(null);
+  useLayoutEffect(() => {
+    if (focusIndex.current === null) return;
+    const buttons = chips.current?.querySelectorAll("button");
+    if (buttons) {
+      const index =
+        focusIndex.current === "edit" ? buttons.length - 1 : focusIndex.current;
+      buttons[index]?.focus();
+    }
+    focusIndex.current = null;
+  }, [request]);
   const [filters, setFilters] = useState<Request>();
   const [swapping, setSwapping] = useState<Garment>();
   const chosen = resolveChosen(draft, data.garments);
@@ -589,6 +609,13 @@ export function Planner({
     }
   }
   function change(next: Request, apply = false) {
+    const buttons = chips.current?.querySelectorAll("button");
+    if (buttons && !apply) {
+      const index = Array.from(buttons).findIndex(
+        (button) => button === document.activeElement,
+      );
+      if (index >= 0) focusIndex.current = index;
+    }
     setDraft({
       ...draft,
       request: next,
@@ -654,6 +681,7 @@ export function Planner({
       >
         <textarea
           id="request"
+          aria-describedby={edited ? "filter-changes" : undefined}
           aria-label={t("Petición de conjunto")}
           rows={2}
           placeholder={t("Ej. Un conjunto con mi chaqueta azul")}
@@ -679,7 +707,7 @@ export function Planner({
           {t("Preparando el conjunto…")}
         </p>
       )}
-      <div className={s.chips}>
+      <div className={s.chips} ref={chips}>
         {request.rules.map((rule, index) => (
           <button
             key={index}
@@ -737,26 +765,27 @@ export function Planner({
           <SlidersHorizontal />
         </button>
       </div>
-      {removedRules.length > 0 && (
-        <div className={s.proposalGap}>
-          <p>
-            {t("Los filtros de prenda de esta petición están desactivados.")}
-          </p>
-          <button
-            type="button"
-            className={s.trySample}
-            onClick={() => {
-              focusResult.current = applied;
-              startTransition(() =>
-                change({ ...request, rules: removedRules }, applied),
-              );
-            }}
-            disabled={pending}
-          >
-            {t("Restaurar filtros del texto")}
-          </button>
-        </div>
-      )}
+      <div role="status" className={s.filterNotice}>
+        {edited && (
+          <>
+            <span id="filter-changes">
+              {t("Filtros distintos a los del texto.")}
+            </span>
+            <button
+              type="button"
+              className={s.trySample}
+              onClick={() => {
+                if (!applied) focusIndex.current = "edit";
+                focusResult.current = applied;
+                startTransition(() => change(original, applied));
+              }}
+              disabled={pending}
+            >
+              {t("Restaurar filtros del texto")}
+            </button>
+          </>
+        )}
+      </div>
       {draftWarning && (
         <p role="status">
           {t("No se puede conservar el borrador al recargar esta pestaña.")}

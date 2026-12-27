@@ -5,9 +5,17 @@
   font:
     16px/1.4 "DM Sans Variable",
     sans-serif;
-  color: #111;
-  background: #fff;
+  color: var(--ink);
+  background: var(--surface);
+  --ink: #111;
+  --surface: #fff;
+  --muted: #111b;
   --line: #1113;
+  --strong-line: #1118;
+  --dashed-line: #1115;
+  --shadow: #1112;
+  --soft-shadow: #1111;
+  --overlay: #1116;
   --pearl: #f2f2f2;
   --serif: "Instrument Serif", Georgia, serif;
   --pad: clamp(20px, 2.1vw, 38px);
@@ -69,7 +77,7 @@ button svg,
   stroke-width: 1.65;
 }
 :focus-visible {
-  outline: 2px solid #111;
+  outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
 .wrap {
@@ -77,7 +85,7 @@ button svg,
   margin: auto;
 }
 header {
-  background: #fff;
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
 header .wrap {
@@ -155,15 +163,15 @@ nav button[aria-current]:after,
   position: absolute;
   inset: auto 0 0;
   height: 4px;
-  background: #111;
+  background: var(--ink);
 }
 nav button[aria-current]:after {
   bottom: 12px;
 }
 .primary,
 .add {
-  background: #111;
-  color: white;
+  background: var(--ink);
+  color: var(--surface);
   border-radius: 35px;
   font-size: 17px;
   font-weight: 600;
@@ -217,7 +225,7 @@ textarea,
 .prompt {
   border: 1px solid var(--line);
   border-radius: 13px;
-  background: white;
+  background: var(--surface);
   padding: 11px 14px;
 }
 select {
@@ -227,13 +235,13 @@ select {
   min-height: 46px;
   max-width: 100%;
   padding-inline-end: 40px;
-  background: white var(--arrow) right 11px center / 20px no-repeat;
+  background: var(--surface) var(--arrow) right 11px center / 20px no-repeat;
   cursor: pointer;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 select:enabled:hover {
-  border-color: #1118;
+  border-color: var(--strong-line);
 }
 select:disabled {
   cursor: default;
@@ -260,7 +268,7 @@ select:disabled {
     background: var(--chevron) center / contain no-repeat;
   }
   select:open {
-    border-color: #111;
+    border-color: var(--ink);
   }
   select:open::picker-icon {
     rotate: 180deg;
@@ -280,11 +288,11 @@ select:disabled {
     overscroll-behavior: contain;
     border: 1px solid var(--line);
     border-radius: 15px;
-    background: white;
+    background: var(--surface);
     box-shadow:
-      0 8px 28px #1112,
-      0 2px 6px #1111;
-    color: #111;
+      0 8px 28px var(--shadow),
+      0 2px 6px var(--soft-shadow);
+    color: var(--ink);
     font:
       400 16px/1.35 "DM Sans Variable",
       sans-serif;
@@ -297,7 +305,7 @@ select:disabled {
     padding: 9px 11px;
     min-height: 44px;
     border-radius: 9px;
-    color: #111;
+    color: var(--ink);
     font:
       400 16px/1.35 "DM Sans Variable",
       sans-serif;
@@ -370,11 +378,11 @@ select:disabled {
 }
 .search:focus-within,
 .prompt:focus-within {
-  box-shadow: 0 0 0 1px #111;
+  box-shadow: 0 0 0 1px var(--ink);
 }
 .search input::placeholder,
 textarea::placeholder {
-  color: #111b;
+  color: var(--muted);
 }
 .tabs {
   min-height: 52px;
@@ -445,8 +453,8 @@ textarea::placeholder {
   border-radius: 20px;
   min-width: 22px;
   padding: 3px 6px;
-  background: #111;
-  color: white;
+  background: var(--ink);
+  color: var(--surface);
 }
 .sort {
   position: relative;
@@ -503,7 +511,7 @@ textarea::placeholder {
   height: 15px;
   flex: none;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1px #1113;
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .filterTag svg {
   width: 17px;
@@ -626,7 +634,7 @@ textarea::placeholder {
   content: "";
   position: absolute;
   inset: 0;
-  border: 2px solid #111;
+  border: 2px solid var(--ink);
   border-radius: inherit;
   opacity: 0;
 }
@@ -636,8 +644,8 @@ textarea::placeholder {
   inset-inline-end: 8px;
   display: grid;
   place-items: center;
-  background: #111;
-  color: white;
+  background: var(--ink);
+  color: var(--surface);
   width: 26px;
   height: 26px;
   border-radius: 50%;
@@ -665,7 +673,7 @@ textarea::placeholder {
   text-align: center;
 }
 .pair label:has(:focus-visible) .picture {
-  outline: 2px solid #111;
+  outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
 .pair .picture {
@@ -693,7 +701,7 @@ textarea::placeholder {
   width: 20px;
   height: 20px;
   margin: 0;
-  accent-color: #111;
+  accent-color: var(--ink);
 }
 .intakeMatch {
   gap: 10px;
@@ -828,7 +836,7 @@ button.card:hover:not(:disabled) {
 .picture img,
 .composition img,
 .current img {
-  filter: drop-shadow(0 6px 5px #1112);
+  filter: drop-shadow(0 6px 5px var(--shadow));
 }
 .tint {
   mask-size: contain;
@@ -864,7 +872,7 @@ button.card:hover:not(:disabled) {
   align-items: center;
   gap: 10px;
   padding-block: 10px;
-  background: white;
+  background: var(--surface);
   z-index: 3;
 }
 .proposalActions button {
@@ -949,13 +957,27 @@ dialog > .row > button,
 .prompt button,
 .options .card > svg {
   border-radius: 50%;
-  background: #111;
-  color: white;
+  background: var(--ink);
+  color: var(--surface);
   padding: 9px;
 }
 .prompt button svg {
   width: 19px;
   height: 19px;
+}
+.filterNotice:not(:empty) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin: -8px 0 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.filterNotice button {
+  padding-inline: 0;
+  color: var(--ink);
+  font-size: inherit;
 }
 .chips {
   gap: 8px;
@@ -979,7 +1001,7 @@ dialog > .row > button,
 }
 .chips button:last-child {
   padding: 7px;
-  background: white;
+  background: var(--surface);
   margin-left: auto;
 }
 .panel p {
@@ -1047,8 +1069,8 @@ dialog > .row > button,
   right: 4%;
   top: 12%;
   border-radius: 50%;
-  background: white;
-  box-shadow: 0 3px 14px #1113;
+  background: var(--surface);
+  box-shadow: 0 3px 14px var(--line);
   padding: 10px;
   z-index: 2;
 }
@@ -1084,14 +1106,15 @@ dialog > .row > button,
   font-size: 14px;
   justify-content: center;
   padding: 16px 0;
-  color: #111b;
+  color: var(--muted);
 }
 .notice > button {
+  min-height: 44px;
   text-decoration: underline;
   padding: 4px;
 }
 dialog {
-  background: white;
+  background: var(--surface);
   color: inherit;
   width: min(94%, 580px);
   border: 0;
@@ -1101,13 +1124,13 @@ dialog {
   overflow-wrap: anywhere;
 }
 dialog::backdrop {
-  background: #1116;
+  background: var(--overlay);
 }
 dialog > .row,
 .footer {
   position: sticky;
   top: 0;
-  background: white;
+  background: var(--surface);
   z-index: 3;
   padding: 18px 0;
 }
@@ -1190,7 +1213,7 @@ fieldset {
 legend,
 fieldset span {
   max-width: 100%;
-  color: #111b;
+  color: var(--muted);
   font-size: 14px;
   padding-right: 10px;
 }
@@ -1295,7 +1318,7 @@ fieldset select,
   padding: 5px;
 }
 .options .card[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 2px #111;
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 .saved article {
   position: relative;
@@ -1366,7 +1389,7 @@ fieldset select,
     z-index: 5;
     height: var(--mobile-nav-height);
     padding-bottom: env(safe-area-inset-bottom);
-    background: white;
+    background: var(--surface);
     border-top: 1px solid var(--line);
     justify-content: space-around;
   }
@@ -1383,8 +1406,8 @@ fieldset select,
     display: flex;
   }
   .add {
-    background: white;
-    color: #111;
+    background: var(--surface);
+    color: var(--ink);
     min-width: 44px;
     min-height: 44px;
     padding: 6px;
@@ -1474,8 +1497,8 @@ fieldset select,
     outline-offset: -2px;
   }
   .scrollGroups {
-    box-shadow: -10px 0 10px -5px white;
-    background: white;
+    box-shadow: -10px 0 10px -5px var(--surface);
+    background: var(--surface);
   }
   .tools {
     margin: 2px 0 8px;
@@ -1657,7 +1680,7 @@ fieldset select,
 .list input[type="checkbox"] {
   width: 22px;
   height: 22px;
-  accent-color: #111;
+  accent-color: var(--ink);
 }
 
 .methods {
@@ -1672,7 +1695,7 @@ fieldset select,
   border-bottom: 2px solid transparent;
 }
 .methods [aria-pressed="true"] {
-  border-color: #111;
+  border-color: var(--ink);
   font-weight: 600;
 }
 .preview {
@@ -1764,7 +1787,7 @@ fieldset .reviewSelection {
   width: 19px;
   height: 19px;
   padding: 0;
-  accent-color: #111;
+  accent-color: var(--ink);
   margin: 0;
 }
 .includeItem + details > summary {
@@ -1820,7 +1843,7 @@ fieldset .reviewSelection {
   padding: 5px;
 }
 .references button[aria-pressed="true"] {
-  border-color: var(--ink, #111);
+  border-color: var(--ink);
 }
 .shirtCuts button {
   display: grid;
@@ -1860,14 +1883,14 @@ fieldset .reviewSelection {
 .reviewSelection input {
   width: auto;
   margin: 0;
-  accent-color: #111;
+  accent-color: var(--ink);
 }
 .photoReview p,
 .reviewNote,
 .detailSuggestions p {
   margin: 0;
   font-size: 14px;
-  color: #111b;
+  color: var(--muted);
 }
 .detailSuggestions p {
   flex-basis: 100%;
@@ -1879,8 +1902,8 @@ fieldset .reviewSelection {
   border-radius: 999px;
 }
 .detailSuggestions button[aria-pressed="true"] {
-  background: #111;
-  color: #fff;
+  background: var(--ink);
+  color: var(--surface);
 }
 .list label.upload,
 .list button.upload {
@@ -1897,7 +1920,7 @@ fieldset .reviewSelection {
   cursor: pointer;
 }
 .upload:focus-within {
-  outline: 2px solid #111;
+  outline: 2px solid var(--ink);
 }
 .upload input {
   position: absolute;
@@ -1917,7 +1940,7 @@ fieldset .reviewSelection {
   width: 100%;
   max-height: min(60dvh, 100dvh - 280px, 550px);
   object-fit: contain;
-  background: #111;
+  background: var(--ink);
   border-radius: 14px;
 }
 .cameraActions {
@@ -2097,8 +2120,8 @@ fieldset .reviewSelection {
   inset: 8px auto auto 8px;
   transform: translateY(-150%);
   z-index: 20;
-  background: #111;
-  color: #fff;
+  background: var(--ink);
+  color: var(--surface);
   padding: 10px 16px;
   border-radius: 6px;
 }
@@ -2187,10 +2210,10 @@ fieldset .reviewSelection {
 }
 .cropFrame span {
   position: absolute;
-  border: 2px solid #fff;
+  border: 2px solid var(--surface);
   box-shadow:
-    0 0 0 1000px #1118,
-    inset 0 0 0 1px #1116;
+    0 0 0 1000px var(--strong-line),
+    inset 0 0 0 1px var(--overlay);
   pointer-events: none;
 }
 .cropControls {
@@ -2223,7 +2246,7 @@ fieldset .reviewSelection {
   margin: 0;
   padding: 0;
   cursor: pointer;
-  accent-color: #111;
+  accent-color: var(--ink);
 }
 @media (min-width: 801px) {
   .cropFrame img {
@@ -2285,8 +2308,8 @@ fieldset .reviewSelection {
 }
 .guidedModes button[aria-pressed="true"],
 .guidedChoices button[aria-pressed="true"] {
-  border-color: #111;
-  box-shadow: inset 0 0 0 1px #111;
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
 }
 .guidedSource {
   display: block;
@@ -2315,20 +2338,20 @@ fieldset .reviewSelection {
   line-height: 1;
   width: 18px;
   height: 18px;
-  background: #111;
-  color: #fff;
-  border: 2px solid #fff;
+  background: var(--ink);
+  color: var(--surface);
+  border: 2px solid var(--surface);
   border-radius: 50%;
 }
 .guidedPoint[data-kind="remove"] {
-  background: #fff;
-  color: #111;
-  border-color: #111;
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--ink);
 }
 .guidedCursor {
   display: none;
   background: transparent;
-  box-shadow: 0 0 0 1px #111;
+  box-shadow: 0 0 0 1px var(--ink);
 }
 .guidedSource:focus-visible .guidedCursor {
   display: block;
@@ -2399,8 +2422,8 @@ fieldset .reviewSelection {
 .ideaPiece {
   display: grid;
   min-width: 0;
-  background: #fff;
-  border: 1px dashed #1115;
+  background: var(--surface);
+  border: 1px dashed var(--dashed-line);
   border-radius: 12px;
   overflow: hidden;
 }
