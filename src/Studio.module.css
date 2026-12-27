@@ -38,7 +38,8 @@ header .wrap,
 .prompt,
 .chips,
 .tabs,
-.tabs > div,
+.tabList,
+.tools,
 .notice {
   display: flex;
   align-items: center;
@@ -377,9 +378,12 @@ textarea::placeholder {
 .tabs {
   min-height: 52px;
   border-bottom: 1px solid var(--line);
-  margin-bottom: 20px;
 }
-.tabs > div {
+.tabRail {
+  min-width: 0;
+  flex: 1;
+}
+.tabList {
   flex-wrap: wrap;
   gap: 0 clamp(10px, 1.2vw, 22px);
 }
@@ -391,19 +395,86 @@ textarea::placeholder {
   padding: 0 2px;
   font-size: clamp(14px, 1.18vw, 18px);
 }
-.tabs > button svg,
 .panel .heading svg {
   width: 27px;
   height: 27px;
+}
+.wardrobeTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 4px 16px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.itemCount,
+.filterCount {
+  color: #555;
+  font-size: 14px;
+}
+.tools {
+  margin: 4px 0 10px;
+  justify-content: space-between;
+}
+.tools button,
+.tools select {
+  min-height: 44px;
+  gap: 7px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 550;
+}
+.tools select {
+  border: none;
+  background-position: right center;
+  padding-inline: 26px 24px;
+}
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  .tools select {
+    padding-right: 0;
+    field-sizing: content;
+  }
+}
+.tools svg,
+.scrollGroups svg {
+  width: 19px;
+  height: 19px;
+}
+.tools button span {
+  font-size: 13px;
+  border-radius: 20px;
+  min-width: 22px;
+  padding: 3px 6px;
+  background: #111;
+  color: white;
+}
+.sort {
+  position: relative;
+  min-width: 0;
+}
+.sort > svg {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 .filters {
   flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 16px;
+  align-items: end;
 }
-.filters select,
-.filters > [aria-haspopup] {
-  flex: 1 1 150px;
+.filters label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  flex: 1 1 145px;
+}
+.filters select {
+  font-size: 16px;
+  font-weight: 400;
+  width: 100%;
 }
 .activeFilters {
   display: flex;
@@ -445,6 +516,19 @@ textarea::placeholder {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(9px, 1vw, 18px);
+}
+.closet .gallery .card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+}
+.closet .gallery .picture {
+  flex: none;
+  min-height: 0;
+  contain: size;
+  padding: 6%;
 }
 .photoComparison {
   display: flex;
@@ -1176,7 +1260,7 @@ fieldset select,
   min-width: 0;
 }
 @media (max-width: 980px) {
-  .tabs > div {
+  .tabList {
     gap: 12px;
   }
   .tabs button {
@@ -1275,6 +1359,15 @@ fieldset select,
     flex-wrap: wrap;
     margin-bottom: 10px;
   }
+  .wardrobeTitle {
+    width: 100%;
+    justify-content: space-between;
+    align-items: center;
+    column-gap: 8px;
+  }
+  .heading .sample {
+    font-size: clamp(29px, 9.5vw, 36px);
+  }
   .search {
     display: none;
     width: 100%;
@@ -1286,6 +1379,9 @@ fieldset select,
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
+  .closet .gallery {
+    gap: 12px 10px;
+  }
   .card {
     border-radius: 11px;
   }
@@ -1295,20 +1391,45 @@ fieldset select,
   }
   .tabs {
     min-height: 44px;
-    margin-bottom: 14px;
+    gap: 0;
   }
-  .tabs > div {
-    flex: 1;
-    justify-content: flex-start;
-    gap: 0 12px;
+  .tabRail {
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+    scroll-padding-inline: 8px;
   }
-
+  .tabList {
+    width: max-content;
+    flex-wrap: nowrap;
+    gap: 14px;
+  }
   .tabs button {
-    font-size: clamp(13px, 3.65vw, 16px);
+    font-size: 15px;
     padding: 0 2px;
   }
-  .tabs > button svg {
-    width: 21px;
+  .tabList button:focus-visible {
+    outline-offset: -2px;
+  }
+  .scrollGroups {
+    box-shadow: -10px 0 10px -5px white;
+    background: white;
+  }
+  .tools {
+    margin: 2px 0 8px;
+  }
+  .tools select {
+    font-size: 16px;
+  }
+  .activeFilters {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .filterTag,
+  .clearFilters {
+    font-size: 14px;
+    gap: 6px;
+    padding-inline: 10px;
   }
   .panel {
     position: static;
@@ -1368,6 +1489,25 @@ fieldset select,
     max-height: 100dvh;
     margin: 0;
     border-radius: 0;
+  }
+  dialog.garmentDialog[data-sheet][open] {
+    inset: auto 0 0;
+    margin: 0 auto;
+    height: auto;
+    max-height: calc(100dvh - env(safe-area-inset-top) - 12px);
+    max-width: 540px;
+    border-radius: 22px 22px 0 0;
+  }
+  .garmentDialog[data-sheet] > .row {
+    padding-block: 12px;
+  }
+  .garmentDialog[data-sheet] .filters {
+    display: grid;
+    gap: 16px;
+    margin: 4px 0 12px;
+  }
+  .filterCount {
+    margin: 0;
   }
   .garmentDialog > .row,
   .garmentDialogBody,
@@ -1856,6 +1996,8 @@ fieldset .reviewSelection {
   }
   .demoBar {
     margin-bottom: 14px;
+    column-gap: 4px;
+    padding-inline: 8px;
   }
 }
 

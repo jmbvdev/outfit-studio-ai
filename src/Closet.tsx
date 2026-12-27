@@ -36,22 +36,22 @@ import {
   ChevronDown,
   ChevronRight,
   Search,
-  SlidersHorizontal,
   Trash2,
   X,
 } from "lucide-react";
+import { colors, parseGarment, type Garment } from "./garments";
+import { WardrobeControls } from "./WardrobeControls";
 import {
-  colors,
-  kinds,
-  type Kind,
-  type Color,
-  searchWardrobe,
-  parseGarment,
-  type Garment,
-} from "./garments";
-import { matchesChoices } from "./filters";
+  emptyFilters,
+  groups,
+  filterGarments,
+  searchGroup,
+  orderGarments,
+  type Order,
+  type Group,
+} from "./wardrobeView";
 import { ChoiceField } from "./ChoiceField";
-import { categories, palette } from "./choices";
+import { palette } from "./choices";
 import { needsCategoryConfirmation } from "./catalogReference";
 
 import { Photo } from "./Catalog";
@@ -89,15 +89,6 @@ type Props = ScreenProps & {
   query: string;
   setQuery: (value: string) => void;
 };
-const groups = [
-  ["Todo", ""],
-  ["Tops", "top"],
-  ["Pantalones y faldas", "bottom"],
-  ["Calzado", "shoes"],
-  ["Abrigos", "outer"],
-  ["Vestidos y monos", "dress"],
-  ["Accesorios", "extra"],
-];
 export function Closet({
   data,
   update,
@@ -120,12 +111,11 @@ export function Closet({
   const [text, setText] = useState("");
   const [draft, setDraft] = useState<ReviewGarment[]>([]);
   const [savedInBatch, setSavedInBatch] = useState(0);
-  const [gender, setGender] = useState("");
   const [settings, setSettings] = useState(false);
-  const [selectedKinds, setKinds] = useState<Kind[]>([]);
-  const [group, setGroup] = useState("");
-  const [selectedColors, setColors] = useState<Color[]>([]);
-  const [filters, setFilters] = useState(false);
+  const [group, setGroup] = useState<Group>("");
+  const [filters, setFilters] = useState(emptyFilters);
+  const { categories: selectedKinds, shades: selectedColors, gender } = filters;
+  const [order, setOrder] = useState<Order>("recent");
   const filterToggle = useRef<HTMLButtonElement>(null);
   const [stack, setStack] = useState<Garment[]>();
   const [reviewDuplicates, setReviewDuplicates] = useState(false);
@@ -188,16 +178,14 @@ export function Closet({
   }
   const searchTerm = useDeferredValue(query.trim());
   const searching = query.trim() !== searchTerm;
-  const filtered = useMemo(() => {
-    const matchesSearch = searchWardrobe(searchTerm);
-    return data.garments.filter(
-      (item) =>
-        (!gender || (item.gender ?? "unknown") === gender) &&
-        (!group || group === kinds[item.kind][0]) &&
-        matchesChoices(item, selectedKinds, selectedColors) &&
-        matchesSearch(item),
-    );
-  }, [searchTerm, data.garments, gender, group, selectedKinds, selectedColors]);
+  const candidates = useMemo(
+    () => searchGroup(data.garments, group, searchTerm),
+    [data.garments, group, searchTerm],
+  );
+  const filtered = useMemo(
+    () => filterGarments(candidates, filters),
+    [candidates, filters],
+  );
   const activeFilters: {
     key: string;
     label: string;
@@ -217,7 +205,11 @@ export function Closet({
     activeFilters.push({
       key: "kind-" + kind,
       label: t(kind),
-      remove: () => setKinds(selectedKinds.filter((value) => value !== kind)),
+      remove: () =>
+        setFilters({
+          ...filters,
+          categories: selectedKinds.filter((value) => value !== kind),
+        }),
     });
   }
   for (const color of selectedColors) {
@@ -226,14 +218,17 @@ export function Closet({
       label: t(color),
       swatch: colors[color][0],
       remove: () =>
-        setColors(selectedColors.filter((value) => value !== color)),
+        setFilters({
+          ...filters,
+          shades: selectedColors.filter((value) => value !== color),
+        }),
     });
   }
   if (gender)
     activeFilters.push({
       key: "gender",
       label: gender === "unknown" ? t("Sin clasificar") : t(gender),
-      remove: () => setGender(""),
+      remove: () => setFilters({ ...filters, gender: "" }),
     });
   if (query.trim())
     activeFilters.push({
@@ -245,16 +240,14 @@ export function Closet({
     () => wardrobeDisplay(data.garments, t),
     [data.garments, t],
   );
-  const rows = useMemo(
-    () => (demo ? filtered.map((item) => [item]) : photoStacks(filtered)),
-    [filtered, demo],
-  );
+  const rows = useMemo(() => {
+    const ordered = orderGarments(filtered, order, t, demo);
+    return demo ? ordered.map((item) => [item]) : photoStacks(ordered);
+  }, [filtered, order, t, demo]);
   const pairs = useMemo(() => (demo ? [] : comparisons(data)), [data, demo]);
   function resetFilters() {
-    setGender("");
+    setFilters(emptyFilters);
     setQuery("");
-    setKinds([]);
-    setColors([]);
     setGroup("");
   }
   function change(id: string, patch: Partial<ReviewGarment>) {
@@ -391,13 +384,23 @@ export function Closet({
       {welcome ?? (
         <>
           <div className={s.heading}>
-            <h1
-              id={demo ? "sample-title" : "wardrobe-title"}
-              tabIndex={-1}
-              className={demo ? s.sample : undefined}
-            >
-              {demo ? t("Armario de ejemplo") : t("Mi armario")}
-            </h1>
+            <div className={s.wardrobeTitle}>
+              <h1
+                id={demo ? "sample-title" : "wardrobe-title"}
+                tabIndex={-1}
+                className={demo ? s.sample : undefined}
+              >
+                {demo ? t("Armario de ejemplo") : t("Mi armario")}
+              </h1>
+              <span className={s.itemCount} role="status" aria-atomic="true">
+                {searching
+                  ? t("Buscando prendas…")
+                  : activeFilters.length
+                    ? filtered.length + t(" de ") + data.garments.length
+                    : data.garments.length +
+                      t(data.garments.length === 1 ? " prenda" : " prendas")}
+              </span>
+            </div>
             <div
               className={s.search}
               data-show={search || !!query}
@@ -436,62 +439,16 @@ export function Closet({
               </button>
             </div>
           </div>
-          <div className={s.tabs}>
-            <div role="group" aria-label={t("Grupos de prendas")}>
-              {groups.map(([name, slot]) => (
-                <button
-                  key={name}
-                  aria-pressed={group === slot}
-                  onClick={() => setGroup(slot)}
-                >
-                  {t(name)}
-                </button>
-              ))}
-            </div>
-            <button
-              ref={filterToggle}
-              aria-label={t("Más filtros")}
-              aria-expanded={filters}
-              onClick={() => setFilters(!filters)}
-            >
-              <SlidersHorizontal />
-            </button>
-          </div>
-          {filters && (
-            <div className={s.filters}>
-              <ChoiceField
-                label={t("Filtrar por categoría")}
-                placeholder={t("Categoría")}
-                showPlaceholder
-                choices={categories}
-                selected={selectedKinds}
-                multiple
-                onChange={setKinds}
-              />
-              <ChoiceField
-                label={t("Filtrar por color")}
-                placeholder={t("Color")}
-                showPlaceholder
-                choices={palette}
-                selected={selectedColors}
-                multiple
-                onChange={setColors}
-              />
-              <select
-                aria-label={t("Filtrar por moda")}
-                value={gender}
-                onChange={(e) => setGender(e.target.value)}
-              >
-                <option value="">{t("Toda la moda")}</option>
-                {genders.map((g) => (
-                  <option key={g} value={g}>
-                    {t(g)}
-                  </option>
-                ))}
-                <option value="unknown">{t("Sin clasificar")}</option>
-              </select>
-            </div>
-          )}
+          <WardrobeControls
+            group={group}
+            setGroup={setGroup}
+            value={filters}
+            change={setFilters}
+            order={order}
+            setOrder={setOrder}
+            trigger={filterToggle}
+            candidates={candidates}
+          />
           {activeFilters.length > 0 && (
             <div
               className={s.activeFilters}
@@ -537,16 +494,6 @@ export function Closet({
               )}
             </div>
           )}
-          <p role="status" className={s.searchStatus}>
-            {searching
-              ? t("Buscando prendas…")
-              : activeFilters.length
-                ? filtered.length +
-                  (filtered.length === 1
-                    ? t(" prenda encontrada")
-                    : t(" prendas encontradas"))
-                : ""}
-          </p>
           {pairs.length > 0 && (
             <button
               type="button"
