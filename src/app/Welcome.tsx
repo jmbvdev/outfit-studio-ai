@@ -24,7 +24,12 @@ export function Welcome({
           )}
         </p>
         <div className={s.welcomeActions}>
-          <button className={s.primary} type="button" onClick={add}>
+          <button
+            id="welcome-add"
+            className={s.primary}
+            type="button"
+            onClick={add}
+          >
             {t("Añadir mis prendas")}
           </button>
           <button className={s.trySample} type="button" onClick={explore}>
