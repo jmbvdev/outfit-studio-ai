@@ -89,10 +89,12 @@ function UndoNotice({
   action,
   undo,
   dismiss,
+  dismissAndFocus,
 }: {
   action: Deletion;
   undo: () => Promise<boolean>;
   dismiss: () => void;
+  dismissAndFocus: () => void;
 }) {
   const t = useTranslator();
   const [waiting, setWaiting] = useState(false);
@@ -139,7 +141,7 @@ function UndoNotice({
       <button
         type="button"
         disabled={waiting}
-        onClick={dismiss}
+        onClick={dismissAndFocus}
         aria-label={t("Cerrar aviso")}
       >
         <X size={18} />
@@ -307,20 +309,22 @@ function Studio({
       return saved;
     });
   }
+  function focusAfterRemoval() {
+    const target =
+      page === "Guardados"
+        ? "saved-title"
+        : page === "Crear"
+          ? "request"
+          : "wardrobe-title";
+    requestAnimationFrame(() => {
+      (document.getElementById(target) ?? document.getElementById("contenido"))
+        ?.focus();
+    });
+  }
   async function undoRemoval() {
     const previous = removed && recover(removed, record.revision);
     if (!previous || !(await update(previous))) return false;
-    requestAnimationFrame(() =>
-      document
-        .getElementById(
-          page === "Guardados"
-            ? "saved-title"
-            : page === "Crear"
-              ? "request"
-              : "wardrobe-title",
-        )
-        ?.focus(),
-    );
+    focusAfterRemoval();
     return true;
   }
   async function resolvePair(next: Wardrobe, merge?: GarmentMerge) {
@@ -550,6 +554,10 @@ function Studio({
           key={removed.revision}
           action={removed}
           dismiss={dismissRemoval}
+          dismissAndFocus={() => {
+            dismissRemoval();
+            focusAfterRemoval();
+          }}
           undo={undoRemoval}
         />
       )}
