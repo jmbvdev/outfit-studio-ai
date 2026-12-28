@@ -1,5 +1,5 @@
 import { useTranslator } from "./language";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { findChoices, type Choice } from "./choices";
@@ -41,6 +41,18 @@ export function ChoiceField<T extends string>(props: Props<T>) {
       choices.find((choice) => choice.value === value)?.label ?? value;
     return label === value ? t(label) : label;
   });
+  const visible = props.showPlaceholder
+    ? placeholder
+    : (names[0] ?? placeholder);
+  const count =
+    !props.showPlaceholder && names.length > 1
+      ? "+" + (names.length - 1)
+      : undefined;
+  const visibleName = count ? visible + " " + count : visible;
+  const accessibleName = [
+    ...new Set([label, visibleName]),
+    ...names.filter((name) => name !== visible && name !== label),
+  ].join(", ");
   return (
     <>
       <button
@@ -51,14 +63,12 @@ export function ChoiceField<T extends string>(props: Props<T>) {
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-describedby={describedBy}
-        aria-label={names.length ? label + ", " + names.join(", ") : label}
+        aria-label={accessibleName}
         onClick={() => setOpen(true)}
       >
         {!props.showPlaceholder && <Swatch color={first?.swatch} />}
-        <b>{props.showPlaceholder ? placeholder : (names[0] ?? placeholder)}</b>
-        {!props.showPlaceholder && selected.length > 1 && (
-          <small>+{selected.length - 1}</small>
-        )}
+        <b>{visible}</b>
+        {count && <small>{count}</small>}
         <ChevronDown aria-hidden="true" />
       </button>
       {open &&
@@ -82,6 +92,7 @@ function ChoiceDialog<T extends string>({
 }: Props<T> & { close: () => void }) {
   const t = useTranslator();
 
+  const keyboardHelp = useId();
   const [query, setQuery] = useState("");
   const [pending, setPending] = useState(selected);
   const input = useRef<HTMLInputElement>(null);
@@ -130,6 +141,7 @@ function ChoiceDialog<T extends string>({
           <input
             ref={input}
             aria-label={t("Buscar opciones")}
+            aria-describedby={keyboardHelp}
             type="search"
             value={query}
             placeholder={t("Buscar…")}
@@ -140,11 +152,15 @@ function ChoiceDialog<T extends string>({
             }}
           />
         </div>
+        <p id={keyboardHelp} className={s.keyboardHelp}>
+          {t("Usa las flechas arriba y abajo para recorrer las opciones.")}
+        </p>
         <div
           className={s.results}
           ref={list}
           role="group"
           aria-label={t("Opciones")}
+          aria-describedby={keyboardHelp}
         >
           {!matches.length && (
             <p role="status">
