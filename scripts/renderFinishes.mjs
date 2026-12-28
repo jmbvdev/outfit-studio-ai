@@ -2,7 +2,7 @@
 // luminance maps are blended with the selected color in Catalog.tsx.
 import { Buffer } from "node:buffer";
 import { createRequire } from "node:module";
-import { finishes } from "../src/catalogFinishes.ts";
+import { finishes } from "../src/catalog/catalogFinishes.ts";
 
 const sharp = createRequire(import.meta.url)("sharp");
 const path = (id) => "public/catalog/base-" + id + ".webp";
