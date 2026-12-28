@@ -7,25 +7,28 @@ import type { ScreenProps } from "./Closet";
 import type { Wardrobe } from "./storage";
 import s from "./Studio.module.css";
 
-const maxBackupBytes = 128 * 1024 * 1024;
+const largeBackupBytes = 128 * 1024 * 1024;
 
 export function Backup({ data, update }: ScreenProps) {
   const t = useTranslator();
   const summaryId = useId();
+  const fileInput = useRef<HTMLInputElement>(null);
   const reviewRequest = useRef<AbortController | null>(null);
 
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<Wardrobe>();
-  const [error, setError] = useState<"invalid" | "large">();
+  const [error, setError] = useState(false);
+  const [largeFile, setLargeFile] = useState<File>();
   const [busy, setBusy] = useState<"review" | "restore">();
 
-  async function review(file: File) {
+  function choose(file: File) {
     setPreview(undefined);
-    setError(undefined);
-    if (file.size > maxBackupBytes) {
-      setError("large");
-      return;
-    }
+    setError(false);
+    if (file.size > largeBackupBytes) setLargeFile(file);
+    else void review(file);
+  }
+  async function review(file: File) {
+    setLargeFile(undefined);
     const request = new AbortController();
     reviewRequest.current = request;
     setBusy("review");
@@ -44,7 +47,7 @@ export function Backup({ data, update }: ScreenProps) {
       }
       setPreview(backup);
     } catch {
-      if (!request.signal.aborted) setError("invalid");
+      if (!request.signal.aborted) setError(true);
     } finally {
       if (reviewRequest.current === request) {
         reviewRequest.current = null;
@@ -56,7 +59,8 @@ export function Backup({ data, update }: ScreenProps) {
     reviewRequest.current?.abort();
     reviewRequest.current = null;
     setPreview(undefined);
-    setError(undefined);
+    setError(false);
+    setLargeFile(undefined);
     setBusy(undefined);
     setOpen(false);
   }
@@ -98,6 +102,7 @@ export function Backup({ data, update }: ScreenProps) {
             <label>
               {t("Importar copia JSON")}
               <input
+                ref={fileInput}
                 type="file"
                 accept=".json,application/json"
                 aria-disabled={!!busy}
@@ -106,7 +111,7 @@ export function Backup({ data, update }: ScreenProps) {
                 }}
                 onChange={(event) => {
                   const file = event.target.files?.[0];
-                  if (file && !busy) void review(file);
+                  if (file && !busy) choose(file);
                   event.target.value = "";
                 }}
               />
@@ -119,12 +124,15 @@ export function Backup({ data, update }: ScreenProps) {
             )}
             {error && (
               <p role="alert">
-                {error === "large"
-                  ? t("La copia supera el límite de 128 MiB.")
-                  : t("La copia no es válida. Tu armario sigue intacto.")}
+                {t("La copia no es válida. Tu armario sigue intacto.")}
               </p>
             )}
             <div role="status" aria-atomic="true">
+              {largeFile && (
+                <p id={summaryId}>
+                  {t("La copia supera los 128 MiB y puede tardar en abrirse.")}
+                </p>
+              )}
               {preview && (
                 <p id={summaryId}>
                   {t("Se reemplazará todo el armario actual por")}{" "}
@@ -136,6 +144,18 @@ export function Backup({ data, update }: ScreenProps) {
                 </p>
               )}
             </div>
+            {largeFile && (
+              <button
+                type="button"
+                aria-describedby={summaryId}
+                onClick={() => {
+                  fileInput.current?.focus();
+                  void review(largeFile);
+                }}
+              >
+                {t("Revisar copia grande")}
+              </button>
+            )}
             {preview && (
               <>
                 <button
