@@ -210,7 +210,10 @@ function Studio({
     setDraftWarning(!writeDraft(next, sample));
   }
   const welcoming =
-    !demo && !record.data.garments.length && !record.data.outfits.length;
+    !demo &&
+    !adding &&
+    !record.data.garments.length &&
+    !record.data.outfits.length;
   const data = demo ? { garments: sampleGarments, outfits: [] } : record.data;
   function enterDemo() {
     setRemoved(undefined);
@@ -223,7 +226,12 @@ function Studio({
     setPreview(false);
     setAdding(add);
     changeDraft(readDraft(false), false);
-    navigate("Armario", add ? undefined : "welcome-title");
+    if (add) {
+      setPage("Armario");
+      window.scrollTo(0, 0);
+    } else {
+      navigate("Armario", "welcome-title");
+    }
   }
   function navigate(next: string, heading?: string) {
     setPage(next);
@@ -371,8 +379,10 @@ function Studio({
           <button
             className={s.logo}
             type="button"
-            aria-label={t("vesti.ai, ir al armario")}
-            onClick={() => navigate("Armario")}
+            aria-label={t(
+              demo ? "vesti.ai, salir del ejemplo" : "vesti.ai, ir al armario",
+            )}
+            onClick={() => (demo ? leaveDemo() : navigate("Armario"))}
           >
             vesti<span>.ai</span>
           </button>

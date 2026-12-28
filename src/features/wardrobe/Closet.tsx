@@ -740,6 +740,13 @@ export function Closet({
               clearText();
               setPhotograph(false);
               setAdding(false);
+              if (!data.garments.length && !data.outfits.length) {
+                requestAnimationFrame(() =>
+                  document
+                    .getElementById("welcome-add")
+                    ?.focus({ preventScroll: true }),
+                );
+              }
             })
           }
         >
@@ -1326,7 +1333,6 @@ export function Closet({
             removing.length === 1 ? "Eliminar prenda" : "Eliminar prendas",
           )}
           describedBy={removalDescription}
-          actionsClassName={s.removeGarmentActions}
           close={() => {
             if (!deleting) setRemoving(undefined);
           }}
