@@ -4,6 +4,8 @@
   "Exportar JSON": "Export JSON",
   "Importar copia JSON": "Import JSON backup",
   "Procesando copia…": "Reading backup…",
+  "La copia supera los 128 MiB y puede tardar en abrirse.": "The backup is larger than 128 MiB and may take a while to open.",
+  "Revisar copia grande": "Review large backup",
   "La copia no es válida. Tu armario sigue intacto.": "Invalid backup. Your wardrobe is unchanged.",
   "Se reemplazará todo el armario actual por": "This will replace your entire wardrobe with",
   "prendas y": "items and",

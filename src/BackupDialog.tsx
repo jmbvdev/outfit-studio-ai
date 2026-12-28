@@ -1,5 +1,5 @@
 import { useTranslator } from "./language";
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Download, HardDrive } from "lucide-react";
 import { parseBackup, downloadBackup } from "./backup";
 import { Modal } from "./Modal";
@@ -7,45 +7,71 @@ import type { ScreenProps } from "./Closet";
 import type { Wardrobe } from "./storage";
 import s from "./Studio.module.css";
 
+const largeBackupBytes = 128 * 1024 * 1024;
+
 export function Backup({ data, update }: ScreenProps) {
   const t = useTranslator();
+  const summaryId = useId();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const reviewRequest = useRef<AbortController | null>(null);
 
   const [open, setOpen] = useState(false);
   const [preview, setPreview] = useState<Wardrobe>();
   const [error, setError] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [largeFile, setLargeFile] = useState<File>();
+  const [busy, setBusy] = useState<"review" | "restore">();
 
-  async function review(file: File) {
+  function choose(file: File) {
     setPreview(undefined);
-    setBusy(true);
     setError(false);
+    if (file.size > largeBackupBytes) setLargeFile(file);
+    else void review(file);
+  }
+  async function review(file: File) {
+    setLargeFile(undefined);
+    const request = new AbortController();
+    reviewRequest.current = request;
+    setBusy("review");
     try {
-      const backup = parseBackup(await file.text());
+      const contents = await file.text();
+      if (request.signal.aborted) return;
+      const backup = parseBackup(contents);
       for (const garment of backup.garments) {
         if (!garment.photo) continue;
         const preview = new Image();
         preview.src = garment.photo;
         await preview.decode();
+        if (request.signal.aborted) return;
         if (preview.naturalWidth > 1024 || preview.naturalHeight > 1024)
           throw new Error("Invalid photo dimensions");
       }
       setPreview(backup);
     } catch {
-      setError(true);
+      if (!request.signal.aborted) setError(true);
     } finally {
-      setBusy(false);
+      if (reviewRequest.current === request) {
+        reviewRequest.current = null;
+        setBusy(undefined);
+      }
     }
   }
   function close() {
+    reviewRequest.current?.abort();
+    reviewRequest.current = null;
     setPreview(undefined);
     setError(false);
+    setLargeFile(undefined);
+    setBusy(undefined);
     setOpen(false);
   }
   async function restore() {
-    if (!preview) return;
-    setBusy(true);
-    if (await update(preview)) close();
-    setBusy(false);
+    if (!preview || busy) return;
+    setBusy("restore");
+    try {
+      if (await update(preview)) close();
+    } finally {
+      setBusy(undefined);
+    }
   }
   return (
     <>
@@ -57,7 +83,12 @@ export function Backup({ data, update }: ScreenProps) {
         <HardDrive /> {t("Copia de seguridad")}
       </button>
       {open && (
-        <Modal title={t("Copia de seguridad")} close={close}>
+        <Modal
+          title={t("Copia de seguridad")}
+          close={() => {
+            if (busy !== "restore") close();
+          }}
+        >
           <div className={s.list}>
             <p>
               {t(
@@ -71,12 +102,16 @@ export function Backup({ data, update }: ScreenProps) {
             <label>
               {t("Importar copia JSON")}
               <input
+                ref={fileInput}
                 type="file"
                 accept=".json,application/json"
-                disabled={busy}
+                aria-disabled={!!busy}
+                onClick={(event) => {
+                  if (busy) event.preventDefault();
+                }}
                 onChange={(event) => {
                   const file = event.target.files?.[0];
-                  if (file) void review(file);
+                  if (file && !busy) choose(file);
                   event.target.value = "";
                 }}
               />
@@ -92,9 +127,14 @@ export function Backup({ data, update }: ScreenProps) {
                 {t("La copia no es válida. Tu armario sigue intacto.")}
               </p>
             )}
-            {preview && (
-              <>
-                <p>
+            <div role="status" aria-atomic="true">
+              {largeFile && (
+                <p id={summaryId}>
+                  {t("La copia supera los 128 MiB y puede tardar en abrirse.")}
+                </p>
+              )}
+              {preview && (
+                <p id={summaryId}>
                   {t("Se reemplazará todo el armario actual por")}{" "}
                   {preview.garments.length} {t("prendas y")}{" "}
                   {preview.outfits.length}{" "}
@@ -102,10 +142,31 @@ export function Backup({ data, update }: ScreenProps) {
                     "conjuntos de la copia. Esta acción no se puede deshacer.",
                   )}
                 </p>
-                <button className={s.primary} disabled={busy} onClick={restore}>
+              )}
+            </div>
+            {largeFile && (
+              <button
+                type="button"
+                aria-describedby={summaryId}
+                onClick={() => {
+                  fileInput.current?.focus();
+                  void review(largeFile);
+                }}
+              >
+                {t("Revisar copia grande")}
+              </button>
+            )}
+            {preview && (
+              <>
+                <button
+                  className={s.primary}
+                  disabled={!!busy}
+                  aria-describedby={summaryId}
+                  onClick={restore}
+                >
                   {t("Reemplazar armario")}
                 </button>
-                <button onClick={close}>{t("Cancelar")}</button>
+                <button disabled={busy === "restore"} onClick={close}>{t("Cancelar")}</button>
               </>
             )}
           </div>
