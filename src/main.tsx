@@ -16,7 +16,8 @@ import { deletion, recover, type Deletion } from "./deletion";
 import { StrictMode, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Shirt, Sparkle, Bookmark, Plus, Search, Globe, X } from "lucide-react";
-import { Planner, Saved } from "./Planner";
+import { Planner } from "./Planner";
+import { Saved } from "./Saved";
 import "@fontsource-variable/dm-sans";
 import "@fontsource/instrument-serif/latin-400.css";
 import {
