@@ -127,22 +127,16 @@ export function Saved({
 
   const [selection, setSelection] = useState<{
     id: string;
-    startEditing?: boolean;
+    copySaved?: boolean;
     compareWith?: string;
   }>();
   const open = data.outfits.find((outfit) => outfit.id === selection?.id);
   const byId = new Map(data.garments.map((item) => [item.id, item]));
   const groups = groupSavedOutfits(data.outfits);
-  async function duplicate(outfit: Outfit) {
-    const copy = duplicateSavedOutfit(
-      outfit,
-      data.outfits,
-      crypto.randomUUID(),
-      t("copia"),
-    );
-    if (await update({ ...data, outfits: [copy, ...data.outfits] })) {
-      setSelection({ id: copy.id, startEditing: true });
-    }
+  async function saveCopy(copy: Outfit) {
+    const saved = await update({ ...data, outfits: [copy, ...data.outfits] });
+    if (saved) setSelection({ id: copy.id, copySaved: true });
+    return saved;
   }
 
   function remove(outfit: Outfit) {
@@ -229,10 +223,10 @@ export function Saved({
           outfit={open}
           outfits={data.outfits}
           wardrobe={byId}
-          startEditing={selection?.startEditing}
+          copySaved={selection?.copySaved}
           compareWith={selection?.compareWith}
           close={() => setSelection(undefined)}
-          duplicate={() => duplicate(open)}
+          saveCopy={saveCopy}
           save={(next) =>
             update({
               ...data,
@@ -251,34 +245,34 @@ function SavedOutfitDetail({
   outfit,
   outfits,
   wardrobe,
-  startEditing,
+  copySaved,
   compareWith,
   close,
-  duplicate,
+  saveCopy,
   save,
 }: {
   outfit: Outfit;
   outfits: Outfit[];
   wardrobe: Map<string, Garment>;
-  startEditing?: boolean;
+  copySaved?: boolean;
   compareWith?: string;
   close: () => void;
-  duplicate: () => Promise<void>;
+  saveCopy: (copy: Outfit) => Promise<boolean>;
   save: (next: Outfit) => Promise<boolean>;
 }) {
   const t = useTranslator();
 
-  const [draft, setDraft] = useState(() => (startEditing ? outfit : undefined));
+  const [draft, setDraft] = useState<Outfit>();
   const [comparing, setComparing] = useState(!!compareWith);
   const [picker, setPicker] = useState<
     { type: "add" } | { type: "swap"; piece: OutfitPiece }
   >();
-  const [operation, setOperation] = useState<"save" | "duplicate">();
-  const [message, setMessage] = useState(
-    startEditing ? t("Copia guardada. Puedes editarla aquí.") : "",
-  );
-  const saving = operation !== undefined;
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState(copySaved ? t("Copia guardada.") : "");
+  const duplicating = !!draft && draft.id !== outfit.id;
   const editButton = useRef<HTMLButtonElement>(null);
+  const duplicateButton = useRef<HTMLButtonElement>(null);
+  const copyName = useRef<HTMLInputElement>(null);
   const compareButton = useRef<HTMLButtonElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
   const addButton = useRef<HTMLButtonElement>(null);
@@ -294,7 +288,8 @@ function SavedOutfitDetail({
       : undefined;
   const changed =
     !!draft &&
-    (draft.name.trim() !== outfit.name ||
+    (duplicating ||
+      draft.name.trim() !== outfit.name ||
       draft.garmentIds !== outfit.garmentIds ||
       draft.pending !== outfit.pending);
 
@@ -309,30 +304,35 @@ function SavedOutfitDetail({
   function finishEditing() {
     setPicker(undefined);
     setDraft(undefined);
-    requestAnimationFrame(() => editButton.current?.focus());
+    const trigger = duplicating ? duplicateButton : editButton;
+    requestAnimationFrame(() => trigger.current?.focus());
   }
 
   async function submit() {
     if (!draft || saving || !draft.name.trim() || !changed) return;
-    setOperation("save");
+    setSaving(true);
     try {
-      if (await save({ ...draft, name: draft.name.trim() })) {
+      const next = { ...draft, name: draft.name.trim() };
+      if (duplicating) {
+        await saveCopy(next);
+      } else if (await save(next)) {
         setMessage(t("Cambios guardados."));
         finishEditing();
       }
     } finally {
-      setOperation(undefined);
+      setSaving(false);
     }
   }
 
-  async function createCopy() {
-    if (saving) return;
-    setOperation("duplicate");
-    try {
-      await duplicate();
-    } finally {
-      setOperation(undefined);
-    }
+  function createCopy() {
+    setMessage("");
+    setDraft(
+      duplicateSavedOutfit(outfit, outfits, crypto.randomUUID(), t("copia")),
+    );
+    requestAnimationFrame(() => {
+      copyName.current?.focus();
+      copyName.current?.select();
+    });
   }
 
   function exit() {
@@ -369,7 +369,7 @@ function SavedOutfitDetail({
                 ? t("Cambiar prenda del armario")
                 : t("Cambiar prenda pendiente")
               : draft
-                ? t("Editar conjunto")
+                ? t(duplicating ? "Duplicar conjunto" : "Editar conjunto")
                 : outfit.name
       }
       close={exit}
@@ -449,12 +449,20 @@ function SavedOutfitDetail({
             void submit();
           }}
         >
-          {message && <p role="status">{message}</p>}
+          {duplicating && (
+            <p>
+              {t(
+                "Edita esta copia antes de guardarla. El conjunto original se conserva.",
+              )}
+            </p>
+          )}
           <label>
-            {t("Nombre del conjunto")}
+            {t(duplicating ? "Nombre de la copia" : "Nombre del conjunto")}
             <input
               autoFocus
+              ref={copyName}
               required
+              disabled={saving}
               value={draft.name}
               onChange={(event) =>
                 setDraft({ ...draft, name: event.target.value })
@@ -503,7 +511,9 @@ function SavedOutfitDetail({
               disabled={saving || !changed || !draft.name.trim()}
             >
               {saving && <span className={s.spinner} aria-hidden="true" />}
-              {saving ? t("Guardando…") : t("Guardar cambios")}
+              {saving
+                ? t("Guardando…")
+                : t(duplicating ? "Guardar copia" : "Guardar cambios")}
             </button>
           </div>
         </form>
@@ -527,15 +537,11 @@ function SavedOutfitDetail({
             <button
               type="button"
               className={s.trySample}
+              ref={duplicateButton}
               disabled={saving}
-              onClick={() => void createCopy()}
+              onClick={createCopy}
             >
-              {operation === "duplicate" && (
-                <span className={s.spinner} aria-hidden="true" />
-              )}
-              {operation === "duplicate"
-                ? t("Duplicando…")
-                : t("Duplicar conjunto")}
+              {t("Duplicar conjunto")}
             </button>
             {outfits.length > 1 && (
               <button

@@ -1389,6 +1389,15 @@ dialog.garmentDialog[open] {
   grid-column: 1 / -1;
 }
 
+.removeGarmentActions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.removeGarmentActions button:first-child {
+  border: 1px solid var(--ink);
+}
+
 .garmentActions .primary,
 .garmentDialogBody .footer .primary {
   font-size: 16px;

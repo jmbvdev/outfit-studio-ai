@@ -1326,6 +1326,7 @@ export function Closet({
             removing.length === 1 ? "Eliminar prenda" : "Eliminar prendas",
           )}
           describedBy={removalDescription}
+          actionsClassName={s.removeGarmentActions}
           close={() => {
             if (!deleting) setRemoving(undefined);
           }}
