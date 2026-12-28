@@ -32,12 +32,18 @@ export function WardrobeGallery({
         const item = row[0];
         const swatch = swatches.get(item.id);
         return demo ? (
-          <div className={s.card} key={item.id}>
+          <button
+            type="button"
+            className={s.card}
+            key={item.id}
+            onClick={() => openRow(row)}
+            aria-haspopup="dialog"
+          >
             <div className={s.picture}>
               <Photo item={item} />
             </div>
             <span>{t(item.name)}</span>
-          </div>
+          </button>
         ) : (
           <button
             key={item.id}

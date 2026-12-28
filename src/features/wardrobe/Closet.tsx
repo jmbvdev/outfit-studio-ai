@@ -42,7 +42,12 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { colors, kinds, parseGarment, type Garment } from "../../domain/garments";
+import {
+  colors,
+  kinds,
+  parseGarment,
+  type Garment,
+} from "../../domain/garments";
 import { WardrobeControls } from "./WardrobeControls";
 import {
   emptyFilters,
@@ -121,6 +126,10 @@ export function Closet({
   const [order, setOrder] = useState<Order>("recent");
   const filterToggle = useRef<HTMLButtonElement>(null);
   const [stack, setStack] = useState<Garment[]>();
+  const [sample, setSample] = useState<Garment>();
+  const [removing, setRemoving] = useState<Garment[]>();
+  const [deleting, setDeleting] = useState(false);
+  const removalDescription = useId();
   const [reviewDuplicates, setReviewDuplicates] = useState(false);
   const [busy, setBusy] = useState(false);
   const [cropping, setCropping] = useState<{
@@ -383,24 +392,30 @@ export function Closet({
   const samples = demo
     ? []
     : data.garments.filter((item) => isSampleGarment(item.id));
-  async function remove(items: Garment[]) {
-    const ids = new Set(items.map((item) => item.id));
-    const next = removeGarments(data, ids);
-    const count = data.outfits.length - next.outfits.length;
-    const subject =
-      items.length === 1
-        ? t("«") + items[0].name + t("»")
-        : items.length + t(" prendas de ejemplo");
-    const warning = count
-      ? t(" También se eliminarán los conjuntos que usan esas prendas (") +
-        count +
-        ")."
-      : "";
-    if (
-      !window.confirm(t("¿Eliminar ") + subject + t(" del armario?") + warning)
-    )
-      return;
-    if (await onRemove(next)) setDraft([]);
+  const removal = removing
+    ? removeGarments(data, new Set(removing.map((item) => item.id)))
+    : undefined;
+  const affectedOutfits = removal
+    ? data.outfits.length - removal.outfits.length
+    : 0;
+  async function confirmRemoval() {
+    if (!removal || deleting) return;
+    setDeleting(true);
+    try {
+      if (await onRemove(removal)) {
+        setRemoving(undefined);
+        setDraft([]);
+        requestAnimationFrame(() => {
+          if (document.activeElement === document.body)
+            (
+              document.getElementById("undo-notice") ??
+              document.getElementById("wardrobe-title")
+            )?.focus();
+        });
+      }
+    } finally {
+      setDeleting(false);
+    }
   }
   return (
     <section className={welcome ? s.onboarding : s.closet} data-panel="Armario">
@@ -534,7 +549,11 @@ export function Closet({
           )}
           <WardrobeGallery
             {...{ rows, swatches, labels, shared, recentIds, demo, searching }}
-            openRow={(row) => row.length > 1 ? setStack(row) : setDraft([row[0]])}
+            openRow={(row) => {
+              if (demo) setSample(row[0]);
+              else if (row.length > 1) setStack(row);
+              else setDraft([row[0]]);
+            }}
           />
           {!searching && !filtered.length && (
             <div className={s.empty}>
@@ -580,7 +599,7 @@ export function Closet({
               <button
                 type="button"
                 className={s.trySample}
-                onClick={() => void remove(samples)}
+                onClick={() => setRemoving(samples)}
               >
                 {t("Quitar prendas de ejemplo")}
               </button>
@@ -592,6 +611,31 @@ export function Closet({
             </button>
           )}
         </>
+      )}
+      {sample && (
+        <Modal title={t(sample.name)} close={() => setSample(undefined)}>
+          <div className={s.list}>
+            <div className={s.preview + " " + s.photoReviewImage}>
+              <Photo item={sample} />
+            </div>
+            <p>{t("Prenda de ejemplo · Solo lectura")}</p>
+            <p>
+              <strong>{t("Categoría")}</strong> · {t(sample.kind)}
+            </p>
+            {sample.color && (
+              <p>
+                <strong>{t("Color")}</strong> · {t(sample.color)}
+                {sample.secondaryColor && " / " + t(sample.secondaryColor)}
+              </p>
+            )}
+            {sample.details && (
+              <p>
+                <strong>{t("Detalles")}</strong> ·{" "}
+                {detailText(sample.details, t, "display")}
+              </p>
+            )}
+          </div>
+        </Modal>
       )}
       {stack && (
         <Modal title={t("Misma imagen")} close={() => setStack(undefined)}>
@@ -1268,12 +1312,58 @@ export function Closet({
               </button>
             )}
             {editing && (
-              <button type="button" onClick={() => void remove([draft[0]])}>
+              <button type="button" onClick={() => setRemoving([draft[0]])}>
                 <Trash2 />
                 {t("Eliminar prenda")}
               </button>
             )}
           </form>
+        </Modal>
+      )}
+      {removing && (
+        <Modal
+          title={t(
+            removing.length === 1 ? "Eliminar prenda" : "Eliminar prendas",
+          )}
+          describedBy={removalDescription}
+          close={() => {
+            if (!deleting) setRemoving(undefined);
+          }}
+          garmentLayout="sheet"
+          actions={
+            <>
+              <button
+                type="button"
+                autoFocus
+                disabled={deleting}
+                onClick={() => setRemoving(undefined)}
+              >
+                {t("Cancelar")}
+              </button>
+              <button
+                type="button"
+                className={s.primary}
+                disabled={deleting}
+                onClick={confirmRemoval}
+              >
+                {t(deleting ? "Eliminando…" : "Eliminar")}
+              </button>
+            </>
+          }
+        >
+          <p id={removalDescription}>
+            {t("¿Eliminar ")}
+            {removing.length === 1
+              ? t("«") + removing[0].name + t("»")
+              : removing.length + t(" prendas de ejemplo")}
+            {t(" del armario?")}
+            {affectedOutfits > 0 &&
+              t(
+                " También se eliminarán los conjuntos que usan esas prendas (",
+              ) +
+                affectedOutfits +
+                ")."}
+          </p>
         </Modal>
       )}
       {discard && (
