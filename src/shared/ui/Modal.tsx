@@ -59,6 +59,7 @@ export function Modal({
   garmentLayout,
   fitKeyboard,
   actions,
+  actionsClassName,
   describedBy,
 }: {
   title: string;
@@ -67,6 +68,7 @@ export function Modal({
   garmentLayout?: boolean | "sheet";
   fitKeyboard?: boolean;
   actions?: ReactNode;
+  actionsClassName?: string;
   describedBy?: string;
 }) {
   const t = useTranslator();
@@ -108,7 +110,15 @@ export function Modal({
       ) : (
         children
       )}
-      {actions && <div className={s.garmentActions}>{actions}</div>}
+      {actions && (
+        <div
+          className={[s.garmentActions, actionsClassName]
+            .filter(Boolean)
+            .join(" ")}
+        >
+          {actions}
+        </div>
+      )}
     </dialog>
   );
 }
