@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { parseGarment } from "./garments";
-import type { Wardrobe } from "./storage";
+import type { Wardrobe } from "./wardrobeModel";
 import { deletion, recover, removeGarments } from "./deletion";
 
 const top = { ...parseGarment("Camisa"), photo: "original-photo" };

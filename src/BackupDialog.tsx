@@ -3,13 +3,13 @@ import { useId, useRef, useState } from "react";
 import { Download, HardDrive } from "lucide-react";
 import { parseBackup, downloadBackup } from "./backup";
 import { Modal } from "./Modal";
-import type { ScreenProps } from "./Closet";
-import type { Wardrobe } from "./storage";
+import type { WardrobeScreenProps } from "./wardrobeModel";
+import type { Wardrobe } from "./wardrobeModel";
 import s from "./Studio.module.css";
 
 const largeBackupBytes = 128 * 1024 * 1024;
 
-export function Backup({ data, update }: ScreenProps) {
+export function Backup({ data, update }: WardrobeScreenProps) {
   const t = useTranslator();
   const summaryId = useId();
   const fileInput = useRef<HTMLInputElement>(null);

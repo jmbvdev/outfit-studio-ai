@@ -20,8 +20,8 @@ import { Modal } from "./Modal";
 import { OutfitComparison } from "./OutfitComparison";
 import s from "./Studio.module.css";
 import { Composition, OutfitPieces, SwapOptions } from "./OutfitPresentation";
-import type { ScreenProps } from "./Closet";
-import type { Outfit } from "./storage";
+import type { WardrobeScreenProps } from "./wardrobeModel";
+import type { Outfit } from "./wardrobeModel";
 
 function SavedOutfitCard({
   variantCount = 0,
@@ -118,10 +118,10 @@ export function Saved({
   update,
   navigate,
   recentId,
-}: ScreenProps & {
+}: WardrobeScreenProps & {
   navigate: (page: string) => void;
   recentId?: string;
-  onRemove: ScreenProps["update"];
+  onRemove: WardrobeScreenProps["update"];
 }) {
   const t = useTranslator();
 

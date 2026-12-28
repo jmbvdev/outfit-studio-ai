@@ -2,15 +2,15 @@ import { afterEach, expect, it, vi } from "vitest";
 import {
   attributes,
   categories,
-  findChoices,
   occasions,
   palette,
 } from "./choices";
+import { findChoices } from "./choiceSearch";
+import { detailText } from "./detailText";
 import english from "./english.json";
 import { suggestedName } from "./garmentName";
 import { parseGarment } from "./garments";
 import {
-  detailText,
   itemName,
   readLanguage,
   rememberLanguage,

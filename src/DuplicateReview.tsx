@@ -7,12 +7,11 @@ import {
   mostComplete,
   planMerge,
   type Comparison,
-  type GarmentMerge,
 } from "./duplicates";
 import { displayName } from "./garmentName";
 import { tokenize, type Garment } from "./garments";
 import { Modal } from "./Modal";
-import type { Wardrobe } from "./storage";
+import type { GarmentMerge, Wardrobe } from "./wardrobeModel";
 import s from "./Studio.module.css";
 
 function usage(item: Garment, data: Wardrobe, t: Translator) {

@@ -9,7 +9,7 @@ import {
   outfitAncestors,
   type OutfitPiece,
 } from "./savedOutfits";
-import type { Outfit } from "./storage";
+import type { Outfit } from "./wardrobeModel";
 import s from "./Studio.module.css";
 
 type Props = {

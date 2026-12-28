@@ -1,6 +1,4 @@
 import { openDB } from "idb";
-import type { Garment } from "./garments";
-import type { Request } from "./outfits";
 import {
   learn,
   mergeLearning,
@@ -8,26 +6,8 @@ import {
   type Feedback,
   type Learning,
 } from "./learning";
-import type { GarmentMerge } from "./duplicates";
-export type PendingGarment = Omit<Garment, "photo"> & { photo?: never };
-export type OutfitCriteria = Pick<
-  Request,
-  "rules" | "contexts" | "style" | "gender"
->;
-export type Outfit = {
-  id: string;
-  name: string;
-  garmentIds: string[];
-  pending?: PendingGarment[];
-  criteria?: OutfitCriteria;
-  variantOf?: string;
-  pieceSlots?: Record<string, string>;
-};
-export type Wardrobe = {
-  garments: Garment[];
-  outfits: Outfit[];
-  distinct?: [string, string][];
-};
+import type { GarmentMerge, Wardrobe } from "./wardrobeModel";
+
 type RecordData = { revision: number; data: Wardrobe };
 const learningKey = "learning.v1";
 const emptyWardrobe: Wardrobe = { garments: [], outfits: [] };

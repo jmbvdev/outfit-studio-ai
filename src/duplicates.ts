@@ -3,7 +3,7 @@ import { normalize, type Garment } from "./garments";
 import { displayName } from "./garmentName";
 import { isSampleGarment } from "./sampleWardrobe";
 import { savedPieces } from "./savedOutfits";
-import type { Outfit, Wardrobe } from "./storage";
+import type { GarmentMerge, Outfit, Wardrobe } from "./wardrobeModel";
 import { photoIndex, selectedPhoto, type ReviewGarment } from "./photoReview";
 
 export type DuplicateGroup = {
@@ -157,7 +157,6 @@ export function entryIssues(
   }
   return errors;
 }
-export type GarmentMerge = { removeId: string; keep: Garment };
 
 function relink(
   outfit: Outfit,

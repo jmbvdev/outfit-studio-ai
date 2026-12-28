@@ -25,13 +25,12 @@ import {
   load,
   save,
   savingWardrobe,
-  type Wardrobe,
 } from "./storage";
 import { resumePage, watchUpdates } from "./updates";
 import { learn, type Feedback } from "./learning";
 import { LearningSettings } from "./LearningSettings";
 import { Closet } from "./Closet";
-import type { GarmentMerge } from "./duplicates";
+import type { GarmentMerge, Wardrobe } from "./wardrobeModel";
 import { Backup } from "./BackupDialog";
 import { About } from "./About";
 import {

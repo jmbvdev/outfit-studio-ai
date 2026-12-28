@@ -55,9 +55,9 @@ import {
 import { Modal } from "./Modal";
 import s from "./Studio.module.css";
 import { Composition, OutfitPieces, SwapOptions } from "./OutfitPresentation";
-import type { ScreenProps } from "./Closet";
+import type { WardrobeScreenProps } from "./wardrobeModel";
 
-type Props = ScreenProps & { navigate: (page: string) => void };
+type Props = WardrobeScreenProps & { navigate: (page: string) => void };
 function incomplete(rule: Rule) {
   return !rule.kind && !rule.color && !rule.details?.length;
 }

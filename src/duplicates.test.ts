@@ -12,7 +12,7 @@ import { parseGarment } from "./garments";
 import { mergeLearning, outfitFeedback, swapFeedback } from "./learning";
 import { reviewPhotoIntake } from "./photoReview";
 import { compareSavedOutfits, savedPieces } from "./savedOutfits";
-import type { Outfit, Wardrobe } from "./storage";
+import type { Outfit, Wardrobe } from "./wardrobeModel";
 const entryIssues = (
   cards: Parameters<typeof checkEntries>[0],
   garments: Wardrobe["garments"],
