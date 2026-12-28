@@ -42,6 +42,7 @@ self.onmessage = async ({
       task === "fashion"
         ? await InferenceSession.create(await fashionWeights(url), options)
         : await InferenceSession.create(url, options);
+    let response: ModelResult;
     try {
       const result = await session.run({
         pixel_values: new Tensor("float32", pixels, [batch, 3, side, side]),
@@ -49,11 +50,11 @@ self.onmessage = async ({
       const { data, dims } = result[output];
       if (!(data instanceof Float32Array))
         throw new Error("Unexpected model output");
-      const copy = new Float32Array(data);
-      self.postMessage({ data: copy, dims }, { transfer: [copy.buffer] });
+      response = { data: new Float32Array(data), dims };
     } finally {
       await session.release();
     }
+    self.postMessage(response, { transfer: [response.data.buffer] });
   } catch {
     self.postMessage(null);
   }

@@ -21,7 +21,8 @@ import {
 } from "./photoDetails";
 import { textureHint, visualSignature } from "./visualMatch";
 import { colors, kinds, type Kind } from "./garments";
-import type { ModelRequest, ModelResult } from "./garmentModel.worker";
+import type { ModelRequest } from "./garmentModel.worker";
+import { createGarmentModel } from "./garmentModel";
 
 import {
   classifyCrop,
@@ -30,36 +31,7 @@ import {
   shouldClassify,
 } from "./garmentClassification";
 
-function runModel(request: ModelRequest, signal: AbortSignal) {
-  signal.throwIfAborted();
-  return new Promise<ModelResult>((resolve, reject) => {
-    const worker = new Worker(
-      new URL("./garmentModel.worker.ts", import.meta.url),
-      {
-        type: "module",
-      },
-    );
-    const finish = (output?: ModelResult) => {
-      clearTimeout(timeout);
-      signal.removeEventListener("abort", cancel);
-      worker.terminate();
-      if (output) resolve(output);
-      else reject(new Error("Garment model unavailable"));
-    };
-    const cancel = () => finish();
-    const timeout = setTimeout(cancel, 45_000);
-    signal.addEventListener("abort", cancel, { once: true });
-    worker.onmessage = ({ data }: MessageEvent<ModelResult | null>) =>
-      finish(data ?? undefined);
-    worker.onerror = cancel;
-    worker.onmessageerror = cancel;
-    try {
-      worker.postMessage(request, [request.pixels.buffer]);
-    } catch {
-      cancel();
-    }
-  });
-}
+type RunModel = ReturnType<typeof createGarmentModel>["run"];
 
 function modelPixels(source: HTMLCanvasElement, task: ModelRequest["task"]) {
   const classify = task !== "segment";
@@ -110,6 +82,7 @@ function cropRegion(
 }
 
 async function refineTop(
+  runModel: RunModel,
   source: HTMLCanvasElement,
   box: PhotoBox,
   signal: AbortSignal,
@@ -144,6 +117,21 @@ async function refineTop(
 }
 
 export async function recognizePhoto(
+  source: HTMLCanvasElement,
+  signal: AbortSignal,
+  onRefine?: (skip: () => void) => void,
+): Promise<PhotoDraft[]> {
+  signal.throwIfAborted();
+  const model = createGarmentModel();
+  try {
+    return await recognize(model.run, source, signal, onRefine);
+  } finally {
+    model.dispose();
+  }
+}
+
+async function recognize(
+  runModel: RunModel,
   source: HTMLCanvasElement,
   signal: AbortSignal,
   onRefine?: (skip: () => void) => void,
@@ -290,7 +278,7 @@ export async function recognizePhoto(
       (openCollar && (topName === "Chaqueta" || topName === "Jersey")))
   ) {
     const box = regionBox(upper, grid, source.width, source.height, 0.03);
-    const vote = await refineTop(source, box, signal, onRefine);
+    const vote = await refineTop(runModel, source, box, signal, onRefine);
     if (vote?.decisive && (uncertain || vote.kind === "Camisa"))
       names.set(upper, vote.kind);
     else if (vote && uncertain)
