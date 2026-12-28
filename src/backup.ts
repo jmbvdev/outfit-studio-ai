@@ -4,7 +4,7 @@ import catalogIndex from "./catalogIndex.json";
 import { situationNames } from "./situations";
 import { styleCues, seasons } from "./garments";
 import { kinds, colors, referencePatterns, type Garment } from "./garments";
-import type { Wardrobe, Outfit, PendingGarment } from "./storage";
+import type { Wardrobe, Outfit, PendingGarment } from "./wardrobeModel";
 
 function needsVersion2(outfit: Outfit) {
   return (

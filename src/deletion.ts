@@ -1,5 +1,5 @@
 import { withoutComparisons } from "./duplicates";
-import type { Wardrobe } from "./storage";
+import type { Wardrobe } from "./wardrobeModel";
 
 export function removeGarments(data: Wardrobe, ids: Set<string>): Wardrobe {
   return {

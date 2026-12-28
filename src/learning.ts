@@ -1,5 +1,5 @@
-import type { Wardrobe } from "./storage";
-import type { GarmentMerge } from "./duplicates";
+import type { Wardrobe } from "./wardrobeModel";
+import type { GarmentMerge } from "./wardrobeModel";
 import type { Garment } from "./garments";
 import type { Request } from "./outfits";
 import { kinds } from "./vocabulary";

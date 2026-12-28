@@ -1,3 +1,5 @@
+import { normalize } from "./normalize";
+export { normalize } from "./normalize";
 import { genderOf, type Gender } from "./preferences";
 import { kinds, kindNames, matchesKind, type Kind } from "./vocabulary";
 import { details } from "./details";
@@ -37,14 +39,6 @@ export type Garment = {
   style?: string;
   season?: string;
 };
-export function normalize(text: string) {
-  return text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-}
 type Term = { kind?: Kind; color?: Color; detail?: string };
 const dictionary = new Map<string, Term>();
 let longest = 1;

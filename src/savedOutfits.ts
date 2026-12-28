@@ -1,5 +1,5 @@
 import { kinds, normalize, type Garment } from "./garments";
-import type { Outfit, OutfitCriteria, PendingGarment } from "./storage";
+import type { Outfit, OutfitCriteria, PendingGarment } from "./wardrobeModel";
 import { accepts, rankedSwaps, type Request } from "./outfits";
 import { createRanker } from "./ranking";
 import { outfitIdeas } from "./outfitIdeas";

@@ -11,7 +11,8 @@ import {
 } from "./outfits";
 import { makeSavedOutfit } from "./savedOutfits";
 import { parseBackup, serialize } from "./backup";
-import { attributes, categories, palette, findChoices } from "./choices";
+import { attributes, categories, palette } from "./choices";
+import { findChoices } from "./choiceSearch";
 import { matchesChoices } from "./filters";
 
 const rule: Rule = {

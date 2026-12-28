@@ -2,7 +2,7 @@ import { useTranslator } from "./language";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search } from "lucide-react";
-import { findChoices, type Choice } from "./choices";
+import { findChoices, type Choice } from "./choiceSearch";
 import { Modal } from "./Modal";
 import s from "./ChoiceField.module.css";
 

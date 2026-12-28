@@ -1,4 +1,5 @@
-import { detailText, useTranslator } from "./language";
+import { useTranslator } from "./language";
+import { detailText } from "./detailText";
 import { removeGarments } from "./deletion";
 import { changed, resumeReview } from "./reviewDraft";
 import { GuidedPhoto } from "./GuidedPhoto";
@@ -66,16 +67,12 @@ import {
   type ResolvePair,
 } from "./DuplicateReview";
 import { comparisons, entryIssues, reviewIndex } from "./duplicates";
-import type { Wardrobe } from "./storage";
+import type { WardrobeScreenProps } from "./wardrobeModel";
 import { Modal } from "./Modal";
 import s from "./Studio.module.css";
 
-export type ScreenProps = {
-  data: Wardrobe;
-  update: (next: Wardrobe) => Promise<boolean>;
-};
-type Props = ScreenProps & {
-  onRemove: ScreenProps["update"];
+type Props = WardrobeScreenProps & {
+  onRemove: WardrobeScreenProps["update"];
   recentIds?: Set<string>;
   onSaved: (ids: Set<string>) => void;
   resolvePair: ResolvePair;
