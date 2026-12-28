@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import { Check, Camera, Image, SwitchCamera } from "lucide-react";
 import { cameraError, requestCamera, type CameraSide } from "./camera";
 import { cameraFrame, encodePhoto, thumbnail, type PhotoIntake } from "./photo";
-import { recognizePhoto } from "./recognizePhoto";
 import s from "./Studio.module.css";
 
 export function PhotoEntry({
@@ -108,9 +107,13 @@ export function PhotoEntry({
         return;
       }
       const original = encodePhoto(source);
-      const garments = await recognizePhoto(source, request.signal, (skip) =>
-        setSkipRefinement(() => skip),
-      ).catch(() => undefined);
+      const garments = await import("./recognizePhoto")
+        .then(({ recognizePhoto }) =>
+          recognizePhoto(source, request.signal, (skip) =>
+            setSkipRefinement(() => skip),
+          ),
+        )
+        .catch(() => undefined);
       if (request.signal.aborted) return;
       if (!garments?.length || garments[0].partial) {
         setRetry({
