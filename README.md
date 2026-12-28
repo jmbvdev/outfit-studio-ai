@@ -54,6 +54,8 @@ Color families work in the wardrobe and outfit filters. “Algo azul” includes
 
 The app uses React, TypeScript, Vite, CSS Modules and IndexedDB. Run `npm run lint`, `npm run typecheck` and `npm test` before committing. `npm run build` writes the static site to `dist/`.
 
+See [Architecture](docs/architecture.md) for feature ownership, dependency boundaries, storage, and the local photo pipeline.
+
 ### Interaction checks
 
 Save a batch of garments and look for a brief check mark on each new card. Save an outfit to see the same confirmation in **Guardados**. The app announces a successful save through a status region. Neither the marks nor their timer are stored with the wardrobe.
