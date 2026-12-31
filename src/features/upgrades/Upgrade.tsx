@@ -22,6 +22,8 @@ const regions = [
   "Melilla",
 ] as const;
 const messages = {
+  filtered: "Ninguna capa respeta todos los filtros del conjunto.",
+  stale: "Los ejemplos llevan más de 30 días sin revisarse. Conserva tu conjunto por ahora.",
   keep: "Tu conjunto ya encaja. No hace falta comprar nada.",
   invalid: "Revisa la fecha y las prendas del conjunto.",
   locked:
@@ -61,7 +63,7 @@ export function Upgrade({ items, wardrobe, criteria }: UpgradeProps) {
       ? recommend(
           items,
           wardrobe,
-          { ...options, budget },
+          { ...options, budget, rules: criteria?.rules },
           catalog,
           today,
           region === regions[0],
@@ -242,7 +244,7 @@ export function Upgrade({ items, wardrobe, criteria }: UpgradeProps) {
         fields
       )}
       <p className={u.small}>
-        {t(catalog.season)} · {t("Catálogo actualizado el")}{" "}
+        {t("Invierno")} {catalog.season.slice(-9)} · {t("Catálogo actualizado el")}{" "}
         {catalog.updated.slice(0, 10)}.{" "}
         {t(
           "Los precios y las existencias pueden cambiar. Compruébalos en la web de la tienda.",

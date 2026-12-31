@@ -1,8 +1,10 @@
 import { kinds, type Garment } from "../../domain/garments";
 import { isSampleGarment } from "../../domain/sampleWardrobe";
 import { contextScore } from "../../domain/situations";
+import { accepts, type Rule } from "../../domain/outfits";
 import {
   styles,
+  isCurrent,
   validDay,
   type Channel,
   type Product,
@@ -16,6 +18,7 @@ export type Options = {
   budget: number;
   day: string;
   locked: string[];
+  rules?: Rule[];
 };
 
 export function parseBudget(input: string) {
@@ -107,11 +110,15 @@ export function recommend(
   const replace = layers[0];
   if (layers.length > 1 || (replace && locked.includes(replace.id)))
     return { status: "locked" } as const;
+  const retained = items.filter((item) => item.id !== replace?.id);
+  const allowed = (layer: Garment) =>
+    accepts([...retained, layer], options.rules ?? []);
   const reuse = wardrobe.find(
     (item) =>
       !isSampleGarment(item.id) &&
       !item.id.startsWith("idea-") &&
-      covers(item, need),
+      covers(item, need) &&
+      allowed(item),
   );
   if (reuse) return { status: "reuse", reuse, replace, need } as const;
   if (day < catalog.starts || day > catalog.ends)
@@ -123,8 +130,16 @@ export function recommend(
       item.channel === channel && style.need === need && (!smart || style.smart)
     );
   });
-  const available = possible.filter((item) => item.stock !== "unavailable");
-  if (possible.length && !available.length)
+  const matching = possible.filter((item) => {
+    const { name, kind, color, details } = styles[item.style];
+    return allowed({ id: item.id, original: name, name, kind, color, details });
+  });
+  if (possible.length && !matching.length)
+    return { status: "filtered" } as const;
+  const current = matching.filter((item) => isCurrent(item.checked, today));
+  if (matching.length && !current.length) return { status: "stale" } as const;
+  const available = current.filter((item) => item.stock !== "unavailable");
+  if (current.length && !available.length)
     return { status: "unavailable" } as const;
   if (available.length && channel === "online" && !mainland)
     return { status: "unknown" } as const;

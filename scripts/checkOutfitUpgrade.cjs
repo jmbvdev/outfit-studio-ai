@@ -1,9 +1,26 @@
-// Run against a local, flag-enabled build with Playwright and Chrome available.
+// Build an isolated pilot using fixed examples. Never change the deployable dist.
 const { chromium } = require("playwright");
+const { resolve } = require("node:path");
 (async () => {
-  const server = await (
-    await import("vite")
-  ).preview({ preview: { host: "127.0.0.1", port: 4283, strictPort: true } });
+  const { build, preview } = await import("vite");
+  const outDir = "node_modules/.cache/vesti-upgrade-check";
+  await build({
+    logLevel: "error",
+    define: { "import.meta.env.VITE_OUTFIT_UPGRADES": JSON.stringify("true") },
+    resolve: {
+      alias: [
+        {
+          find: /^\.\/active\.json$/,
+          replacement: resolve("tests/fixtures/winter-2026.json"),
+        },
+      ],
+    },
+    build: { outDir },
+  });
+  const server = await preview({
+    build: { outDir },
+    preview: { host: "127.0.0.1", port: 4283, strictPort: true },
+  });
   const assert = require("node:assert/strict");
   let browser;
   try {

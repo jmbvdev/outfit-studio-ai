@@ -68,7 +68,7 @@ export function Comparison({
   const retained = items.filter((item) => item.id !== result.replace?.id);
   const reuse = result.status === "reuse" ? result.reuse : undefined;
   const choices = result.status === "options" ? result.choices : [];
-  const product = choices[index];
+  const product = choices[index] ?? choices[0];
   const name = reuse ? itemName(reuse, t) : t(styles[product.style].name);
   const cost = product ? expense(product, budget) : null;
   const local = product?.channel === "local";
