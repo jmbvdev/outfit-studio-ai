@@ -1,0 +1,94 @@
+{
+  "version": "winter-2026-27-v1",
+  "season": "Invierno 2026–2027",
+  "starts": "2026-12-01",
+  "ends": "2027-03-19",
+  "updated": "2026-12-31T05:23:05.774Z",
+  "source": "Vesti demo",
+  "retailer": null,
+  "currency": "EUR",
+  "category": "outer",
+  "sizes": null,
+  "material": null,
+  "link": null,
+  "permissions": {
+    "metadata": true,
+    "display": false,
+    "storage": false,
+    "generation": false
+  },
+  "items": [
+    {
+      "id": "coat-online",
+      "style": "coat",
+      "channel": "online",
+      "price": 3995,
+      "shipping": 395,
+      "stock": "unknown",
+      "checked": "2026-12-31T05:23:05.774Z"
+    },
+    {
+      "id": "parka-online",
+      "style": "parka",
+      "channel": "online",
+      "price": 3490,
+      "shipping": 0,
+      "stock": "unknown",
+      "checked": "2026-12-31T05:23:05.774Z"
+    },
+    {
+      "id": "coat-local",
+      "style": "coat",
+      "channel": "local",
+      "price": 4200,
+      "shipping": 0,
+      "stock": "unknown",
+      "checked": "2026-12-31T05:23:05.774Z"
+    },
+    {
+      "id": "parka-local",
+      "style": "parka",
+      "channel": "local",
+      "price": 3700,
+      "shipping": 0,
+      "stock": "unknown",
+      "checked": "2026-12-31T05:23:05.774Z"
+    },
+    {
+      "id": "raincoat-online",
+      "style": "raincoat",
+      "channel": "online",
+      "price": 2990,
+      "shipping": 295,
+      "stock": "unknown",
+      "checked": "2026-12-31T05:23:05.774Z"
+    },
+    {
+      "id": "raincoat-local",
+      "style": "raincoat",
+      "channel": "local",
+      "price": 3400,
+      "shipping": 0,
+      "stock": "unknown",
+      "checked": "2026-12-31T05:23:05.774Z"
+    },
+    {
+      "id": "blazer-online",
+      "style": "blazer",
+      "channel": "online",
+      "price": 3200,
+      "shipping": 350,
+      "stock": "unknown",
+      "checked": "2026-12-31T05:23:05.774Z"
+    },
+    {
+      "id": "blazer-local",
+      "style": "blazer",
+      "channel": "local",
+      "price": 3500,
+      "shipping": 0,
+      "stock": "unknown",
+      "checked": "2026-12-31T05:23:05.774Z"
+    }
+  ]
+}
