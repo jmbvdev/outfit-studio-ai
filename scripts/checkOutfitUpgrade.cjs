@@ -134,6 +134,35 @@ const { readFileSync } = require("node:fs");
       await page.keyboard.press("Escape");
       await directory.waitFor({ state: "detached" });
     }
+    if (production) {
+      const add = page.locator("#welcome-add");
+      const stillWelcoming = async () => {
+        assert.equal(await page.locator("#welcome-title").count(), 1);
+        assert.equal(
+          await page.locator("nav, #wardrobe-title, #request").count(),
+          0,
+        );
+      };
+      await add.click();
+      const intake = page.getByRole("dialog", { name: "Añadir prendas" });
+      await intake.waitFor();
+      await stillWelcoming();
+      await page.keyboard.press("Escape");
+      await intake.waitFor({ state: "detached" });
+      await stillWelcoming();
+      await add.click();
+      await intake.locator("textarea").fill("Camisa blanca");
+      await intake.getByRole("button", { name: "Revisar prendas" }).click();
+      const review = page.getByRole("dialog", { name: "Revisar prendas" });
+      await review.waitFor();
+      await stillWelcoming();
+      await review
+        .getByRole("button", { name: "Guardar prenda", exact: true })
+        .click();
+      await page.locator("#wardrobe-title").waitFor();
+      await page.reload();
+      await page.locator("#wardrobe-title").waitFor();
+    }
     const read = () =>
       page.evaluate(
         () =>

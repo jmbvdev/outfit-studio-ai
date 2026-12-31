@@ -241,10 +241,7 @@ function Studio({
     setDraftWarning(!writeDraft(next, sample));
   }
   const welcoming =
-    !demo &&
-    !adding &&
-    !record.data.garments.length &&
-    !record.data.outfits.length;
+    !demo && !record.data.garments.length && !record.data.outfits.length;
   const data = demo ? { garments: sampleGarments, outfits: [] } : record.data;
   function enterDemo() {
     setRemoved(undefined);

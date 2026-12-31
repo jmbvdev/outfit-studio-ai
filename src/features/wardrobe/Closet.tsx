@@ -696,6 +696,7 @@ export function Closet({
               <label>
                 {t("Escribe una prenda por línea")}
                 <textarea
+                  name="garmentDescriptions"
                   rows={4}
                   value={text}
                   onChange={(event) => setText(event.target.value)}
@@ -835,6 +836,7 @@ export function Closet({
                 <label>
                   {t("Detalles")}
                   <input
+                    name="garmentDetails"
                     value={detailText(item.details, t, "display")}
                     placeholder={
                       review
@@ -1114,6 +1116,7 @@ export function Closet({
                           <label>
                             {t("Talla")}
                             <input
+                              name="garmentSize"
                               maxLength={40}
                               value={item.size ?? ""}
                               onChange={(e) =>
@@ -1124,6 +1127,7 @@ export function Closet({
                           <label>
                             {t("Composición")}
                             <input
+                              name="garmentComposition"
                               maxLength={160}
                               value={item.composition ?? ""}
                               placeholder={t("Ej. 95 % algodón")}

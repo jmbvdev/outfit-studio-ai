@@ -26,6 +26,7 @@ export function GarmentFields({
       <label>
         {t("Estilo")}
         <select
+          name="garmentStyle"
           value={item.style ?? ""}
           onChange={(e) => change({ style: e.target.value || undefined })}
         >
@@ -40,6 +41,7 @@ export function GarmentFields({
       <label>
         {t("Temporada")}
         <select
+          name="garmentSeason"
           value={item.season ?? ""}
           onChange={(e) => change({ season: e.target.value || undefined })}
         >
@@ -147,6 +149,7 @@ export function GarmentGender({
       <label>
         {t("Género de la prenda")}
         <select
+          name="garmentGender"
           value={item.gender ?? ""}
           onChange={(event) =>
             change({ gender: (event.target.value as Gender) || undefined })
