@@ -1,0 +1,184 @@
+// Run against a local, flag-enabled build with Playwright and Chrome available.
+const { chromium } = require("playwright");
+(async () => {
+  const server = await (
+    await import("vite")
+  ).preview({ preview: { host: "127.0.0.1", port: 4283, strictPort: true } });
+  const assert = require("node:assert/strict");
+  let browser;
+  try {
+    browser = await chromium.launch({
+      headless: true,
+      channel: "chrome",
+      chromiumSandbox: true,
+    });
+    const page = await browser.newPage({
+      viewport: { width: Number(process.argv[2] || 390), height: 844 },
+    });
+    page.setDefaultTimeout(6000);
+    await page.clock.setFixedTime(new Date("2027-01-03T12:00:00Z"));
+    const errors = [];
+    const outside = [];
+    page.on("request", (r) => {
+      if (
+        /^https?:/.test(r.url()) &&
+        !r.url().startsWith("http://127.0.0.1:4283/")
+      )
+        outside.push(r.url());
+    });
+    page
+      .on("pageerror", (e) => errors.push(String(e)))
+      .on("console", (m) => {
+        if (m.type() === "error") errors.push(m.text());
+      })
+      .on("response", (r) => {
+        if (r.status() >= 400) errors.push(r.status() + r.url());
+      });
+    await page.route("**/*", (route) =>
+      route.request().url().startsWith("http://127.0.0.1:4283/")
+        ? route.continue()
+        : route.abort(),
+    );
+    await page.goto("http://127.0.0.1:4283/");
+    await page.waitForSelector("button");
+    const read = () =>
+      page.evaluate(
+        () =>
+          new Promise((resolve) => {
+            const req = indexedDB.open("outfit-studio");
+            req.onsuccess = () => {
+              const r = req.result
+                .transaction("wardrobe")
+                .objectStore("wardrobe")
+                .get("current");
+              r.onsuccess = () => resolve(r.result);
+            };
+          }),
+      );
+    await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const req = indexedDB.open("outfit-studio");
+          req.onsuccess = () => {
+            const tx = req.result.transaction("wardrobe", "readwrite");
+            const garments = [
+              "Camisa",
+              "Pantalón",
+              "Mocasines",
+              "Chaqueta",
+            ].map((kind, i) => ({
+              kind,
+              name: kind + " Madrid",
+              id: "local-" + i,
+              color: "Negro",
+              original: kind,
+              details: "",
+              photo:
+                "data:image/svg+xml," +
+                encodeURIComponent(
+                  '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="80"><path d="M10 10 H50 V70 H10Z" fill="navy"/></svg>',
+                ),
+            }));
+            tx.objectStore("wardrobe").put(
+              {
+                revision: 1,
+                data: {
+                  garments,
+                  outfits: [
+                    {
+                      id: "one",
+                      name: "Invierno",
+                      garmentIds: garments.map((g) => g.id),
+                    },
+                  ],
+                },
+              },
+              "current",
+            );
+            tx.oncomplete = () => resolve();
+          };
+        }),
+    );
+    await page.reload();
+    const click = (name) =>
+      page.getByRole("button", { name, exact: true }).first().click();
+    await click("Guardados");
+    await page
+      .getByRole("button", { name: /^Invierno/ })
+      .first()
+      .click();
+    await page.waitForSelector("dialog[open]");
+    const before = await read();
+    const entry = page.getByRole("button", { name: "Mejora tu conjunto" });
+    await entry.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Mejora tu conjunto" });
+    const checkWidth = async () => {
+      const geometry = await dialog.evaluate((d) => [
+        d.clientWidth,
+        d.scrollWidth,
+        document.documentElement.scrollWidth,
+        innerWidth,
+      ]);
+      assert.ok(
+        geometry[0] >= geometry[1] && geometry[2] <= geometry[3],
+        String(geometry),
+      );
+    };
+    await dialog.locator("[name=budget]").fill("43,90");
+    await checkWidth();
+    await click("Ver qué cambiaría");
+    await dialog.getByText("34,90 €").first().waitFor();
+    await checkWidth();
+    await click("Probar otra opción (1/2)");
+    await dialog.getByText("43,90 €").first().waitFor();
+    await checkWidth();
+    await dialog.locator("dl").scrollIntoViewIfNeeded();
+    await checkWidth();
+    await click("Cambiar preferencias");
+    assert.ok(
+      await dialog
+        .locator("[name=budget]")
+        .evaluate((e) => e === document.activeElement),
+    );
+    await dialog.locator("[name=occasion]").selectOption("Oficina");
+    await dialog.locator("[name=budget]").fill("43,89");
+    await click("Ver qué cambiaría");
+    await dialog.getByText(/No hay una mejora/).waitFor();
+    await click("Cambiar preferencias");
+    await dialog.locator('[value="local-3"]').check();
+    await click("Ver qué cambiaría");
+    await dialog.getByText(/Mantén tus capas/).waitFor();
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "detached" });
+    assert.ok(await entry.evaluate((e) => document.activeElement === e));
+    await page.reload();
+    await page.waitForSelector("button");
+    assert.deepEqual(await read(), before);
+    if (
+      !(await page.getByRole("button", { name: "Crear propuesta" }).isVisible())
+    )
+      await click("Crear");
+    await click("Crear propuesta");
+    await entry.waitFor();
+    await entry.click();
+    await dialog.locator("[name=budget]").fill("50");
+    await dialog.locator("[name=channel]").selectOption("local");
+    await click("Ver qué cambiaría");
+    await dialog.getByText("37,00 €").first().waitFor();
+    assert.equal(
+      await dialog.locator('a[target="_blank"]').getAttribute("href"),
+      "https://www.primark.com/es-es",
+    );
+    assert.deepEqual(await read(), before);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(outside, []);
+    console.log("OK", page.viewportSize().width);
+  } finally {
+    await browser?.close();
+    await server.close();
+  }
+})().catch((e) => {
+  console.error(e.message);
+  process.exitCode = 1;
+});
