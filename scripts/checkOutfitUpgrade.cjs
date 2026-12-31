@@ -136,6 +136,75 @@ const { readFileSync } = require("node:fs");
       await directory.waitFor({ state: "detached" });
     }
     if (production) {
+      const another = page.getByRole("button", {
+        name: /^(Otra combinación|Otra opción)$/,
+      });
+      const menu = page.getByRole("dialog", { name: "Otra combinación" });
+      const catalog = page.getByRole("dialog", { name: "Buscar en tiendas" });
+      await page
+        .getByRole("button", { name: "Probar con prendas de ejemplo" })
+        .click();
+      if (page.viewportSize().width <= 800)
+        await page.getByRole("button", { name: "Crear", exact: true }).click();
+      await another.waitFor();
+      const current = page
+        .locator('[data-panel="Crear"] [role="status"]')
+        .filter({ hasText: "Camisa blanca" })
+        .first();
+      const initial = await current.innerText();
+      await another.focus();
+      await page.keyboard.press("Enter");
+      await menu.waitFor();
+      assert.ok(await menu.evaluate((d) => d.clientWidth >= d.scrollWidth));
+      await menu.getByRole("button", { name: /Buscar en tiendas/ }).click();
+      const field = (name) => catalog.locator("[name=" + name + "]");
+      await field("matchAnchor").waitFor();
+      assert.equal(await field("matchOccasion").inputValue(), "Cena");
+      assert.ok((await field("matchAnchor").locator("option").count()) < 9);
+      await field("matchAnchor").selectOption("example-0");
+      await field("matchCategory").selectOption("bottom");
+      await field("matchBudget").fill("50");
+      await field("matchShop").selectOption("Zara");
+      await catalog.getByRole("button", { name: "Ver combinaciones" }).click();
+      await catalog.locator("figure").first().waitFor();
+      assert.ok(
+        await catalog.getByText("Camisa blanca", { exact: true }).isVisible(),
+      );
+      const search = new URL(
+        await catalog.getByRole("link").getAttribute("href"),
+      );
+      assert.match(search.searchParams.get("q"), /site:zara.com.*50,00 €/);
+      await field("matchShop").selectOption("Mango");
+      const changed = new URL(
+        await catalog.getByRole("link").getAttribute("href"),
+      );
+      assert.match(
+        changed.searchParams.get("q"),
+        /site:shop.mango.com.*50,00 €/,
+      );
+      assert.equal(
+        await page.evaluate(
+          () => document.querySelectorAll("dialog[open]").length,
+        ),
+        1,
+      );
+      await page.keyboard.press("Escape");
+      await catalog.waitFor({ state: "detached" });
+      assert.equal(await current.innerText(), initial);
+      assert.ok(
+        await another.evaluate((button) => button === document.activeElement),
+      );
+      await another.click();
+      await menu
+        .getByRole("button", { name: /Usar el armario de ejemplo/ })
+        .click();
+      await menu.waitFor({ state: "detached" });
+      assert.notEqual(await current.innerText(), initial);
+      await page
+        .getByRole("button", { name: "Salir del ejemplo", exact: true })
+        .click();
+    }
+    if (production) {
       const add = page.locator("#welcome-add");
       const stillWelcoming = async () => {
         assert.equal(await page.locator("#welcome-title").count(), 1);
@@ -493,6 +562,23 @@ const { readFileSync } = require("node:fs");
         await click("Crear");
       await click("Crear propuesta");
       await entry.waitFor();
+      if (production) {
+        await page
+          .getByRole("button", { name: /^(Otra combinación|Otra opción)$/ })
+          .click();
+        const menu = page.getByRole("dialog", { name: "Otra combinación" });
+        await menu
+          .getByText("No hay otra combinación con tus filtros actuales.")
+          .waitFor();
+        await menu.getByRole("button", { name: /Buscar en tiendas/ }).click();
+        const shops = page.getByRole("dialog", { name: "Buscar en tiendas" });
+        await shops.locator("[name=matchAnchor]").waitFor();
+        await shops.getByRole("button", { name: "Ver combinaciones" }).click();
+        await shops.getByRole("link").waitFor();
+        assert.deepEqual(await read(), before);
+        await page.keyboard.press("Escape");
+        await shops.waitFor({ state: "detached" });
+      }
       await entry.click();
       await dialog.locator("[name=budget]").fill("50");
       if (!production) await field("priceSource").selectOption("sample");

@@ -5,17 +5,30 @@ import type { Garment } from "../../domain/garments";
 import type { Gender } from "../../domain/preferences";
 import { reasons } from "../../domain/ranking";
 import { sampleGarments } from "../../domain/sampleWardrobe";
-import { slots } from "../../domain/vocabulary";
+import { kinds, slots } from "../../domain/vocabulary";
 import { itemName, useTranslator } from "../../shared/i18n/language";
 import studio from "../../shared/ui/Studio.module.css";
-import { catalogMatches, compatibleGroups, type Group } from "./catalogMatches";
+import {
+  catalogMatches,
+  compatibleGroups,
+  type Group,
+  type OutfitSource,
+} from "./catalogMatches";
 import { parseBudget } from "./recommend";
 import { shops, shopSearch, type Shop } from "./storeSearch";
 import s from "./CatalogMatch.module.css";
 
-const occasions = ["Paseo", "Oficina", "Cena", "Celebración"] as const;
+const occasions = [
+  "Paseo",
+  "Oficina",
+  "Cena",
+  "Cena de trabajo",
+  "Celebración",
+  "Playa",
+] as const;
 const weather = ["Entretiempo", "Frío", "Calor", "Lluvia"] as const;
 type Props = {
+  source?: OutfitSource;
   wardrobe: Garment[];
   preferences: Gender[];
   demo: boolean;
@@ -27,6 +40,7 @@ function focusTitle(node: HTMLElement | null) {
 }
 
 export default function CatalogMatch({
+  source,
   wardrobe,
   preferences,
   demo,
@@ -55,6 +69,7 @@ export default function CatalogMatch({
     </div>
   ) : (
     <MatchForm
+      source={source}
       wardrobe={items}
       preferences={preferences}
       demo={demo || sample}
@@ -63,19 +78,34 @@ export default function CatalogMatch({
 }
 
 function MatchForm({
+  source,
   wardrobe,
   preferences,
   demo,
-}: Pick<Props, "wardrobe" | "preferences" | "demo">) {
+}: Pick<Props, "wardrobe" | "preferences" | "demo" | "source">) {
   const t = useTranslator();
-  const [id, setId] = useState(wardrobe[0].id);
-  const anchor = wardrobe.find((item) => item.id === id) ?? wardrobe[0];
-  const groups = compatibleGroups(anchor);
-  const [category, setCategory] = useState<Group>(groups[0]);
+  const anchors = source
+    ? source.pieces.filter((piece) => piece.owned).map((piece) => piece.item)
+    : wardrobe;
+  const [id, setId] = useState(anchors[0].id);
+  const anchor = anchors.find((item) => item.id === id) ?? anchors[0];
+  const groups = compatibleGroups(anchor, source);
+  const [category, setCategory] = useState<Group>(
+    () =>
+      groups.find((key) =>
+        source?.pieces.some(
+          ({ owned, item }) => !owned && kinds[item.kind][0] === key,
+        ),
+      ) ?? groups[0],
+  );
   const group = groups.includes(category) ? category : groups[0];
-  const [occasion, setOccasion] = useState<(typeof occasions)[number]>("Paseo");
-  const [climate, setClimate] =
-    useState<(typeof weather)[number]>("Entretiempo");
+  const original = source?.request.contexts ?? [];
+  const [occasion, setOccasion] = useState<(typeof occasions)[number]>(
+    occasions.find((value) => original.includes(value)) ?? "Paseo",
+  );
+  const [climate, setClimate] = useState<(typeof weather)[number]>(
+    weather.find((value) => original.includes(value)) ?? "Entretiempo",
+  );
   const [amount, setAmount] = useState("");
   const [shop, setShop] = useState<Shop>("Mango");
   const [choice, setChoice] = useState(0);
@@ -88,13 +118,34 @@ function MatchForm({
           wardrobe,
           anchor.id,
           group,
-          [occasion, climate],
+          [
+            occasion,
+            climate,
+            ...original.filter(
+              (value) => value === "Tonos tierra" || value === "Sol",
+            ),
+          ],
           preferences,
+          source,
         )
       : undefined;
   const idea = result?.ideas[choice] ?? result?.ideas[0];
   const url = idea && ceiling !== null && shopSearch(shop, idea.name, ceiling);
   const label = (item: Garment) => itemName(item, t);
+  const retailer = (
+    <label>
+      {t("Tienda")}
+      <select
+        name="matchShop"
+        value={shop}
+        onChange={(event) => setShop(event.target.value as Shop)}
+      >
+        {shops.map(([name]) => (
+          <option key={name}>{name}</option>
+        ))}
+      </select>
+    </label>
+  );
   return (
     <div className={s.match}>
       {demo && <strong>{t("Armario de ejemplo")}</strong>}
@@ -113,14 +164,14 @@ function MatchForm({
               <Photo item={anchor} />
             </div>
             <label>
-              {t("Elige una prenda de tu armario")}
+              {t(source ? "Quiero mantener" : "Elige una prenda de tu armario")}
               <select
                 ref={focusTitle}
                 name="matchAnchor"
                 value={anchor.id}
                 onChange={(event) => setId(event.target.value)}
               >
-                {wardrobe.map((item) => (
+                {anchors.map((item) => (
                   <option key={item.id} value={item.id}>
                     {label(item)}
                   </option>
@@ -142,6 +193,14 @@ function MatchForm({
               ))}
             </select>
           </label>
+          {source && (
+            <p className={s.note}>
+              {t(
+                "Partimos de este conjunto y respetamos tus filtros de prendas.",
+              )}{" "}
+              {anchors.map(label).join(" · ")}
+            </p>
+          )}
           <div className={s.fields}>
             <label>
               {t("Ocasión")}
@@ -175,18 +234,7 @@ function MatchForm({
                 ))}
               </select>
             </label>
-            <label>
-              {t("Tienda")}
-              <select
-                name="matchShop"
-                value={shop}
-                onChange={(event) => setShop(event.target.value as Shop)}
-              >
-                {shops.map(([name]) => (
-                  <option key={name}>{name}</option>
-                ))}
-              </select>
-            </label>
+            {retailer}
             <label>
               {t("Hasta (€)")}
               <input
@@ -228,6 +276,16 @@ function MatchForm({
                 <figcaption>{label(item)}</figcaption>
               </figure>
             ))}
+            {result.pending.map((item) => (
+              <figure key={item.id}>
+                <div className={s.photo}>
+                  <Photo item={item} />
+                </div>
+                <figcaption>
+                  <b>{t("Catálogo")}</b> {label(item)}
+                </figcaption>
+              </figure>
+            ))}
             {idea && (
               <figure className={s.newPiece}>
                 <div className={s.photo}>
@@ -241,7 +299,13 @@ function MatchForm({
           </div>
           {idea && (
             <p className={s.note}>
-              {reasons([...result.owned, idea], result.request, t).slice(-1)[0]}
+              {
+                reasons(
+                  [...result.owned, ...result.pending, idea],
+                  result.request,
+                  t,
+                ).slice(-1)[0]
+              }
             </p>
           )}
           {result.reuse && (
@@ -274,6 +338,7 @@ function MatchForm({
                   "Imágenes de referencia de Vesti. Comprueba el precio y la disponibilidad en la tienda.",
                 )}
               </p>
+              {source && retailer}
               {url && (
                 <a
                   className={s.search}
@@ -296,7 +361,9 @@ function MatchForm({
           ) : (
             <p role="status">
               {t(
-                "No hay más referencias para esta categoría y este tiempo. Prueba otra categoría.",
+                source
+                  ? "No hay más prendas que encajen con tus filtros. Prueba otra categoría."
+                  : "No hay más referencias para esta categoría y este tiempo. Prueba otra categoría.",
               )}
             </p>
           )}
