@@ -116,13 +116,22 @@ export function recommend(
   const retained = items.filter((item) => item.id !== replace?.id);
   const allowed = (layer: Garment) =>
     accepts([...retained, layer], options.rules ?? []);
-  const reuse = wardrobe.find(
-    (item) =>
-      !isSampleGarment(item.id) &&
-      !item.id.startsWith("idea-") &&
-      covers(item, need) &&
-      allowed(item),
-  );
+  let reuse: Garment | undefined;
+  for (const item of wardrobe) {
+    if (
+      isSampleGarment(item.id) ||
+      item.id.startsWith("idea-") ||
+      !covers(item, need) ||
+      !allowed(item)
+    )
+      continue;
+    if (!smart || covers(item, "smart")) {
+      reuse = item;
+      break;
+    }
+    // Keep an owned weatherproof option ahead of any purchase.
+    reuse ??= item;
+  }
   if (reuse) return { status: "reuse", reuse, replace, need } as const;
   const canWear = (key: Product["style"]) => {
     const { name, kind, color, details } = styles[key];
