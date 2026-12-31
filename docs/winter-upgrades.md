@@ -6,6 +6,8 @@ The winter examples are off in production. To try the examples locally, change `
 
 ## Local shop comparison
 
+The **Shops** button and `/#tiendas` open the directory even with an empty wardrobe. A search term, price limit and town are optional. The catalog links open site-specific Google searches. Entering a town adds a separate Maps link per shop. These fields stay in the open dialog and do not read wardrobe data. The directory does not recommend purchases or check inventory.
+
 **Search local shops** goes directly to the local flow. **Upgrade your outfit** lets you choose online shopping or a store.
 
 Both routes use the original outfit filters, including exclusions and required items, to validate the proposed outfit. An existing layer comes first. The local search uses the clothing vocabulary without the demo prices. No catalog provider is connected.

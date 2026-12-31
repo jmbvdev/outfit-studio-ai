@@ -24,22 +24,41 @@ export function townName(text: string) {
   return /^[\p{L}][\p{L}\p{M} .·'’/-]{1,63}$/u.test(town) ? town : "";
 }
 
-function catalogLink(shop: Shop, layer: Layer, ceiling: number) {
+export function validSearchTerm(description: string) {
+  return /^[\p{L}\p{M}\d '’-]{0,60}$/u.test(description);
+}
+
+export function shopSearch(shop: Shop, description: string, ceiling?: number) {
   const domain = shops.find(([name]) => name === shop)?.[1];
+  const term = description.trim().replace(/\s+/gu, " ") || "ropa";
   if (
     !domain ||
-    !Object.hasOwn(styles, layer) ||
-    !Number.isSafeInteger(ceiling) ||
-    ceiling <= 0
+    !validSearchTerm(description) ||
+    (ceiling !== undefined && (!Number.isSafeInteger(ceiling) || ceiling <= 0))
   )
     return null;
   const catalog = new URL("https://www.google.com/search");
-  const limit = (ceiling / 100).toFixed(2).replace(".", ",");
-  catalog.searchParams.set(
-    "q",
-    `site:${domain} ${styles[layer].name} hasta ${limit} €`,
-  );
+  const limit =
+    ceiling === undefined
+      ? ""
+      : ` hasta ${(ceiling / 100).toFixed(2).replace(".", ",")} €`;
+  catalog.searchParams.set("q", `site:${domain} ${term}${limit}`);
   return catalog.href;
+}
+
+function catalogLink(shop: Shop, layer: Layer, ceiling: number) {
+  return Object.hasOwn(styles, layer)
+    ? shopSearch(shop, styles[layer].name, ceiling)
+    : null;
+}
+
+export function shopMap(shop: Shop, town: string) {
+  const city = townName(town);
+  if (!city || !shops.some(([name]) => name === shop)) return null;
+  const stores = new URL("https://www.google.com/maps/search/");
+  stores.searchParams.set("api", "1");
+  stores.searchParams.set("query", `${shop}, ${city}, España`);
+  return stores.href;
 }
 
 export function onlineSearch(
@@ -65,13 +84,9 @@ export function storeLinks(
   town: string,
   ceiling: number,
 ) {
-  const city = townName(town);
+  const stores = shopMap(shop, town);
   const catalog = catalogLink(shop, layer, ceiling);
-  if (!city || !catalog) return null;
-  const stores = new URL("https://www.google.com/maps/search/");
-  stores.searchParams.set("api", "1");
-  stores.searchParams.set("query", `${shop}, ${city}, España`);
-  return { catalog, stores: stores.href, ceiling };
+  return stores && catalog ? { catalog, stores, ceiling } : null;
 }
 
 export type Quote = { shop: Shop; layer: Layer; price: number } & (

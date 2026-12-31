@@ -20,6 +20,14 @@
     display: block;
   }
 }
+@media (max-width: 440px) {
+  .aboutTrigger span {
+    display: none;
+  }
+  .aboutTrigger svg {
+    display: block;
+  }
+}
 .about {
   font-size: 16px;
   line-height: 1.55;
