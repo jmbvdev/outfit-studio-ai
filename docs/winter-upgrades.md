@@ -4,7 +4,9 @@ The pilot is off by default. In PowerShell, set `$env:VITE_OUTFIT_UPGRADES="true
 
 ## Local shop comparison
 
-Set `$env:VITE_LOCAL_CATALOGS="true"` with the winter pilot off to try **Search local shops**. Both routes use the original outfit filters, including exclusions and required items, to validate the proposed outfit. An existing layer comes first. The local search uses the clothing vocabulary without the demo prices. No catalog provider is connected.
+Netlify production enables **Search local shops** for outfits created or saved with your own clothes. The winter pilot stays off. To reproduce this locally, set `$env:VITE_LOCAL_CATALOGS="true"` and leave `VITE_OUTFIT_UPGRADES` unset before starting Vite.
+
+Both routes use the original outfit filters, including exclusions and required items, to validate the proposed outfit. An existing layer comes first. The local search uses the clothing vocabulary without the demo prices. No catalog provider is connected.
 
 Enter a Spanish municipality, choose a retailer and optionally narrow the price ceiling. Two independent links open only when selected. The Google query uses the retailer's site, a generic garment description in Spanish and the limit. Maps receives the shop and municipality. Search results can exceed the requested ceiling. The comparison filters and sorts the prices you type in cents. These estimates live in the open comparison only. No GPS data, wardrobe names, photos, user identifiers or measurements are included in either link. Check stock and prices with the retailer before travelling.
 
