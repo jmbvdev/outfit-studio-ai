@@ -127,6 +127,29 @@ describe("Winter pilot", () => {
     expect(plan({ budget: 4389 }).status).toBe("budget");
     expect(original).toEqual(before);
   });
+  it("prefers an owned office coat over a casual parka but never shops just for formality in cold weather", () => {
+    const parka = garment("Parka verde");
+    const coat = garment("Abrigo gris");
+    for (const layers of [
+      [parka, coat],
+      [coat, parka],
+    ]) {
+      expect(plan({}, [...original, ...layers])).toMatchObject({
+        status: "reuse",
+        reuse: coat,
+      });
+    }
+    expect(plan({}, [...original, parka])).toMatchObject({
+      status: "reuse",
+      reuse: parka,
+    });
+    expect(
+      plan({ rules: interpret("sin gris").rules }, [...original, coat, parka]),
+    ).toMatchObject({
+      status: "reuse",
+      reuse: parka,
+    });
+  });
   it("keeps a working outfit, respects locks and finds warmer clothes already owned", () => {
     expect(plan({ locked: [original[3].id] }).status).toBe("locked");
     expect(plan({ occasion: "Paseo", weather: "Entretiempo" }).status).toBe(

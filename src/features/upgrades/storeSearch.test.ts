@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { parseGarment } from "../../domain/garments";
 import { recommend, type Options } from "./recommend";
 import {
-  localMatches,
+  compareQuotes,
+  onlineSearch,
   shops,
   storeLinks,
   townName,
@@ -41,18 +42,59 @@ describe("local catalog searches", () => {
   });
   it("sorts only matching in-budget estimates without modifying the list", () => {
     const entries: Quote[] = [
-      { shop: "A", layer: "coat", town: "Madrid", price: 4500 },
-      { shop: "B", layer: "coat", town: "Madrid", price: 3690 },
-      { shop: "C", layer: "coat", town: "Toledo", price: 2200 },
-      { shop: "D", layer: "parka", town: "Madrid", price: 1000 },
+      {
+        shop: "Mango",
+        layer: "coat",
+        town: "Madrid",
+        price: 4500,
+        shipping: 0,
+      },
+      { shop: "Zara", layer: "coat", town: "Madrid", price: 3690, shipping: 0 },
+      { shop: "H&M", layer: "coat", town: "Toledo", price: 2200, shipping: 0 },
+      {
+        shop: "Primark",
+        layer: "parka",
+        town: "Madrid",
+        price: 1000,
+        shipping: 0,
+      },
     ];
     expect(
-      localMatches(entries, "Madrid", "coat", 4500).map((e) => e.shop),
-    ).toEqual(["B", "A"]);
+      compareQuotes(entries, "Madrid", "coat", 4500).matches.map((e) => e.shop),
+    ).toEqual(["Zara", "Mango"]);
     expect(
-      localMatches(entries, "Madrid", "coat", 4499).map((e) => e.shop),
-    ).toEqual(["B"]);
-    expect(entries[0].shop).toBe("A");
+      compareQuotes(entries, "Madrid", "coat", 4499).matches.map((e) => e.shop),
+    ).toEqual(["Zara"]);
+    expect(entries[0].shop).toBe("Mango");
+  });
+  it("counts delivery once and never ranks an unknown total as affordable", () => {
+    const entries: Quote[] = [
+      { shop: "Mango", layer: "coat", town: null, price: 3995, shipping: 395 },
+      { shop: "Zara", layer: "coat", town: null, price: 4200, shipping: 0 },
+      { shop: "H&M", layer: "coat", town: null, price: 3000, shipping: null },
+      {
+        shop: "Primark",
+        layer: "coat",
+        town: "Madrid",
+        price: 2000,
+        shipping: 0,
+      },
+    ];
+    const result = compareQuotes(entries, null, "coat", 4390);
+    expect(result.matches.map((entry) => entry.total)).toEqual([4200, 4390]);
+    expect(result.pending).toEqual([entries[2]]);
+    expect(compareQuotes(entries, null, "coat", 4389).tooHigh).toBe(1);
+    expect(compareQuotes(entries, null, "coat", 2999).tooHigh).toBe(3);
+  });
+  it("narrows online searches to the remaining item budget without sending location", () => {
+    const link = onlineSearch("Mango", "coat", 4390, 395)!;
+    expect(new URL(link.catalog).searchParams.get("q")).toBe(
+      "site:shop.mango.com/es Abrigo recto negro hasta 39,95 €",
+    );
+    expect(onlineSearch("Zara", "coat", 4390, null)?.ceiling).toBe(4390);
+    expect(onlineSearch("Primark", "coat", 4390, 0)).toBeNull();
+    for (const amount of [-1, 0.1, 4390, 4500])
+      expect(onlineSearch("Zara", "coat", 4390, amount)).toBeNull();
   });
   it("does not require a demo snapshot, prioritizes reuse, and respects locks and filters", () => {
     const items = ["Camisa blanca", "Vaqueros azules", "Chaqueta vaquera"].map(
@@ -69,7 +111,8 @@ describe("local catalog searches", () => {
       rules: [{ exclude: true, color: "Negro" }],
     };
     expect(recommend(items, items, options, null, day)).toMatchObject({
-      status: "local",
+      status: "search",
+      channel: "local",
       layers: ["parka"],
     });
     expect(
