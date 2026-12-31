@@ -148,6 +148,19 @@ header .wrap {
   width: 18px;
   height: 18px;
 }
+.headerTools .shopTab {
+  font-size: 15px;
+  min-height: 44px;
+  gap: 5px;
+}
+.headerTools .shopTab svg {
+  width: 18px;
+}
+@media (max-width: 380px) {
+  .headerTools .shopTab svg {
+    display: none;
+  }
+}
 @media (min-width: 801px) and (max-width: 1120px) {
   header .wrap {
     grid-template-columns: auto 1fr auto;
@@ -1456,6 +1469,13 @@ fieldset select,
     flex: 1;
     margin-inline: 5px;
     padding-block: 4px;
+  }
+  nav:has(.shopTab) {
+    gap: 0;
+  }
+  nav:has(.shopTab) button {
+    margin-inline: 1px;
+    padding-inline: 2px;
   }
   .mobile {
     display: flex;

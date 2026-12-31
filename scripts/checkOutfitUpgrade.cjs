@@ -92,6 +92,48 @@ const { readFileSync } = require("node:fs");
     );
     await page.goto("http://127.0.0.1:4283/");
     await page.waitForSelector("button");
+    const shopEntry = page.getByRole("button", {
+      name: "Tiendas",
+      exact: true,
+    });
+    const directory = page.getByRole("dialog", {
+      name: "Tiendas",
+      exact: true,
+    });
+    if (production) {
+      await shopEntry.focus();
+      await page.keyboard.press("Enter");
+      await directory.waitFor();
+      assert.equal(await directory.getByRole("listitem").count(), 11);
+      assert.equal(await directory.getByRole("link").count(), 11);
+      await directory.locator("[name=shopGarment]").fill("abrigo negro");
+      await directory.locator("[name=shopLimit]").fill("45,50");
+      await directory.locator("[name=shopTown]").fill("Málaga");
+      assert.equal(await directory.getByRole("link").count(), 22);
+      const link = async (name) =>
+        new URL(
+          await directory.getByRole("link", { name }).getAttribute("href"),
+        );
+      assert.equal(
+        (await link(/Catálogo · Zara/)).searchParams.get("q"),
+        "site:zara.com/es abrigo negro hasta 45,50 €",
+      );
+      assert.equal(
+        (await link(/Mapa · Zara/)).searchParams.get("query"),
+        "Zara, Málaga, España",
+      );
+      assert.ok(
+        await directory.evaluate((d) => d.clientWidth >= d.scrollWidth),
+      );
+      await page.keyboard.press("Escape");
+      await directory.waitFor({ state: "detached" });
+      assert.ok(await shopEntry.evaluate((b) => b === document.activeElement));
+      await page.goto("http://127.0.0.1:4283/#tiendas");
+      await directory.waitFor();
+      assert.equal(await directory.locator("[name=shopTown]").inputValue(), "");
+      await page.keyboard.press("Escape");
+      await directory.waitFor({ state: "detached" });
+    }
     const read = () =>
       page.evaluate(
         () =>
@@ -151,6 +193,17 @@ const { readFileSync } = require("node:fs");
         }),
     );
     await page.reload();
+    if (production) {
+      await shopEntry.click();
+      await directory.waitFor();
+      await page.keyboard.press("Escape");
+      await directory.waitFor({ state: "detached" });
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+    }
     const click = (name) =>
       page.getByRole("button", { name, exact: true }).first().click();
     await click("Guardados");

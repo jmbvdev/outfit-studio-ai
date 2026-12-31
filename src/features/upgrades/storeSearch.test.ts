@@ -4,6 +4,8 @@ import { recommend, type Options } from "./recommend";
 import {
   compareQuotes,
   onlineSearch,
+  shopMap,
+  shopSearch,
   shops,
   storeLinks,
   townName,
@@ -11,6 +13,24 @@ import {
 } from "./storeSearch";
 
 describe("local catalog searches", () => {
+  it("offers a public shop directory without wardrobe data, prices or a location", () => {
+    for (const [shop, host] of shops) {
+      expect(new URL(shopSearch(shop, "")!).searchParams.get("q")).toBe(
+        "site:" + host + " ropa",
+      );
+      expect(shopMap(shop, "")).toBeNull();
+      expect(
+        new URL(shopSearch(shop, "  pantalón  azul ", 3020)!).searchParams.get(
+          "q",
+        ),
+      ).toBe("site:" + host + " pantalón azul hasta 30,20 €");
+      expect(new URL(shopMap(shop, "Málaga")!).searchParams.get("query")).toBe(
+        shop + ", Málaga, España",
+      );
+    }
+    expect(shopSearch("Zara", "site:example.org")).toBeNull();
+    expect(shopSearch("Zara", "abrigo", 0)).toBeNull();
+  });
   it("limits the two handoffs to public product terms and a town, respectively", () => {
     for (const [name, host] of shops) {
       const links = storeLinks(

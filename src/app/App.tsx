@@ -14,7 +14,17 @@ import {
   type Deletion,
 } from "../features/wardrobe/review/deletion";
 import { useCallback, useEffect, useState } from "react";
-import { Shirt, Sparkle, Bookmark, Plus, Search, Globe, X } from "lucide-react";
+import {
+  Shirt,
+  Sparkle,
+  Bookmark,
+  Plus,
+  Search,
+  Globe,
+  Store,
+  X,
+} from "lucide-react";
+import { ShopDirectory } from "../features/upgrades/ShopDirectory";
 import { Planner } from "../features/outfits/Planner";
 import { Saved } from "../features/outfits/Saved";
 import { changeLearning, load, save, RevisionConflict } from "../data/storage";
@@ -165,6 +175,25 @@ function Studio({
       );
   }
   const [record, setRecord] = useState(initial);
+  const [shopsOpen, setShopsOpen] = useState(
+    () => window.location.hash === "#tiendas",
+  );
+  useEffect(() => {
+    function syncDirectory() {
+      setShopsOpen(window.location.hash === "#tiendas");
+    }
+    window.addEventListener("hashchange", syncDirectory);
+    return () => window.removeEventListener("hashchange", syncDirectory);
+  }, []);
+  function closeShops() {
+    if (window.location.hash === "#tiendas")
+      window.history.replaceState(
+        window.history.state,
+        "",
+        window.location.pathname + window.location.search,
+      );
+    setShopsOpen(false);
+  }
   const [removed, setRemoved] = useState<Deletion>();
   const dismissRemoval = useCallback(() => setRemoved(undefined), []);
   const [recentSave, setRecentSave] = useState<
@@ -368,6 +397,17 @@ function Studio({
     };
   }
 
+  const shopButton = import.meta.env.VITE_LOCAL_CATALOGS === "true" && (
+    <button
+      className={s.shopTab}
+      type="button"
+      aria-haspopup="dialog"
+      onClick={() => setShopsOpen(true)}
+    >
+      <Store aria-hidden="true" />
+      {t("Tiendas")}
+    </button>
+  );
   return (
     <>
       <a className={s.skipLink} href="#contenido">
@@ -413,9 +453,11 @@ function Studio({
                     {demo && name === "Armario" ? t("Ejemplo") : t(name)}
                   </button>
                 ))}
+              {shopButton}
             </nav>
           )}
           <div className={s.headerTools}>
+            {welcoming && shopButton}
             {demo && (
               <button
                 type="button"
@@ -481,6 +523,9 @@ function Studio({
           </div>
         </div>
       </header>
+      {import.meta.env.VITE_LOCAL_CATALOGS === "true" && shopsOpen && (
+        <ShopDirectory close={closeShops} />
+      )}
       <div role="status" className={s.saveStatus}>
         {savedOutfit && t("Conjunto guardado.")}
         {savedGarments &&
