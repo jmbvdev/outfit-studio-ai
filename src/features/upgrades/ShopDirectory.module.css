@@ -11,19 +11,14 @@
   font-size: 15px;
 }
 .fields {
+  composes: controls from "./ShopFields.module.css";
   display: grid;
   grid-template-columns: minmax(0, 1fr) 100px;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: var(--space-related);
+  margin-bottom: var(--space-section);
 }
 .fields label:last-child {
   grid-column: 1 / -1;
-}
-.fields input {
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  font-size: 16px;
 }
 .directory ul {
   padding: 0;

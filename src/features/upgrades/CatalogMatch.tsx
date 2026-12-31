@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useMemo, useState, type CSSProperties } from "react";
 import { ArrowUpRight, Check } from "lucide-react";
 import { Photo } from "../../catalog/Catalog";
 import type { Garment } from "../../domain/garments";
@@ -15,7 +15,8 @@ import {
   type OutfitSource,
 } from "./catalogMatches";
 import { parseBudget } from "./recommend";
-import { shops, shopSearch, type Shop } from "./storeSearch";
+import { shopSearch, type Shop } from "./storeSearch";
+import { ShopPicker } from "./ShopPicker";
 import s from "./CatalogMatch.module.css";
 
 const occasions = [
@@ -37,6 +38,45 @@ type Props = {
 
 function focusTitle(node: HTMLElement | null) {
   node?.focus();
+}
+
+function MatchFigure({
+  item,
+  kind,
+  offset = 0,
+}: {
+  item: Garment;
+  kind: "owned" | "pending" | "selected";
+  offset?: number;
+}) {
+  const t = useTranslator();
+  const selected = kind === "selected";
+  return (
+    <figure className={selected ? s.newPiece : undefined}>
+      <div className={s.photo}>
+        <span
+          key={item.id}
+          className={s.art}
+          style={
+            selected
+              ? ({ "--from-tile": offset + "px" } as CSSProperties)
+              : undefined
+          }
+        >
+          <Photo item={item} />
+        </span>
+      </div>
+      <figcaption>
+        {kind !== "owned" && (
+          <b>
+            {selected && "+ "}
+            {t("Catálogo")}
+          </b>
+        )}
+        {itemName(item, t)}
+      </figcaption>
+    </figure>
+  );
 }
 
 export default function CatalogMatch({
@@ -84,9 +124,16 @@ function MatchForm({
   demo,
 }: Pick<Props, "wardrobe" | "preferences" | "demo" | "source">) {
   const t = useTranslator();
-  const anchors = source
-    ? source.pieces.filter((piece) => piece.owned).map((piece) => piece.item)
-    : wardrobe;
+  const anchors = useMemo(
+    () =>
+      source
+        ? source.pieces
+            .filter((piece) => piece.owned)
+            .map((piece) => piece.item)
+        : wardrobe,
+    [source, wardrobe],
+  );
+  const errorId = useId();
   const [id, setId] = useState(anchors[0].id);
   const anchor = anchors.find((item) => item.id === id) ?? anchors[0];
   const groups = compatibleGroups(anchor, source);
@@ -112,46 +159,50 @@ function MatchForm({
   const [submitted, setSubmitted] = useState(false);
   const ceiling = amount.trim() ? parseBudget(amount) : undefined;
   const badPrice = ceiling === null || ceiling === 0;
-  const result =
-    submitted && !badPrice
-      ? catalogMatches(
-          wardrobe,
-          anchor.id,
-          group,
-          [
-            occasion,
-            climate,
-            ...original.filter(
-              (value) => value === "Tonos tierra" || value === "Sol",
-            ),
-          ],
-          preferences,
-          source,
-        )
-      : undefined;
+  const result = useMemo(
+    () =>
+      submitted && !badPrice
+        ? catalogMatches(
+            wardrobe,
+            anchor.id,
+            group,
+            [
+              occasion,
+              climate,
+              ...(source?.request.contexts ?? []).filter(
+                (value) => value === "Tonos tierra" || value === "Sol",
+              ),
+            ],
+            preferences,
+            source,
+          )
+        : undefined,
+    [
+      submitted,
+      badPrice,
+      wardrobe,
+      anchor.id,
+      group,
+      occasion,
+      climate,
+      preferences,
+      source,
+    ],
+  );
   const idea = result?.ideas[choice] ?? result?.ideas[0];
   const url = idea && ceiling !== null && shopSearch(shop, idea.name, ceiling);
   const label = (item: Garment) => itemName(item, t);
   const retailer = (
-    <label>
-      {t("Tienda")}
-      <select
-        name="matchShop"
-        value={shop}
-        onChange={(event) => setShop(event.target.value as Shop)}
-      >
-        {shops.map(([name]) => (
-          <option key={name}>{name}</option>
-        ))}
-      </select>
-    </label>
+    <ShopPicker name="matchShop" value={shop} onChange={setShop} />
   );
   return (
     <div className={s.match}>
-      {demo && <strong>{t("Armario de ejemplo")}</strong>}
+      {demo && !result && (
+        <strong className={s.sample}>{t("Armario de ejemplo")}</strong>
+      )}
       {!result ? (
         <form
-          className={studio.list}
+          className={studio.list + " " + s.form}
           onSubmit={(event) => {
             event.preventDefault();
             if (badPrice) return;
@@ -244,12 +295,13 @@ function MatchForm({
                 placeholder={t("Sin tope")}
                 value={amount}
                 aria-invalid={badPrice}
+                aria-describedby={badPrice ? errorId : undefined}
                 onChange={(event) => setAmount(event.target.value)}
               />
             </label>
           </div>
           {badPrice && (
-            <p role="alert">
+            <p id={errorId} role="alert">
               {t("Introduce un precio mayor que cero con hasta dos decimales.")}
             </p>
           )}
@@ -263,100 +315,97 @@ function MatchForm({
           </p>
         </form>
       ) : (
-        <section className={studio.list}>
+        <section className={studio.list + " " + s.result}>
           <h3 ref={focusTitle} tabIndex={-1}>
-            {t("Tu armario")} · {t(occasion)} · {t(climate)}
+            {t(demo ? "Armario de ejemplo" : "Tu armario")} · {t(occasion)} ·{" "}
+            {t(climate)}
           </h3>
           <div className={s.look} aria-live="polite">
             {result.owned.map((item) => (
-              <figure key={item.id}>
-                <div className={s.photo}>
-                  <Photo item={item} />
-                </div>
-                <figcaption>{label(item)}</figcaption>
-              </figure>
+              <MatchFigure key={item.id} item={item} kind="owned" />
             ))}
             {result.pending.map((item) => (
-              <figure key={item.id}>
-                <div className={s.photo}>
-                  <Photo item={item} />
-                </div>
-                <figcaption>
-                  <b>{t("Catálogo")}</b> {label(item)}
-                </figcaption>
-              </figure>
+              <MatchFigure key={item.id} item={item} kind="pending" />
             ))}
             {idea && (
-              <figure className={s.newPiece}>
-                <div className={s.photo}>
-                  <Photo item={idea} />
-                </div>
-                <figcaption>
-                  <b>+ {t("Catálogo")}</b> {label(idea)}
-                </figcaption>
-              </figure>
+              <MatchFigure
+                item={idea}
+                kind="selected"
+                offset={(choice + 1 - result.ideas.length) * 9}
+              />
             )}
           </div>
-          {idea && (
-            <p className={s.note}>
-              {
-                reasons(
-                  [...result.owned, ...result.pending, idea],
-                  result.request,
-                  t,
-                ).slice(-1)[0]
-              }
-            </p>
-          )}
-          {result.reuse && (
-            <p>
-              {t("También puedes usar lo que ya tienes")} ·{" "}
-              <strong>{label(result.reuse)}</strong> · 0 €
-            </p>
-          )}
+          <div className={s.advice}>
+            {idea && (
+              <p className={s.note}>
+                {
+                  reasons(
+                    [...result.owned, ...result.pending, idea],
+                    result.request,
+                    t,
+                  ).slice(-1)[0]
+                }
+              </p>
+            )}
+            {result.reuse && (
+              <p>
+                {t("También puedes usar lo que ya tienes")} ·{" "}
+                <strong>{label(result.reuse)}</strong> · 0 €
+              </p>
+            )}
+          </div>
           {idea ? (
             <>
-              <h3>{t("Prueba otra prenda del catálogo")}</h3>
-              <div className={s.choices}>
-                {result.ideas.map((item, index) => (
-                  <button
-                    type="button"
-                    key={item.id}
-                    aria-pressed={item === idea}
-                    onClick={() => setChoice(index)}
-                  >
-                    <span className={s.photo}>
-                      <Photo item={item} />
-                    </span>
-                    {label(item)}
-                    {item === idea && <Check size={18} aria-hidden="true" />}
-                  </button>
-                ))}
+              <div className={s.options}>
+                <h3>{t("Prueba otra prenda del catálogo")}</h3>
+                <div className={s.choices}>
+                  {result.ideas.map((item, index) => (
+                    <button
+                      type="button"
+                      key={item.id}
+                      aria-pressed={item === idea}
+                      onClick={() => setChoice(index)}
+                    >
+                      <span className={s.photo}>
+                        <Photo item={item} />
+                      </span>
+                      {label(item)}
+                      {item === idea && <Check size={18} aria-hidden="true" />}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <p className={s.note}>
-                {t(
-                  "Imágenes de referencia de Vesti. Comprueba el precio y la disponibilidad en la tienda.",
-                )}
-              </p>
-              {source && retailer}
-              {url && (
-                <a
-                  className={s.search}
-                  href={url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {t("Buscar en Google dentro de")} {shop}
-                  {ceiling
-                    ? " · " +
-                      t("hasta") +
-                      " " +
-                      (ceiling / 100).toFixed(2).replace(".", ",") +
-                      " €"
-                    : ""}{" "}
-                  <ArrowUpRight aria-hidden="true" />
-                </a>
-              )}
+              <div className={s.handoff}>
+                <p className={s.note}>
+                  {t(
+                    "Imágenes de referencia de Vesti. Comprueba el precio y la disponibilidad en la tienda.",
+                  )}
+                </p>
+                <div className={source ? s.shopRow : undefined}>
+                  {source && retailer}
+                  {url && (
+                    <a
+                      className={s.search}
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <span>
+                        {source
+                          ? t("Buscar en Google")
+                          : t("Buscar en Google dentro de") + " " + shop}
+                        {ceiling && (
+                          <small>
+                            {t("hasta")}{" "}
+                            {(ceiling / 100).toFixed(2).replace(".", ",")} €
+                          </small>
+                        )}
+                      </span>
+                      <ArrowUpRight aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
+              </div>
             </>
           ) : (
             <p role="status">

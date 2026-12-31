@@ -7,7 +7,6 @@ import type { Garment } from "../../domain/garments";
 import {
   compareQuotes,
   onlineSearch,
-  shops,
   storeLinks,
   townName,
   type Quote,
@@ -15,6 +14,7 @@ import {
 } from "./storeSearch";
 import { expense, parseBudget, type recommend } from "./recommend";
 import u from "./Upgrade.module.css";
+import { ShopPicker } from "./ShopPicker";
 
 type SearchPlan = Extract<ReturnType<typeof recommend>, { status: "search" }>;
 const euros = (price: number) =>
@@ -131,23 +131,15 @@ export function ShopComparison({
             />
           </label>
         )}
-        <label>
-          {t("Tienda")}
-          <select
-            name="retailer"
-            value={shop}
-            onChange={(event) => {
-              setShop(event.target.value as Shop);
-              clearEstimate();
-            }}
-          >
-            {shops
-              .filter(([name]) => !online || name !== "Primark")
-              .map(([retailer]) => (
-                <option key={retailer}>{retailer}</option>
-              ))}
-          </select>
-        </label>
+        <ShopPicker
+          name="retailer"
+          value={shop}
+          onlineOnly={online}
+          onChange={(next) => {
+            setShop(next);
+            clearEstimate();
+          }}
+        />
         <label>
           {t("Tope de búsqueda (€)")}
           <input

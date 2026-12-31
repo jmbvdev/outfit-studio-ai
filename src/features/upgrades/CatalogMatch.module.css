@@ -1,5 +1,19 @@
 .match {
-  padding-top: 4px;
+  composes: controls from "./ShopFields.module.css";
+  container-type: inline-size;
+  padding-top: 3px;
+}
+.sample {
+  display: block;
+  margin-bottom: var(--space-related);
+}
+.match .form,
+.match .result {
+  gap: var(--space-related);
+  overflow-wrap: anywhere;
+}
+.match .result {
+  grid-template-columns: minmax(0, 1fr);
 }
 .match h3,
 .match p,
@@ -10,12 +24,6 @@
   font-size: 16px;
   scroll-margin-top: 110px;
 }
-.match :is(input, select) {
-  font-size: 16px;
-  width: 100%;
-  min-width: 0;
-  min-height: 46px;
-}
 .match label {
   min-width: 0;
 }
@@ -24,7 +32,7 @@
 .look,
 .choices {
   display: grid;
-  gap: 12px;
+  gap: var(--space-related);
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .anchor {
@@ -38,6 +46,28 @@
   padding: 6px;
   background: var(--pearl);
   border-radius: 10px;
+  overflow: hidden;
+}
+.art {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+}
+.advice,
+.options,
+.handoff {
+  display: grid;
+  gap: var(--space-tight);
+}
+.advice {
+  font-size: 15px;
+  gap: 4px;
+}
+.advice:empty {
+  display: none;
+}
+.options {
+  margin-top: 4px;
 }
 .photo :is(img, svg) {
   width: 100%;
@@ -47,19 +77,20 @@
 }
 .look,
 .choices {
-  gap: 8px;
+  gap: var(--space-tight);
   font-size: 14px;
 }
 .look {
   grid-template-columns: repeat(auto-fit, minmax(min(76px, 100%), 1fr));
 }
-@media (max-width: 402px) {
+@container (max-width: 327px) {
   .look:has(figure:nth-child(4)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 .look figcaption {
-  padding-top: 5px;
+  margin-top: 6px;
+  line-height: 1.3;
 }
 .newPiece .photo {
   outline: 2px solid currentColor;
@@ -67,6 +98,9 @@
 }
 .newPiece b {
   display: block;
+}
+.newPiece figcaption {
+  min-height: 3lh;
 }
 .choices {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -76,14 +110,20 @@
   position: relative;
   align-content: start;
   grid-template-columns: minmax(0, 1fr);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 4px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--choice-radius);
+  padding: 4px 4px 6px;
+  gap: 6px;
   font-size: inherit;
   overflow-wrap: anywhere;
 }
 .choices button[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 2px var(--ink);
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.choices button[aria-pressed="true"]:focus-visible {
+  outline-offset: 3px;
+  border-color: var(--ink);
 }
 .choices button > svg {
   position: absolute;
@@ -95,7 +135,7 @@
   padding: 2px;
 }
 .choices .photo {
-  height: 80px;
+  height: clamp(68px, 22cqi, 92px);
 }
 .note {
   color: var(--muted);
@@ -106,8 +146,10 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 48px;
-  padding: 10px;
+  min-height: var(--control-height);
+  padding: 6px 12px;
+  line-height: 1.18;
+  font-weight: 600;
   color: var(--surface);
   background: var(--ink);
   border-radius: 24px;
@@ -116,9 +158,75 @@
 }
 .search svg {
   flex-shrink: 0;
+  width: 18px;
 }
-@media (max-width: 370px) {
-  .fields {
+.search small {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+.shopRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  align-items: end;
+  gap: var(--space-related);
+}
+@container (max-width: 306px) {
+  .shopRow {
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-tight);
+  }
+}
+@container (max-width: 285px) {
+  .fields {
+    gap: var(--space-tight);
+  }
+  .fields label {
+    align-content: end;
+  }
+  .fields :is(select, input) {
+    padding-inline-start: 8px;
+  }
+  .choices button {
+    font-size: 13px;
+  }
+}
+@container (max-width: 235px) {
+  .fields,
+  .anchor,
+  .choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .newPiece .art {
+    animation: placeGarment 230ms var(--ease-out);
+    transform-origin: center bottom;
+  }
+  .choices button[aria-pressed="true"] > svg {
+    animation: markSelection 130ms var(--ease-out);
+  }
+}
+@keyframes placeGarment {
+  from {
+    opacity: 0.48;
+    transform: translate(var(--from-tile), 12px) scale(0.87);
+  }
+}
+@keyframes markSelection {
+  from {
+    transform: scale(0.7);
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .choices button[aria-pressed="true"] {
+    background: var(--pearl);
+  }
+}
+@media (forced-colors: active) {
+  .choices button[aria-pressed="true"],
+  .newPiece .photo {
+    outline-color: Highlight;
   }
 }
