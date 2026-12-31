@@ -81,6 +81,9 @@ describe("Winter pilot", () => {
     expect(plan({ day: "2027-06-01" }).status).toBe("season");
   });
   it("excludes unknown costs and unavailable options", () => {
+    expect(
+      recommend(original, original, settings, catalog, today, false).status,
+    ).toBe("unknown");
     const item = catalog.items[0];
     for (const missing of [{ shipping: null }, { price: null }]) {
       expect(

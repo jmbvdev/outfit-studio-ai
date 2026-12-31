@@ -1,0 +1,141 @@
+.panel {
+  padding-bottom: 24px;
+  overflow-wrap: anywhere;
+}
+.panel p {
+  margin: 0;
+}
+.panel .note {
+  border-block: 1px solid var(--line);
+  padding-block: 12px;
+  margin-bottom: 18px;
+  font-weight: 600;
+}
+.panel .small {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.fields,
+.boards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.fields :is(select, input) {
+  width: 100%;
+  font-size: 16px;
+  min-height: 46px;
+}
+.locks {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.locks legend {
+  padding: 0 10px 0 0;
+  font-weight: 600;
+}
+.locks label {
+  min-height: 44px;
+  justify-content: start;
+  cursor: pointer;
+}
+.locks input {
+  flex-shrink: 0;
+  accent-color: var(--ink);
+}
+.heading {
+  margin: 0;
+  font: inherit;
+  color: var(--muted);
+  scroll-margin-top: 96px;
+}
+.panel .title {
+  font: normal clamp(27px, 6vw, 36px)/1.12 var(--serif);
+  margin-bottom: 10px;
+}
+.boards h4 {
+  margin: 0 0 8px;
+}
+.board {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(88px, 100%), 1fr));
+}
+.board li {
+  font-size: 14px;
+  min-width: 0;
+}
+.photo {
+  height: 100px;
+  display: grid;
+  place-items: center;
+  background: var(--pearl);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+.photo :is(img, canvas, svg) {
+  width: 100%;
+  height: 100%;
+  max-height: 100px;
+  object-fit: contain;
+}
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  border: 1px dashed var(--strong-line);
+  padding: 10px;
+  border-radius: 8px;
+}
+.cost {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+  padding: 16px 0;
+  border-block: 1px solid var(--line);
+}
+.cost dd {
+  text-align: right;
+  margin: 0;
+}
+.panel a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.download {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+}
+@media (max-width: 510px) {
+  .fields {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .board li {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .board .placeholder {
+    min-height: 112px;
+  }
+  .photo {
+    height: 78px;
+  }
+  .photo :is(img, canvas, svg) {
+    max-height: 78px;
+  }
+}

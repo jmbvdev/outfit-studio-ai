@@ -74,6 +74,7 @@ export function recommend(
   options: Options,
   catalog: Snapshot,
   today: string,
+  mainland = true,
 ) {
   const { day, budget, weather, occasion, channel, locked } = options;
   if (
@@ -125,6 +126,8 @@ export function recommend(
   const available = possible.filter((item) => item.stock !== "unavailable");
   if (possible.length && !available.length)
     return { status: "unavailable" } as const;
+  if (available.length && channel === "online" && !mainland)
+    return { status: "unknown" } as const;
   const priced = available.filter(
     (item) => expense(item, budget).total !== null,
   );

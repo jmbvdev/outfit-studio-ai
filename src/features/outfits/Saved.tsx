@@ -20,6 +20,7 @@ import { Modal } from "../../shared/ui/Modal";
 import { OutfitComparison } from "./OutfitComparison";
 import s from "../../shared/ui/Studio.module.css";
 import { Composition, OutfitPieces, SwapOptions } from "./OutfitPresentation";
+import { UpgradeEntry } from "../upgrades/UpgradeEntry";
 import type { WardrobeScreenProps } from "../../domain/wardrobeModel";
 import type { Outfit } from "../../domain/wardrobeModel";
 
@@ -521,6 +522,15 @@ function SavedOutfitDetail({
         <div className={s.list + " " + s.savedDetail}>
           {message && <p role="status">{message}</p>}
           <OutfitPieces pieces={pieces} />
+          {import.meta.env.VITE_OUTFIT_UPGRADES === "true" &&
+            outfit.garmentIds.every((id) => wardrobe.has(id)) &&
+            pieces.every((piece) => piece.owned) && (
+              <UpgradeEntry
+                items={pieces.map((piece) => piece.item)}
+                wardrobe={[...wardrobe.values()]}
+                criteria={outfit.criteria}
+              />
+            )}
           <div className={s.savedActions}>
             <button
               type="button"
