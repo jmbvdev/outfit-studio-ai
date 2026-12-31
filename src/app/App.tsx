@@ -24,7 +24,7 @@ import {
   Store,
   X,
 } from "lucide-react";
-import { ShopDirectory } from "../features/upgrades/ShopDirectory";
+import { ShopPanel } from "../features/upgrades/ShopPanel";
 import { Planner } from "../features/outfits/Planner";
 import { Saved } from "../features/outfits/Saved";
 import { changeLearning, load, save, RevisionConflict } from "../data/storage";
@@ -53,6 +53,11 @@ const screens = [
   ["Crear", Sparkle],
   ["Guardados", Bookmark],
 ] as const;
+function shopRoute() {
+  if (window.location.hash === "#combinar") return "match";
+  if (window.location.hash === "#tiendas") return "shops";
+  return null;
+}
 // Keep keyboard focus in the navigation when the two mobile tabs merge.
 function mobileCreatorTab(button: HTMLButtonElement | null) {
   if (!button) return;
@@ -175,24 +180,24 @@ function Studio({
       );
   }
   const [record, setRecord] = useState(initial);
-  const [shopsOpen, setShopsOpen] = useState(
-    () => window.location.hash === "#tiendas",
+  const [shopPanel, setShopPanel] = useState<"shops" | "match" | null>(
+    shopRoute,
   );
   useEffect(() => {
     function syncDirectory() {
-      setShopsOpen(window.location.hash === "#tiendas");
+      setShopPanel(shopRoute());
     }
     window.addEventListener("hashchange", syncDirectory);
     return () => window.removeEventListener("hashchange", syncDirectory);
   }, []);
   function closeShops() {
-    if (window.location.hash === "#tiendas")
+    if (shopRoute())
       window.history.replaceState(
         window.history.state,
         "",
         window.location.pathname + window.location.search,
       );
-    setShopsOpen(false);
+    setShopPanel(null);
   }
   const [removed, setRemoved] = useState<Deletion>();
   const dismissRemoval = useCallback(() => setRemoved(undefined), []);
@@ -399,7 +404,7 @@ function Studio({
       className={s.shopTab}
       type="button"
       aria-haspopup="dialog"
-      onClick={() => setShopsOpen(true)}
+      onClick={() => setShopPanel("shops")}
     >
       <Store aria-hidden="true" />
       {t("Tiendas")}
@@ -520,8 +525,20 @@ function Studio({
           </div>
         </div>
       </header>
-      {import.meta.env.VITE_LOCAL_CATALOGS === "true" && shopsOpen && (
-        <ShopDirectory close={closeShops} />
+      {import.meta.env.VITE_LOCAL_CATALOGS === "true" && shopPanel && (
+        <ShopPanel
+          key={shopPanel}
+          panel={shopPanel}
+          close={closeShops}
+          match={() => setShopPanel("match")}
+          wardrobe={data.garments}
+          preferences={preferences}
+          demo={demo}
+          add={() => {
+            closeShops();
+            addGarments();
+          }}
+        />
       )}
       <div role="status" className={s.saveStatus}>
         {savedOutfit && t("Conjunto guardado.")}
@@ -582,6 +599,7 @@ function Studio({
             />
             {!welcoming && (
               <Planner
+                openCatalog={() => setShopPanel("match")}
                 onSaved={(outfitId) => setRecentSave({ outfitId })}
                 preferences={preferences}
                 key={record.revision + "-" + demo}

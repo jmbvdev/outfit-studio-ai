@@ -1,6 +1,10 @@
 .directory {
   padding-bottom: 24px;
 }
+.directory > button {
+  width: 100%;
+  margin-bottom: 16px;
+}
 .directory p {
   margin: 0 0 14px;
   color: var(--muted);
