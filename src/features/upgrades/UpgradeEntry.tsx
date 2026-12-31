@@ -14,24 +14,47 @@ export type UpgradeProps = {
 type Panel = typeof import("./Upgrade").Upgrade;
 
 export function UpgradeEntry(props: UpgradeProps) {
+  if (!ownedOnly(props.items, props.wardrobe)) return null;
+  return (
+    <>
+      {import.meta.env.VITE_LOCAL_CATALOGS === "true" && (
+        <Entry outfit={props} load={() => import("./Upgrade")} />
+      )}
+      {import.meta.env.VITE_OUTFIT_UPGRADES === "true" && (
+        <Entry
+          outfit={props}
+          seasonal
+          load={() => import("./SeasonalUpgrade")}
+        />
+      )}
+    </>
+  );
+}
+
+function Entry({
+  outfit,
+  seasonal,
+  load,
+}: {
+  outfit: UpgradeProps;
+  seasonal?: boolean;
+  load: () => Promise<{ Upgrade: Panel }>;
+}) {
   const t = useTranslator();
   const [panel, setPanel] = useState<Panel | "loading" | "error">();
   const [open, setOpen] = useState(false);
-  if (!ownedOnly(props.items, props.wardrobe)) return null;
 
   function show() {
     setOpen(true);
     if (typeof panel === "function" || panel === "loading") return;
     setPanel("loading");
-    import("./Upgrade")
+    load()
       .then((module) => setPanel(() => module.Upgrade))
       .catch(() => setPanel("error"));
   }
   const Component = typeof panel === "function" ? panel : undefined;
   const title = t(
-    import.meta.env.VITE_OUTFIT_UPGRADES === "true"
-      ? "Mejora tu conjunto"
-      : "Buscar en tiendas locales",
+    seasonal ? "Mejora tu conjunto" : "Buscar en tiendas locales",
   );
   return (
     <>
@@ -41,7 +64,7 @@ export function UpgradeEntry(props: UpgradeProps) {
       {open && (
         <Modal title={title} close={() => setOpen(false)} fitKeyboard>
           {Component ? (
-            <Component {...props} />
+            <Component {...outfit} />
           ) : (
             <p role="status">
               {t(

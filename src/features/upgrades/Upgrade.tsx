@@ -1,16 +1,13 @@
 import { useState } from "react";
 import { itemName, useTranslator } from "../../shared/i18n/language";
 import s from "../../shared/ui/Studio.module.css";
-import raw from "./active.json";
-import { reviewCatalog } from "./catalog";
+import type { Snapshot } from "./catalog";
 import { parseBudget, recommend, type Options } from "./recommend";
 import type { UpgradeProps } from "./UpgradeEntry";
 import { Comparison } from "./Comparison";
 import { LocalCatalog } from "./LocalCatalog";
 import u from "./Upgrade.module.css";
 
-const catalog =
-  import.meta.env.VITE_OUTFIT_UPGRADES === "true" ? reviewCatalog(raw) : null;
 function focusOnMount(node: HTMLElement | null) {
   node?.focus();
 }
@@ -40,7 +37,12 @@ const messages = {
   empty: "No hay opciones para esta ocasión y este canal.",
 };
 
-export function Upgrade({ items, wardrobe, criteria }: UpgradeProps) {
+export function Upgrade({
+  items,
+  wardrobe,
+  criteria,
+  catalog = null,
+}: UpgradeProps & { catalog?: Snapshot | null }) {
   const t = useTranslator();
   const [region, setRegion] = useState<string>(regions[0]);
   const today = new Intl.DateTimeFormat("sv-SE", {

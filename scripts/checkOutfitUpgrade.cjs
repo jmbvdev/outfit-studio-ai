@@ -5,12 +5,15 @@ const { readFileSync } = require("node:fs");
 (async () => {
   const { build, preview } = await import("vite");
   const local = process.argv.includes("--local");
+  const both = process.argv.includes("--both");
   const outDir = "node_modules/.cache/vesti-upgrade-check";
   await build({
     logLevel: "error",
     define: {
       "import.meta.env.VITE_OUTFIT_UPGRADES": JSON.stringify(String(!local)),
-      "import.meta.env.VITE_LOCAL_CATALOGS": JSON.stringify(String(local)),
+      "import.meta.env.VITE_LOCAL_CATALOGS": JSON.stringify(
+        String(local || both),
+      ),
     },
     resolve: {
       alias: [
@@ -141,6 +144,27 @@ const { readFileSync } = require("node:fs");
       .click();
     await page.waitForSelector("dialog[open]");
     const before = await read();
+    const localEntry = page.getByRole("button", {
+      name: "Buscar en tiendas locales",
+    });
+    assert.equal(await localEntry.count(), Number(local || both));
+    assert.equal(
+      await page.getByRole("button", { name: "Mejora tu conjunto" }).count(),
+      Number(!local),
+    );
+    if (both) {
+      await localEntry.click();
+      const localDialog = page.getByRole("dialog", {
+        name: "Buscar en tiendas locales",
+      });
+      await localDialog.locator("[name=budget]").fill("45");
+      await click("Ver qué cambiaría");
+      await localDialog.locator("[name=shoppingCity]").waitFor();
+      assert.equal(await localDialog.getByText(/Precios simulados/).count(), 0);
+      await page.keyboard.press("Escape");
+      await localDialog.waitFor({ state: "detached" });
+      assert.deepEqual(await read(), before);
+    }
     if (local) {
       const entry = page.getByRole("button", {
         name: "Buscar en tiendas locales",
