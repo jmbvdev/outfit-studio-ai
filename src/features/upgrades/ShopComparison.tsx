@@ -77,7 +77,7 @@ export function ShopComparison({
       ),
       entry,
     ]);
-    clearEstimate();
+    estimate("");
   }
   return (
     <>

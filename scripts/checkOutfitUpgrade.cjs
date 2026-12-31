@@ -54,6 +54,7 @@ const { readFileSync } = require("node:fs");
     await page.clock.setFixedTime(new Date("2027-01-03T12:00:00Z"));
     const errors = [];
     const outside = [];
+    const inference = [];
     const diagnostics = new Set();
     const session = await page.context().newCDPSession(page);
     session.on("Audits.issueAdded", ({ issue }) => {
@@ -63,6 +64,8 @@ const { readFileSync } = require("node:fs");
     });
     await session.send("Audits.enable");
     page.on("request", (r) => {
+      if (r.method() !== "GET" || /\.onnx\b|\/api\//.test(r.url()))
+        inference.push(r.method() + " " + r.url());
       if (
         /^https?:/.test(r.url()) &&
         !r.url().startsWith("http://127.0.0.1:4283/")
@@ -190,9 +193,7 @@ const { readFileSync } = require("node:fs");
       await field("retailer").selectOption({ label: "H&M" });
       await field("priceLimit").fill("40");
       await field("estimate").fill("50");
-      await dialog
-        .getByText(/Solo la prenda ya supera tu presupuesto en/)
-        .waitFor();
+      await dialog.getByText("Supera tu presupuesto en 5,00 €").waitFor();
       await field("estimate").fill("39,95");
       await click("Anotar precio para comparar");
       await field("retailer").selectOption({ label: "Zara" });
@@ -270,6 +271,8 @@ const { readFileSync } = require("node:fs");
       const field = (name) => dialog.locator("[name=" + name + "]");
       await click("Ver qué cambiaría");
       await field("shipping").waitFor();
+      await dialog.getByText(/Probador virtual desactivado/).waitFor();
+      assert.equal(await dialog.locator('input[type="file"]').count(), 0);
       assert.equal(await field("shoppingCity").count(), 0);
       assert.equal(await dialog.locator("a").count(), 1);
       assert.equal(await dialog.getByText(/Precios simulados/).count(), 0);
@@ -287,6 +290,10 @@ const { readFileSync } = require("node:fs");
             fields.every((f) => f.name && f.labels.length > 0),
           ),
       );
+      await field("estimate").fill("50");
+      await dialog
+        .getByText(/Solo la prenda ya supera tu presupuesto en/)
+        .waitFor();
       await field("estimate").fill("39,95");
       await click("Anotar precio para comparar");
       await dialog.getByText(/Envío pendiente/).waitFor();
@@ -304,6 +311,7 @@ const { readFileSync } = require("node:fs");
       assert.match(url.searchParams.get("q"), /hasta 39,95 €/);
       await click("Anotar precio para comparar");
       await dialog.getByText("Te quedan 0,00 €").waitFor();
+      assert.equal(await dialog.locator("a").getAttribute("href"), url.href);
       assert.equal(await dialog.getByText(/Envío pendiente/).count(), 0);
       await checkWidth();
       await field("priceLimit").fill("43,89");
@@ -311,7 +319,18 @@ const { readFileSync } = require("node:fs");
       await field("estimate").fill("39,95");
       await field("shipping").fill("3,95");
       await dialog.getByText("Supera el tope de búsqueda.").waitFor();
+      await field("retailer").selectOption({ label: "Zara" });
+      assert.equal(await field("shipping").inputValue(), "");
+      assert.equal(await field("estimate").inputValue(), "");
       await click("Cambiar preferencias");
+      await field("channel").selectOption("local");
+      await click("Ver qué cambiaría");
+      await field("shoppingCity").waitFor();
+      assert.equal(await field("shipping").count(), 0);
+      assert.equal(await field("estimate").inputValue(), "");
+      assert.equal(await dialog.locator("a").count(), 0);
+      await click("Cambiar preferencias");
+      await field("channel").selectOption("online");
       await field("priceSource").selectOption("sample");
       await click("Ver qué cambiaría");
       await dialog.getByText("34,90 €").first().waitFor();
@@ -363,6 +382,7 @@ const { readFileSync } = require("node:fs");
     }
     assert.deepEqual(errors, []);
     assert.deepEqual(outside, []);
+    assert.deepEqual(inference, []);
     if (diagnostics.size) console.log("Browser diagnostics", [...diagnostics]);
     console.log("OK", page.viewportSize().width);
   } finally {

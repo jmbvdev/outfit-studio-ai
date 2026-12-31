@@ -4,15 +4,23 @@ The pilot is off by default. In PowerShell, set `$env:VITE_OUTFIT_UPGRADES="true
 
 ## Local shop comparison
 
-Netlify production enables **Search local shops** for outfits created or saved with your own clothes. The winter pilot stays off. To reproduce this locally, set `$env:VITE_LOCAL_CATALOGS="true"` and leave `VITE_OUTFIT_UPGRADES` unset before starting Vite.
+Netlify production enables **Search local shops** for outfits created or saved with your own clothes. The winter pilot stays off. To reproduce this locally, set `$env:VITE_LOCAL_CATALOGS="true"` and leave `VITE_OUTFIT_UPGRADES` unset before starting Vite. Enabling both flags shows two separate actions. The pilot loads and validates its winter snapshot in a separate module so a broken snapshot cannot block local searches.
 
 Both routes use the original outfit filters, including exclusions and required items, to validate the proposed outfit. An existing layer comes first. The local search uses the clothing vocabulary without the demo prices. No catalog provider is connected.
 
 Enter a Spanish municipality, choose a retailer and optionally narrow the price ceiling. Two independent links open only when selected. The Google query uses the retailer's site, a generic garment description in Spanish and the limit. Maps receives the shop and municipality. Search results can exceed the requested ceiling. The comparison filters and sorts the prices you type in cents. These estimates live in the open comparison only. No GPS data, wardrobe names, photos, user identifiers or measurements are included in either link. Check stock and prices with the retailer before travelling.
 
-## Walkthrough
+## Compare prices in the pilot
 
-Start with a shirt, trousers, loafers and a light denim jacket from the real wardrobe. Generate or open that outfit. Choose **Upgrade your outfit**, office, cold weather, mainland Spain, online shopping and €43.90 during winter 2026–27. If you already have a warm coat, the first option is to use it for €0. Otherwise the straight black coat example replaces the jacket. The sample price is 3,995 cents plus 395 cents for shipping. At €43.89 the example is excluded. Pick a walk to compare cheaper alternatives. Locking the jacket prevents replacement.
+**Upgrade your outfit** starts with **My estimates**. Pick online shopping or a local store. Online comparisons use the same search vocabulary without requesting a municipality. Primark is limited to the local flow. A search link targets a retailer domain through Google. Its presence says nothing about a specific product being sold there.
+
+Enter an item estimate and delivery cost in euros. Leave delivery blank if unknown or type zero for free delivery. With a €43.90 limit and €3.95 delivery, the search targets items up to €39.95. An item at that price uses the exact budget. An extra cent puts the quote over the limit. Unknown delivery keeps the item outside the ranked totals, and an item already over the limit is excluded even before delivery. The Google query includes only the domain, garment description and item ceiling. Check the actual total and delivery date yourself before relying on it.
+
+Each shop has one estimate per garment and location in the open comparison. Enter a new price to replace it. Changing shops or garments clears the input amounts. Changing preferences or closing the dialog discards the comparison. Sample prices never populate these fields. No external product becomes part of the wardrobe.
+
+## Walkthrough with sample prices
+
+Start with a shirt, trousers, loafers and a light denim jacket from the real wardrobe. Generate or open that outfit. Choose **Upgrade your outfit**, **Winter examples · Sample prices**, office, cold weather, mainland Spain, online shopping and €43.90 during winter 2026–27. When both an appropriate coat and a casual parka are available, the office plan prefers the coat regardless of wardrobe order. If only the parka meets the weather and outfit constraints, use it for €0. Without either, the straight black coat example replaces the jacket. The sample price is 3,995 cents plus 395 cents for shipping. At €43.89 the example is excluded. Pick a walk to compare cheaper alternatives. Locking the jacket prevents replacement.
 
 The two entry points in `Planner.tsx` and `Saved.tsx` pass owned pieces into `features/upgrades/UpgradeEntry.tsx`. Examples and incomplete looks stay out. The dialog loads on demand. The rules in `recommend.ts` return one outer layer at a time, checking need, existing clothes, locks, season, occasion, channel and known costs. User-selected weather replaces a location or forecast service. Online delivery costs outside the mainland are unknown in this pilot. No delivery promise, live stock or size matching is available.
 
@@ -26,6 +34,12 @@ The eight channel examples in `src/features/upgrades/active.json` were created f
 2. With Node 24+, run `node scripts/reviewUpgradeCatalog.mjs candidate.json` to validate, normalize IDs and preview row changes. Review the full JSON diff for snapshot-level changes too.
 3. Run the same command with `--activate` to archive the previous version and replace the active file locally. Commit the reviewed archive and active file together. A winter runs within December through March of the next year. Records may be prepared up to 30 days before the start. Recommendations omit examples reviewed over 30 days ago and explain when all matches are stale. A valid wardrobe alternative still works. Rebuild to serve the new snapshot.
 4. Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`. Tests validate the active file separately. With Playwright resolvable by Node and Chrome available, run `node scripts/checkOutfitUpgrade.cjs 390` and repeat at 320 and 1280. Add `--local` for the store search and deletion flow. Each run builds in an isolated cache with the frozen `tests/fixtures/winter-2026.json`, a synthetic wardrobe and a fixed winter date. It applies the security headers and blocks third-party requests. New prices in production do not change historical examples.
+
+Use `--both` to check coexistence. This exercises the local entry before testing online estimates and seasonal examples. Browser checks use a synthetic wardrobe and block external requests. They check that no upload, model download or wardrobe write is needed for an improvement. The deletion and undo checks in local mode use only the isolated test wardrobe.
+
+## Design rationale
+
+The original outfit and its filters are inputs to a deterministic recommendation. The chosen layer is a temporary view of the proposed change. Keeping the two separate makes cancellation safe. The same integer-cent calculation drives both the offline examples and the user's estimates, with unavailable totals represented by `null`. One reviewed snapshot can serve every comparison until the next update. Swapping suggestions causes zero retailer API calls or inference requests. No database or quota service is needed for this browser-only feature.
 
 ## Retail review on 2026-12-31
 
