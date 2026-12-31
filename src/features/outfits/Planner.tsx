@@ -55,6 +55,7 @@ import {
 import { Modal } from "../../shared/ui/Modal";
 import s from "../../shared/ui/Studio.module.css";
 import { Composition, OutfitPieces, SwapOptions } from "./OutfitPresentation";
+import { UpgradeEntry } from "../upgrades/UpgradeEntry";
 import type { WardrobeScreenProps } from "../../domain/wardrobeModel";
 
 type Props = WardrobeScreenProps & { navigate: (page: string) => void };
@@ -778,6 +779,13 @@ export function Planner({
       {items ? (
         <>
           <Composition items={items} swap={setSwapping} />
+          {import.meta.env.VITE_OUTFIT_UPGRADES === "true" && !demo && (
+            <UpgradeEntry
+              items={items}
+              wardrobe={garments}
+              criteria={request}
+            />
+          )}
           <p
             ref={feedback}
             tabIndex={-1}
