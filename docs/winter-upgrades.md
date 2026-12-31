@@ -8,6 +8,8 @@ The winter examples are off in production. To try the examples locally, change `
 
 ### Match with the catalog
 
+From a proposal, **Another outfit** (or **Another look** on narrow screens) offers a wardrobe alternative when available and **Search shops**. Opening the shop form leaves the proposal unchanged. Choose which piece to keep and which category to replace or add. The form carries over the occasion, weather, style and garment filters. Other owned items remain in the preview, and any remaining catalog suggestions are marked separately. Change retailers on the results screen to search for the same item elsewhere. A search link does not confirm a product listing or local availability.
+
 Open `/#combinar` or choose **Match with the catalog** in Shops or Create. Select one wardrobe item, a complementary category, an occasion and weather. The board keeps that item, adds compatible wardrobe basics when available and lets you switch between up to three visual references. It also shows an owned alternative for the selected category when available. With an empty wardrobe you can add an item or explicitly try sample clothes. Opening or reviewing an unsaved first item leaves the welcome screen in place until the first successful save.
 
 The references are Vesti's own illustrative catalog, separate from the seasonal price examples. The in-browser ranker considers colors, occasion, weather and clothing preferences. Shop and price limit only shape the optional external search. No retailer product, price or stock is inferred from a reference. Searches use the generic reference name, never the personal item's name or photo. The board is temporary and never writes to the wardrobe or outfit draft.

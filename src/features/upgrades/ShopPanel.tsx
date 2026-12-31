@@ -3,9 +3,11 @@ import type { Garment } from "../../domain/garments";
 import type { Gender } from "../../domain/preferences";
 import { useTranslator } from "../../shared/i18n/language";
 import { Modal } from "../../shared/ui/Modal";
+import type { OutfitSource } from "./catalogMatches";
 
 type Props = {
   panel: "shops" | "match";
+  source?: OutfitSource;
   wardrobe: Garment[];
   preferences: Gender[];
   demo: boolean;
@@ -38,7 +40,13 @@ export function ShopPanel(props: Props) {
   }, [panel]);
   return (
     <Modal
-      title={t(panel === "shops" ? "Tiendas" : "Combinar con el catálogo")}
+      title={t(
+        panel === "shops"
+          ? "Tiendas"
+          : props.source
+            ? "Buscar en tiendas"
+            : "Combinar con el catálogo",
+      )}
       close={close}
       fitKeyboard
     >

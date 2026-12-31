@@ -25,6 +25,7 @@ import {
   X,
 } from "lucide-react";
 import { ShopPanel } from "../features/upgrades/ShopPanel";
+import type { OutfitSource } from "../features/upgrades/catalogMatches";
 import { Planner } from "../features/outfits/Planner";
 import { Saved } from "../features/outfits/Saved";
 import { changeLearning, load, save, RevisionConflict } from "../data/storage";
@@ -180,9 +181,9 @@ function Studio({
       );
   }
   const [record, setRecord] = useState(initial);
-  const [shopPanel, setShopPanel] = useState<"shops" | "match" | null>(
-    shopRoute,
-  );
+  const [shopPanel, setShopPanel] = useState<
+    "shops" | "match" | OutfitSource | null
+  >(shopRoute);
   useEffect(() => {
     function syncDirectory() {
       setShopPanel(shopRoute());
@@ -527,8 +528,9 @@ function Studio({
       </header>
       {import.meta.env.VITE_LOCAL_CATALOGS === "true" && shopPanel && (
         <ShopPanel
-          key={shopPanel}
-          panel={shopPanel}
+          key={typeof shopPanel === "string" ? shopPanel : "outfit"}
+          panel={typeof shopPanel === "string" ? shopPanel : "match"}
+          source={typeof shopPanel === "object" ? shopPanel : undefined}
           close={closeShops}
           match={() => setShopPanel("match")}
           wardrobe={data.garments}
@@ -599,7 +601,7 @@ function Studio({
             />
             {!welcoming && (
               <Planner
-                openCatalog={() => setShopPanel("match")}
+                openCatalog={(source) => setShopPanel(source ?? "match")}
                 onSaved={(outfitId) => setRecentSave({ outfitId })}
                 preferences={preferences}
                 key={record.revision + "-" + demo}

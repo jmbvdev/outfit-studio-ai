@@ -24,6 +24,8 @@ import {
   Send,
   ArrowLeft,
   SlidersHorizontal,
+  Shirt,
+  Store,
   Plus,
 } from "lucide-react";
 import {
@@ -61,6 +63,7 @@ import { Modal } from "../../shared/ui/Modal";
 import s from "../../shared/ui/Studio.module.css";
 import { Composition, OutfitPieces, SwapOptions } from "./OutfitPresentation";
 import { UpgradeEntry } from "../upgrades/UpgradeEntry";
+import type { OutfitSource } from "../upgrades/catalogMatches";
 import type { WardrobeScreenProps } from "../../domain/wardrobeModel";
 
 type Props = WardrobeScreenProps & { navigate: (page: string) => void };
@@ -412,7 +415,7 @@ export function Planner({
   storeSwap,
   preferences,
 }: Props & {
-  openCatalog: () => void;
+  openCatalog: (source?: OutfitSource) => void;
   onSaved: (id: string) => void;
   demo: boolean;
   startWardrobe: () => void;
@@ -454,6 +457,7 @@ export function Planner({
   const [swapping, setSwapping] = useState<Garment>();
   const chosen = resolveChosen(draft, data.garments);
   const [saving, setSaving] = useState(false);
+  const [alternatives, setAlternatives] = useState(false);
   const [storing, setStoring] = useState(false);
   const [pending, startTransition] = useTransition();
   const focusResult = useRef(false);
@@ -481,6 +485,10 @@ export function Planner({
   const items = chosen ?? result?.items;
   const next = items && nextCombination(result?.combinations ?? [], items);
   const pieces = items ? items.map((item) => ({ item, owned: true })) : idea;
+  const canCycle = Boolean(next || (idea && ideas.length > 1));
+  const canShop =
+    import.meta.env.VITE_LOCAL_CATALOGS === "true" &&
+    pieces?.some((piece) => piece.owned);
   const suggestedCount = idea?.filter((piece) => !piece.owned).length;
   const familiar =
     !chosen &&
@@ -627,7 +635,7 @@ export function Planner({
           type="button"
           className={s.trySample}
           aria-haspopup="dialog"
-          onClick={openCatalog}
+          onClick={() => openCatalog()}
         >
           {t("Combinar con el catálogo")}
         </button>
@@ -847,8 +855,13 @@ export function Planner({
       )}
       {pieces && (
         <div className={s.proposalActions}>
-          {(next || (idea && ideas.length > 1)) && (
-            <button type="button" className={s.alternative} onClick={cycle}>
+          {(canCycle || canShop) && (
+            <button
+              type="button"
+              className={s.alternative}
+              aria-haspopup={canShop ? "dialog" : undefined}
+              onClick={canShop ? () => setAlternatives(true) : cycle}
+            >
               <span className={s.longLabel}>{t("Otra combinación")}</span>
               <span className={s.shortLabel}>{t("Otra opción")}</span>
             </button>
@@ -868,6 +881,65 @@ export function Planner({
             )}
           </button>
         </div>
+      )}
+      {alternatives && pieces && canShop && (
+        <Modal
+          title={t("Otra combinación")}
+          close={() => setAlternatives(false)}
+        >
+          <div className={s.list}>
+            {canCycle ? (
+              <button
+                type="button"
+                className={s.alternativeChoice}
+                onClick={() => {
+                  setAlternatives(false);
+                  cycle();
+                }}
+              >
+                <Shirt aria-hidden="true" />
+                <span>
+                  <strong>
+                    {t(
+                      idea
+                        ? "Ver otra propuesta"
+                        : demo
+                          ? "Usar el armario de ejemplo"
+                          : "Usar mi armario",
+                    )}
+                  </strong>
+                  <small>
+                    {t(
+                      idea
+                        ? "Prueba otra idea con tus filtros actuales."
+                        : "Cambia de conjunto con la ropa disponible.",
+                    )}
+                  </small>
+                </span>
+              </button>
+            ) : (
+              <p>{t("No hay otra combinación con tus filtros actuales.")}</p>
+            )}
+            <button
+              type="button"
+              className={s.alternativeChoice}
+              onClick={() => {
+                setAlternatives(false);
+                openCatalog({ pieces, request });
+              }}
+            >
+              <Store aria-hidden="true" />
+              <span>
+                <strong>{t("Buscar en tiendas")}</strong>
+                <small>
+                  {t(
+                    "Prueba otras prendas con este conjunto y busca modelos parecidos en una tienda.",
+                  )}
+                </small>
+              </span>
+            </button>
+          </div>
+        </Modal>
       )}
       {filters && (
         <Filters

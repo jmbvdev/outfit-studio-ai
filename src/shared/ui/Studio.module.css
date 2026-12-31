@@ -2808,6 +2808,26 @@ fieldset .reviewSelection {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.alternativeChoice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  padding: 18px 16px;
+  border: 1px solid var(--strong-line);
+  border-radius: 14px;
+  text-align: left;
+}
+.alternativeChoice:is(:hover, :focus-visible) {
+  background: var(--pearl);
+}
+.alternativeChoice small {
+  display: block;
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 400;
+  color: var(--muted);
+}
 .shortLabel {
   display: none;
 }
