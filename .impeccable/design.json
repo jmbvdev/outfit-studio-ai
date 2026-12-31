@@ -1,0 +1,274 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-31T11:26:29.338Z",
+  "title": "Design System: Vesti",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "primary",
+        "displayName": "Ink",
+        "canonical": "#111111",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5d5d5d",
+          "#777777",
+          "#949494",
+          "#b3b3b3",
+          "#d2d2d2",
+          "#f2f2f2"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5d5d5d",
+          "#777777",
+          "#949494",
+          "#b3b3b3",
+          "#d2d2d2",
+          "#f2f2f2"
+        ]
+      },
+      "pearl": {
+        "role": "neutral",
+        "displayName": "Pearl",
+        "canonical": "#f2f2f2",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5d5d5d",
+          "#777777",
+          "#949494",
+          "#b3b3b3",
+          "#d2d2d2",
+          "#f2f2f2"
+        ]
+      },
+      "hover-surface": {
+        "role": "neutral",
+        "displayName": "Hover surface",
+        "canonical": "#e9e9e9",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5d5d5d",
+          "#777777",
+          "#949494",
+          "#b3b3b3",
+          "#d2d2d2",
+          "#f2f2f2"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#111111bb",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5d5d5d",
+          "#777777",
+          "#949494",
+          "#b3b3b3",
+          "#d2d2d2",
+          "#f2f2f2"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#11111133",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5d5d5d",
+          "#777777",
+          "#949494",
+          "#b3b3b3",
+          "#d2d2d2",
+          "#f2f2f2"
+        ]
+      },
+      "strong-line": {
+        "role": "neutral",
+        "displayName": "Strong line",
+        "canonical": "#11111188",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5d5d5d",
+          "#777777",
+          "#949494",
+          "#b3b3b3",
+          "#d2d2d2",
+          "#f2f2f2"
+        ]
+      },
+      "overlay": {
+        "role": "neutral",
+        "displayName": "Overlay",
+        "canonical": "#11111166",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5d5d5d",
+          "#777777",
+          "#949494",
+          "#b3b3b3",
+          "#d2d2d2",
+          "#f2f2f2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page headings"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Dialog headings"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Controls and descriptions"
+      },
+      "chip": {
+        "displayName": "Chip",
+        "purpose": "Removable filters"
+      }
+    },
+    "shadows": [
+      {
+        "name": "floating-control",
+        "value": "0 3px 14px #1113",
+        "purpose": "Separate the floating swap control from the clothes."
+      },
+      {
+        "name": "card-focus",
+        "value": "0 0 0 3px #fff",
+        "purpose": "Separate the keyboard outline from a garment."
+      }
+    ],
+    "motion": [
+      {
+        "name": "place-garment",
+        "value": "230ms cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Settle the selected piece in the outfit."
+      },
+      {
+        "name": "mark-selection",
+        "value": "130ms cubic-bezier(0.2, 0.8, 0.2, 1)",
+        "purpose": "Confirm the choice."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mobile",
+        "value": "800px"
+      },
+      {
+        "name": "compact-header",
+        "value": "380px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary action",
+      "kind": "button",
+      "description": "Submit a valid comparison.",
+      "refersTo": "button-primary",
+      "html": "<button type=\"button\" class=\"ds-button-primary\">View outfits</button>",
+      "css": ".ds-button-primary{display:inline-flex;box-sizing:border-box;align-items:center;justify-content:center;cursor:pointer;font:550 16px/1.25 \"DM Sans Variable\",sans-serif;border:0;background:#111111;color:#ffffff;border-radius:35px;padding:13px 22px;font-size:17px;font-weight:600;min-height:46px;}.ds-button-primary:hover{opacity:.8}.ds-button-primary:focus-visible{outline:2px solid #111;outline-offset:3px;}.ds-button-primary:active{opacity:.74}"
+    },
+    {
+      "name": "Another outfit choice",
+      "kind": "button",
+      "description": "Open one of the two ways to vary the look.",
+      "refersTo": "button-secondary",
+      "html": "<button type=\"button\" class=\"ds-button-secondary\">Search shops</button>",
+      "css": ".ds-button-secondary{display:inline-flex;box-sizing:border-box;align-items:center;justify-content:center;cursor:pointer;font:550 16px/1.25 \"DM Sans Variable\",sans-serif;border:0;background:#ffffff;color:#111111;border-radius:12px;padding:16px;border:1px solid #1118;justify-content:flex-start;}.ds-button-secondary:hover{background:#f2f2f2;border-color:#111}.ds-button-secondary:focus-visible{outline:2px solid #111;outline-offset:3px;}.ds-button-secondary:active{opacity:.74}"
+    },
+    {
+      "name": "Budget",
+      "kind": "input",
+      "description": "Set a ceiling in euros.",
+      "refersTo": "shop-field",
+      "html": "<label class=\"ds-budget\">Up to (€)<input class=\"ds-shop-field\" inputmode=\"decimal\" value=\"50\"></label>",
+      "css": ".ds-budget{display:grid;gap:6px;font:550 14px \"DM Sans Variable\",sans-serif;color:#111;}.ds-shop-field{display:inline-flex;box-sizing:border-box;align-items:center;justify-content:center;cursor:text;font:550 16px/1.25 \"DM Sans Variable\",sans-serif;border:0;background:#ffffff;color:#111111;border-radius:13px;padding:11px 14px;font-size:16px;border:1px solid #1118;min-height:46px;width:100%;}.ds-shop-field:hover{border-color:#111}.ds-shop-field:focus-visible{outline:2px solid #111;outline-offset:3px;}.ds-shop-field:active{border-color:#111}"
+    },
+    {
+      "name": "Current view",
+      "kind": "nav",
+      "description": "Identify the current section.",
+      "refersTo": "navigation-current",
+      "html": "<button type=\"button\" class=\"ds-navigation-current\" aria-current=\"page\">Wardrobe</button>",
+      "css": ".ds-navigation-current{display:inline-flex;box-sizing:border-box;align-items:center;justify-content:center;cursor:pointer;font:550 16px/1.25 \"DM Sans Variable\",sans-serif;border:0;background:#f2f2f2;color:#111111;border-radius:12px;padding:8px;font-weight:700;min-height:44px;}.ds-navigation-current:hover{opacity:.8}.ds-navigation-current:focus-visible{outline:2px solid #111;outline-offset:3px;}.ds-navigation-current:active{opacity:.74}"
+    },
+    {
+      "name": "Removable filter",
+      "kind": "chip",
+      "description": "Remove an active occasion.",
+      "refersTo": "filter-chip",
+      "html": "<button type=\"button\" class=\"ds-filter-chip\" aria-label=\"Remove Dinner\">Dinner<svg aria-hidden=\"true\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\"><path d=\"M6 6l12 12M6 18 18 6\"/></svg></button>",
+      "css": ".ds-filter-chip{display:inline-flex;box-sizing:border-box;align-items:center;justify-content:center;cursor:pointer;font:550 16px/1.25 \"DM Sans Variable\",sans-serif;border:0;background:#f2f2f2;color:#111111;border-radius:22px;padding:6px 12px;font-size:14px;min-height:44px;gap:7px;}.ds-filter-chip:hover{background:#e9e9e9}.ds-filter-chip:focus-visible{outline:2px solid #111;outline-offset:3px;}.ds-filter-chip:active{opacity:.74}"
+    },
+    {
+      "name": "Selected garment",
+      "kind": "card",
+      "description": "Show the selected piece in the comparison.",
+      "refersTo": "garment-choice",
+      "html": "<button type=\"button\" class=\"ds-garment-choice\" aria-pressed=\"true\"><svg width=\"96\" height=\"82\" viewBox=\"0 0 96 82\" aria-hidden=\"true\"><rect width=\"96\" height=\"82\" rx=\"10\" fill=\"#f2f2f2\"/><path d=\"M33 8h30l7 65H52l-4-42-5 42H25z\" fill=\"#333\"/><path d=\"M33 15h30M35 16l-4 9m29-9 4 9\" stroke=\"#777\" fill=\"none\"/><circle cx=\"82\" cy=\"14\" r=\"11\" fill=\"#111\"/><path d=\"M76 14l4 4 8-8\" stroke=\"white\" fill=\"none\" stroke-width=\"2\"/></svg>Black pants</button>",
+      "css": ".ds-garment-choice{display:inline-flex;box-sizing:border-box;align-items:center;justify-content:center;cursor:pointer;font:550 16px/1.25 \"DM Sans Variable\",sans-serif;border:0;background:#ffffff;color:#111111;border-radius:12px;padding:4px 4px 6px;font-size:14px;flex-direction:column;gap:6px;outline:2px solid #111;outline-offset:-2px;}.ds-garment-choice:hover{opacity:.8}.ds-garment-choice:focus-visible{outline:2px solid #111;outline-offset:3px;}.ds-garment-choice:active{opacity:.74}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Editorial Fashion Catalog",
+    "overview": "Vesti opens like a fashion catalog. A finely drawn serif names the page. A white shirt, a burgundy skirt or a pair of loafers supplies its color. Give each piece enough room to show its outline and keep the name close to the image.\n\nA person deciding what to wear needs to see what stays and what changes. Keep the wardrobe in view while they compare outfits. Identify the suggested piece in the composition and show the option they already own alongside the cost of wearing it.",
+    "keyCharacteristics": [
+      "Full silhouettes on pearl backgrounds",
+      "Serif headings and plain, readable controls",
+      "A persistent selection mark on the chosen piece"
+    ],
+    "rules": [
+      {
+        "name": "The Garment Color Rule",
+        "section": "colors",
+        "body": "Let the clothes carry the color. Use an ink outline and a check for selection so a black skirt and a white shirt get the same emphasis."
+      },
+      {
+        "name": "The Reading Distance Rule",
+        "section": "typography",
+        "body": "Use the serif to name a screen or dialog. Keep prices, labels and descriptions in the sans serif so they can be compared at a glance."
+      },
+      {
+        "name": "The Stable Frame Rule",
+        "section": "elevation",
+        "body": "Keep the owned pieces in place when a suggestion changes. Animate the incoming image inside its frame and leave the controls still."
+      }
+    ],
+    "dos": [
+      "Do show the full garment with object-fit: contain and a visible caption.",
+      "Do pair a 2px focus outline with a 3px offset on the standard controls.",
+      "Do label catalog references and keep the chosen shop next to the search action when space allows.",
+      "Do test both English and Spanish at 320px and 390px with long garment names."
+    ],
+    "donts": [
+      "Don't crop shoes or sleeves to fill a tile.",
+      "Don't use the faint divider line as the only boundary of a shop field.",
+      "Don't present a spending limit as a shop price or a reference image as confirmed inventory.",
+      "Don't rely on motion or color alone to identify the selected piece."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "c1df0f9abd721f7bc406b5be4f832cf7698d017c744649fee12cfebe6ba7ae80"
+  }
+}
