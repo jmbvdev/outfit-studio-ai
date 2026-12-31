@@ -16,6 +16,29 @@
   color: var(--muted);
   margin-top: 8px;
 }
+.links {
+  display: grid;
+  gap: 8px;
+}
+.preview summary {
+  min-height: 44px;
+  cursor: pointer;
+  padding-block: 10px;
+  font-weight: 600;
+}
+.links a,
+.quote {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+}
+.quote span {
+  color: var(--muted);
+  margin-left: auto;
+}
 .fields,
 .boards {
   display: grid;

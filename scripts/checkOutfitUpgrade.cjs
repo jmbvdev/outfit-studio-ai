@@ -1,12 +1,17 @@
 // Build an isolated pilot using fixed examples. Never change the deployable dist.
 const { chromium } = require("playwright");
 const { resolve } = require("node:path");
+const { readFileSync } = require("node:fs");
 (async () => {
   const { build, preview } = await import("vite");
+  const local = process.argv.includes("--local");
   const outDir = "node_modules/.cache/vesti-upgrade-check";
   await build({
     logLevel: "error",
-    define: { "import.meta.env.VITE_OUTFIT_UPGRADES": JSON.stringify("true") },
+    define: {
+      "import.meta.env.VITE_OUTFIT_UPGRADES": JSON.stringify(String(!local)),
+      "import.meta.env.VITE_LOCAL_CATALOGS": JSON.stringify(String(local)),
+    },
     resolve: {
       alias: [
         {
@@ -17,9 +22,19 @@ const { resolve } = require("node:path");
     },
     build: { outDir },
   });
+  const headers = Object.fromEntries(
+    readFileSync("public/_headers", "utf8")
+      .split(/\r?\n\r?\n/)[0]
+      .split(/\r?\n/)
+      .slice(1)
+      .map((line) => {
+        const i = line.indexOf(":");
+        return [line.slice(0, i).trim(), line.slice(i + 1).trim()];
+      }),
+  );
   const server = await preview({
     build: { outDir },
-    preview: { host: "127.0.0.1", port: 4283, strictPort: true },
+    preview: { host: "127.0.0.1", port: 4283, strictPort: true, headers },
   });
   const assert = require("node:assert/strict");
   let browser;
@@ -126,68 +141,142 @@ const { resolve } = require("node:path");
       .click();
     await page.waitForSelector("dialog[open]");
     const before = await read();
-    const entry = page.getByRole("button", { name: "Mejora tu conjunto" });
-    await entry.focus();
-    await page.keyboard.press("Enter");
-    const dialog = page.getByRole("dialog", { name: "Mejora tu conjunto" });
-    const checkWidth = async () => {
-      const geometry = await dialog.evaluate((d) => [
-        d.clientWidth,
-        d.scrollWidth,
-        document.documentElement.scrollWidth,
-        innerWidth,
-      ]);
-      assert.ok(
-        geometry[0] >= geometry[1] && geometry[2] <= geometry[3],
-        String(geometry),
+    if (local) {
+      const entry = page.getByRole("button", {
+        name: "Buscar en tiendas locales",
+      });
+      await entry.focus();
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("dialog", {
+        name: "Buscar en tiendas locales",
+      });
+      const field = (name) => dialog.locator("[name=" + name + "]");
+      await field("budget").fill("45");
+      await click("Ver qué cambiaría");
+      await field("shoppingCity").fill("Málaga");
+      await field("retailer").selectOption({ label: "H&M" });
+      await field("priceLimit").fill("40");
+      await field("estimate").fill("39,95");
+      await click("Anotar precio para comparar");
+      await field("retailer").selectOption({ label: "Zara" });
+      await field("estimate").fill("42");
+      await click("Anotar precio para comparar");
+      await dialog.getByText("Precios por encima del tope · 1").waitFor();
+      const catalog = await dialog.locator("a").first().getAttribute("href");
+      const maps = await dialog.locator("a").last().getAttribute("href");
+      assert.match(
+        new URL(catalog).searchParams.get("q"),
+        /site:zara.com.*40,00/,
       );
-    };
-    await dialog.locator("[name=budget]").fill("43,90");
-    await checkWidth();
-    await click("Ver qué cambiaría");
-    await dialog.getByText("34,90 €").first().waitFor();
-    await checkWidth();
-    await click("Probar otra opción (1/2)");
-    await dialog.getByText("43,90 €").first().waitFor();
-    await checkWidth();
-    await dialog.locator("dl").scrollIntoViewIfNeeded();
-    await checkWidth();
-    await click("Cambiar preferencias");
-    assert.ok(
-      await dialog
-        .locator("[name=budget]")
-        .evaluate((e) => e === document.activeElement),
-    );
-    await dialog.locator("[name=occasion]").selectOption("Oficina");
-    await dialog.locator("[name=budget]").fill("43,89");
-    await click("Ver qué cambiaría");
-    await dialog.getByText(/No hay una mejora/).waitFor();
-    await click("Cambiar preferencias");
-    await dialog.locator('[value="local-3"]').check();
-    await click("Ver qué cambiaría");
-    await dialog.getByText(/Mantén tus capas/).waitFor();
-    await page.keyboard.press("Escape");
-    await dialog.waitFor({ state: "detached" });
-    assert.ok(await entry.evaluate((e) => document.activeElement === e));
-    await page.reload();
-    await page.waitForSelector("button");
-    assert.deepEqual(await read(), before);
-    if (
-      !(await page.getByRole("button", { name: "Crear propuesta" }).isVisible())
-    )
-      await click("Crear");
-    await click("Crear propuesta");
-    await entry.waitFor();
-    await entry.click();
-    await dialog.locator("[name=budget]").fill("50");
-    await dialog.locator("[name=channel]").selectOption("local");
-    await click("Ver qué cambiaría");
-    await dialog.getByText("37,00 €").first().waitFor();
-    assert.equal(
-      await dialog.locator('a[target="_blank"]').getAttribute("href"),
-      "https://www.primark.com/es-es",
-    );
-    assert.deepEqual(await read(), before);
+      assert.equal(
+        new URL(maps).searchParams.get("query"),
+        "Zara, Málaga, España",
+      );
+      assert.ok(
+        await dialog.evaluate((el) => el.clientWidth >= el.scrollWidth),
+      );
+      await dialog.getByText("Ver antes y después").click();
+      assert.equal(await dialog.locator("img").count(), 7);
+      await dialog.getByText("Ver antes y después").click();
+      await field("priceLimit").fill("45");
+      await dialog.getByText("42,00 €", { exact: false }).first().waitFor();
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "detached" });
+      await entry.click();
+      await field("budget").fill("45");
+      await click("Ver qué cambiaría");
+      assert.equal(await field("shoppingCity").inputValue(), "");
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "detached" });
+      await page.keyboard.press("Escape");
+      const remove = page.getByRole("button", { name: "Eliminar Invierno" });
+      await remove.focus();
+      await page.keyboard.press("Enter");
+      const confirm = page.getByRole("dialog", { name: "Eliminar conjunto" });
+      await confirm.waitFor();
+      assert.equal(
+        await page.evaluate(() => document.activeElement.innerText),
+        "Cancelar",
+      );
+      await page.keyboard.press("Escape");
+      await confirm.waitFor({ state: "detached" });
+      assert.ok(
+        await remove.evaluate((button) => document.activeElement === button),
+      );
+      assert.deepEqual(await read(), before);
+      await remove.click();
+      await confirm
+        .getByRole("button", { name: "Eliminar", exact: true })
+        .click();
+      await click("Deshacer");
+      await remove.waitFor();
+      assert.deepEqual((await read()).data, before.data);
+    } else {
+      const entry = page.getByRole("button", { name: "Mejora tu conjunto" });
+      await entry.focus();
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("dialog", { name: "Mejora tu conjunto" });
+      const checkWidth = async () => {
+        const geometry = await dialog.evaluate((d) => [
+          d.clientWidth,
+          d.scrollWidth,
+          document.documentElement.scrollWidth,
+          innerWidth,
+        ]);
+        assert.ok(
+          geometry[0] >= geometry[1] && geometry[2] <= geometry[3],
+          String(geometry),
+        );
+      };
+      await dialog.locator("[name=budget]").fill("43,90");
+      await checkWidth();
+      await click("Ver qué cambiaría");
+      await dialog.getByText("34,90 €").first().waitFor();
+      await checkWidth();
+      await click("Probar otra opción (1/2)");
+      await dialog.getByText("43,90 €").first().waitFor();
+      await checkWidth();
+      await dialog.locator("dl").scrollIntoViewIfNeeded();
+      await checkWidth();
+      await click("Cambiar preferencias");
+      assert.ok(
+        await dialog
+          .locator("[name=budget]")
+          .evaluate((e) => e === document.activeElement),
+      );
+      await dialog.locator("[name=occasion]").selectOption("Oficina");
+      await dialog.locator("[name=budget]").fill("43,89");
+      await click("Ver qué cambiaría");
+      await dialog.getByText(/No hay una mejora/).waitFor();
+      await click("Cambiar preferencias");
+      await dialog.locator('[value="local-3"]').check();
+      await click("Ver qué cambiaría");
+      await dialog.getByText(/Mantén tus capas/).waitFor();
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "detached" });
+      assert.ok(await entry.evaluate((e) => document.activeElement === e));
+      await page.reload();
+      await page.waitForSelector("button");
+      assert.deepEqual(await read(), before);
+      if (
+        !(await page
+          .getByRole("button", { name: "Crear propuesta" })
+          .isVisible())
+      )
+        await click("Crear");
+      await click("Crear propuesta");
+      await entry.waitFor();
+      await entry.click();
+      await dialog.locator("[name=budget]").fill("50");
+      await dialog.locator("[name=channel]").selectOption("local");
+      await click("Ver qué cambiaría");
+      await dialog.getByText("37,00 €").first().waitFor();
+      assert.equal(
+        await dialog.locator('a[target="_blank"]').getAttribute("href"),
+        "https://www.primark.com/es-es",
+      );
+      assert.deepEqual(await read(), before);
+    }
     assert.deepEqual(errors, []);
     assert.deepEqual(outside, []);
     console.log("OK", page.viewportSize().width);

@@ -6,9 +6,11 @@ import { reviewCatalog } from "./catalog";
 import { parseBudget, recommend, type Options } from "./recommend";
 import type { UpgradeProps } from "./UpgradeEntry";
 import { Comparison } from "./Comparison";
+import { LocalCatalog } from "./LocalCatalog";
 import u from "./Upgrade.module.css";
 
-const catalog = reviewCatalog(raw);
+const catalog =
+  import.meta.env.VITE_OUTFIT_UPGRADES === "true" ? reviewCatalog(raw) : null;
 function focusOnMount(node: HTMLElement | null) {
   node?.focus();
 }
@@ -22,8 +24,10 @@ const regions = [
   "Melilla",
 ] as const;
 const messages = {
+  keepBudget: "Con un presupuesto de 0 €, conserva tu conjunto.",
   filtered: "Ninguna capa respeta todos los filtros del conjunto.",
-  stale: "Los ejemplos llevan más de 30 días sin revisarse. Conserva tu conjunto por ahora.",
+  stale:
+    "Los ejemplos llevan más de 30 días sin revisarse. Conserva tu conjunto por ahora.",
   keep: "Tu conjunto ya encaja. No hace falta comprar nada.",
   invalid: "Revisa la fecha y las prendas del conjunto.",
   locked:
@@ -50,7 +54,7 @@ export function Upgrade({ items, wardrobe, criteria }: UpgradeProps) {
     weather:
       weather.find((value) => contexts.includes(value)) ??
       (contexts.includes("Calor") ? "Entretiempo" : "Frío"),
-    channel: "online",
+    channel: catalog ? "online" : "local",
     day: today,
     locked: [],
     budget: 0,
@@ -79,7 +83,9 @@ export function Upgrade({ items, wardrobe, criteria }: UpgradeProps) {
     >
       <p>
         {t(
-          "Primero miraremos si ya tienes una capa que sirva. Si no, te enseñaremos un ejemplo de invierno.",
+          catalog
+            ? "Primero miraremos si ya tienes una capa que sirva. Si no, te enseñaremos un ejemplo de invierno."
+            : "Primero buscamos en tu armario. Si falta una capa, podrás comparar tiendas de tu zona.",
         )}
       </p>
       <div className={u.fields}>
@@ -170,22 +176,24 @@ export function Upgrade({ items, wardrobe, criteria }: UpgradeProps) {
             ))}
           </select>
         </label>
-        <label>
-          {t("Dónde buscar")}
-          <select
-            name="channel"
-            value={options.channel}
-            onChange={(event) =>
-              setOptions({
-                ...options,
-                channel: event.target.value as Options["channel"],
-              })
-            }
-          >
-            <option value="online">{t("Por internet")}</option>
-            <option value="local">{t("En tienda")}</option>
-          </select>
-        </label>
+        {catalog && (
+          <label>
+            {t("Dónde buscar")}
+            <select
+              name="channel"
+              value={options.channel}
+              onChange={(event) =>
+                setOptions({
+                  ...options,
+                  channel: event.target.value as Options["channel"],
+                })
+              }
+            >
+              <option value="online">{t("Por internet")}</option>
+              <option value="local">{t("En tienda")}</option>
+            </select>
+          </label>
+        )}
       </div>
       <fieldset className={u.locks}>
         <legend>{t("¿Qué prendas quieres mantener?")}</legend>
@@ -214,15 +222,19 @@ export function Upgrade({ items, wardrobe, criteria }: UpgradeProps) {
   );
   return (
     <div className={u.panel}>
-      <p className={u.note}>
-        {t("Demostración · Precios simulados, sin ofertas reales")}
-      </p>
+      {catalog && (
+        <p className={u.note}>
+          {t("Demostración · Precios simulados, sin ofertas reales")}
+        </p>
+      )}
       {result ? (
         <section className={s.list}>
           <h3 className={u.heading} tabIndex={-1} ref={focusOnMount}>
             {t(options.occasion)} · {t(options.weather)} · {t(region)}
           </h3>
-          {result.status === "options" || result.status === "reuse" ? (
+          {result.status === "local" ? (
+            <LocalCatalog result={result} budget={budget!} items={items} />
+          ) : result.status === "options" || result.status === "reuse" ? (
             <Comparison
               items={items}
               result={result}
@@ -243,13 +255,15 @@ export function Upgrade({ items, wardrobe, criteria }: UpgradeProps) {
       ) : (
         fields
       )}
-      <p className={u.small}>
-        {t("Invierno")} {catalog.season.slice(-9)} · {t("Catálogo actualizado el")}{" "}
-        {catalog.updated.slice(0, 10)}.{" "}
-        {t(
-          "Los precios y las existencias pueden cambiar. Compruébalos en la web de la tienda.",
-        )}
-      </p>
+      {catalog && (
+        <p className={u.small}>
+          {t("Invierno")} {catalog.season.slice(-9)} ·{" "}
+          {t("Catálogo actualizado el")} {catalog.updated.slice(0, 10)}.{" "}
+          {t(
+            "Los precios y las existencias pueden cambiar. Compruébalos en la web de la tienda.",
+          )}
+        </p>
+      )}
       <p className={u.small}>
         {t(
           "Probador virtual desactivado. No se envían fotos ni se consume cuota de IA.",

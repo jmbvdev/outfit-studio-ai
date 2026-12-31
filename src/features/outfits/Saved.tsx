@@ -547,7 +547,8 @@ function SavedOutfitDetail({
         <div className={s.list + " " + s.savedDetail}>
           {message && <p role="status">{message}</p>}
           <OutfitPieces pieces={pieces} />
-          {import.meta.env.VITE_OUTFIT_UPGRADES === "true" &&
+          {(import.meta.env.VITE_OUTFIT_UPGRADES === "true" ||
+            import.meta.env.VITE_LOCAL_CATALOGS === "true") &&
             outfit.garmentIds.every((id) => wardrobe.has(id)) &&
             pieces.every((piece) => piece.owned) && (
               <UpgradeEntry

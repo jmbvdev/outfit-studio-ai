@@ -28,7 +28,11 @@ export function UpgradeEntry(props: UpgradeProps) {
       .catch(() => setPanel("error"));
   }
   const Component = typeof panel === "function" ? panel : undefined;
-  const title = t("Mejora tu conjunto");
+  const title = t(
+    import.meta.env.VITE_OUTFIT_UPGRADES === "true"
+      ? "Mejora tu conjunto"
+      : "Buscar en tiendas locales",
+  );
   return (
     <>
       <button type="button" className={s.trySample} onClick={show}>

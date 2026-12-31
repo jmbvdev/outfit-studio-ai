@@ -75,7 +75,7 @@ export function recommend(
   items: readonly Garment[],
   wardrobe: readonly Garment[],
   options: Options,
-  catalog: Snapshot,
+  catalog: Snapshot | null,
   today: string,
   mainland = true,
 ) {
@@ -121,6 +121,19 @@ export function recommend(
       allowed(item),
   );
   if (reuse) return { status: "reuse", reuse, replace, need } as const;
+  const canWear = (key: Product["style"]) => {
+    const { name, kind, color, details } = styles[key];
+    return allowed({ id: key, original: name, name, kind, color, details });
+  };
+  if (!catalog) {
+    if (!budget) return { status: "keepBudget" } as const;
+    const layers = (Object.keys(styles) as Product["style"][]).filter((key) => {
+      const style = styles[key];
+      return style.need === need && (!smart || style.smart) && canWear(key);
+    });
+    if (!layers.length) return { status: "filtered" } as const;
+    return { status: "local", layers, replace, need } as const;
+  }
   if (day < catalog.starts || day > catalog.ends)
     return { status: "season" } as const;
 
@@ -130,10 +143,7 @@ export function recommend(
       item.channel === channel && style.need === need && (!smart || style.smart)
     );
   });
-  const matching = possible.filter((item) => {
-    const { name, kind, color, details } = styles[item.style];
-    return allowed({ id: item.id, original: name, name, kind, color, details });
-  });
+  const matching = possible.filter((item) => canWear(item.style));
   if (possible.length && !matching.length)
     return { status: "filtered" } as const;
   const current = matching.filter((item) => isCurrent(item.checked, today));

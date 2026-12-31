@@ -779,7 +779,8 @@ export function Planner({
       {items ? (
         <>
           <Composition items={items} swap={setSwapping} />
-          {import.meta.env.VITE_OUTFIT_UPGRADES === "true" && !demo && (
+          {(import.meta.env.VITE_OUTFIT_UPGRADES === "true" ||
+            import.meta.env.VITE_LOCAL_CATALOGS === "true") && !demo && (
             <UpgradeEntry
               items={items}
               wardrobe={garments}
