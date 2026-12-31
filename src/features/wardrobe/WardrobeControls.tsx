@@ -132,6 +132,7 @@ function FilterFields({ value, change }: FieldsProps) {
       <label>
         {t("Moda")}
         <select
+            name="fashionFilter"
           aria-label={t("Filtrar por moda")}
           value={value.gender}
           onChange={(e) => change({ ...value, gender: e.target.value })}
@@ -311,6 +312,7 @@ export function WardrobeControls({
         <label className={s.sort}>
           <ArrowDownUp aria-hidden="true" />
           <select
+            name="wardrobeOrder"
             aria-label={t("Ordenar por")}
             value={order}
             onChange={(e) => setOrder(e.target.value as Order)}

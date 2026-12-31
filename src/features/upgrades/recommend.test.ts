@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { parseGarment } from "../../domain/garments";
 import { sampleGarments } from "../../domain/sampleWardrobe";
-import raw from "./active.json";
+import raw from "../../../tests/fixtures/winter-2026.json";
+import active from "./active.json";
+import { interpret } from "../../domain/outfits";
 import { reviewCatalog } from "./catalog";
 import { expense, parseBudget, recommend, type Options } from "./recommend";
 
@@ -37,6 +39,78 @@ function plan(
 }
 
 describe("Winter pilot", () => {
+  it("checks the live snapshot separately from the historical examples", () => {
+    expect(reviewCatalog(active).version).toBe(active.version);
+  });
+  it("applies the original filters to owned and example layers", () => {
+    const rules = interpret("sin negro").rules;
+    expect(rules).toMatchObject([{ exclude: true, color: "Negro" }]);
+    const base = original.filter((item) => item.color !== "Negro");
+    const wardrobe = [...base, garment("Abrigo negro")];
+    const request = { ...settings, rules };
+    for (const owned of [base, wardrobe]) {
+      expect(recommend(base, owned, request, catalog, today).status).toBe(
+        "filtered",
+      );
+    }
+    expect(
+      recommend(
+        base,
+        [...wardrobe, garment("Abrigo azul")],
+        request,
+        catalog,
+        today,
+      ),
+    ).toMatchObject({ status: "reuse", reuse: { color: "Azul" } });
+    expect(
+      recommend(base, base, { ...request, occasion: "Paseo" }, catalog, today),
+    ).toMatchObject({ choices: [{ style: "parka" }] });
+    expect(
+      plan({ rules: interpret("con chaqueta vaquera").rules }).status,
+    ).toBe("filtered");
+    expect(
+      plan({ weather: "Lluvia", rules: interpret("sin azul marino").rules })
+        .status,
+    ).toBe("filtered");
+  });
+  it("rejects contradictory winters, backdated rows and extra fields", () => {
+    for (const patch of [
+      { starts: "2027-06-01", ends: "2027-08-31" },
+      { season: "Invierno 2026–2028" },
+      { ends: "2028-03-19" },
+      { items: [{ ...raw.items[0], checked: "2017-12-01T00:00:00.000Z" }] },
+      { items: [{ ...raw.items[0], image: "private.jpg" }] },
+    ])
+      expect(() =>
+        reviewCatalog({ ...raw, ...patch }, Date.parse(raw.updated)),
+      ).toThrow();
+  });
+  it("quarantines stale prices while still prioritizing an owned coat", () => {
+    const later = { ...settings, day: "2027-02-01" };
+    expect(
+      recommend(original, original, later, catalog, later.day).status,
+    ).toBe("stale");
+    expect(
+      recommend(
+        original,
+        [...original, garment("Abrigo azul")],
+        later,
+        catalog,
+        later.day,
+      ).status,
+    ).toBe("reuse");
+    const updated = {
+      ...catalog,
+      items: [
+        ...catalog.items,
+        { ...catalog.items[0], id: "new", checked: "2027-02-01T00:00:00.000Z" },
+      ],
+      updated: "2027-02-01T00:00:00.000Z",
+    };
+    expect(
+      recommend(original, original, later, updated, later.day),
+    ).toMatchObject({ choices: [{ id: "new" }] });
+  });
   it("replaces only the jacket within the exact limit and never writes to the original", () => {
     const before = structuredClone(original);
     const result = plan();

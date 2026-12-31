@@ -1,5 +1,7 @@
+import l from "./LearningSettings.module.css";
 import { useTranslator } from "../../shared/i18n/language";
-import { useState } from "react";
+import { useState, useRef } from "react";
+import { ActionDialog } from "../../shared/ui/ActionDialog";
 import type { Learning } from "../../domain/learning";
 import s from "../../shared/ui/Studio.module.css";
 
@@ -13,13 +15,18 @@ export function LearningSettings({
   const t = useTranslator();
 
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const toggle = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState("");
   async function change(setting: Parameters<typeof configure>[0]) {
     setBusy(true);
     setMessage("");
     try {
       await configure(setting);
-      if ("reset" in setting) setMessage(t("Aprendizaje borrado."));
+      if ("reset" in setting) {
+        setMessage(t("Aprendizaje borrado."));
+        requestAnimationFrame(() => toggle.current?.focus());
+      }
     } catch {
       setMessage(t("No se pudo actualizar el aprendizaje en este navegador."));
     } finally {
@@ -27,7 +34,7 @@ export function LearningSettings({
     }
   }
   return (
-    <fieldset className={s.learningSettings}>
+    <fieldset className={l.learningSettings}>
       <legend>{t("Aprendizaje local")}</legend>
       <p>
         {t(
@@ -37,6 +44,8 @@ export function LearningSettings({
       <label className={s.row}>
         {t("Aprender de mis elecciones")}
         <input
+          ref={toggle}
+          name="rememberPreferences"
           type="checkbox"
           checked={learning.enabled}
           disabled={busy}
@@ -48,17 +57,25 @@ export function LearningSettings({
           type="button"
           className={s.trySample}
           disabled={busy}
-          onClick={() => {
-            if (
-              window.confirm(
-                t("¿Borrar lo aprendido? Conservarás tus prendas y conjuntos."),
-              )
-            )
-              void change({ reset: true });
-          }}
+          onClick={() => setConfirming(true)}
         >
           {t("Borrar aprendizaje")}
         </button>
+      )}
+      {confirming && (
+        <ActionDialog
+          title={t("Borrar aprendizaje")}
+          close={() => setConfirming(false)}
+          action={{
+            label: t("Borrar aprendizaje"),
+            run: () => {
+              setConfirming(false);
+              void change({ reset: true });
+            },
+          }}
+        >
+          {t("¿Borrar lo aprendido? Conservarás tus prendas y conjuntos.")}
+        </ActionDialog>
       )}
       {message && <p role="status">{message}</p>}
     </fieldset>

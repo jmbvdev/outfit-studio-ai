@@ -1,0 +1,134 @@
+.aboutTrigger {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px;
+  font-size: 14px;
+  white-space: nowrap;
+  border-radius: 12px;
+}
+.aboutTrigger:is(:hover, :focus-visible) {
+  background: var(--pearl);
+}
+.aboutTrigger svg {
+  display: none;
+}
+@media (max-width: 920px) {
+  header:has(nav) .aboutTrigger span {
+    display: none;
+  }
+  header:has(nav) .aboutTrigger svg {
+    display: block;
+  }
+}
+.about {
+  font-size: 16px;
+  line-height: 1.55;
+  padding-block: 4px;
+}
+.aboutLead {
+  font: 400 clamp(24px, 6vw, 29px)/1.16 var(--serif);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.about p + p {
+  margin-top: 12px;
+  text-wrap: pretty;
+}
+.about p:last-of-type {
+  font-size: 14px;
+  color: var(--muted);
+}
+.contactTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14px;
+}
+.about h3 {
+  margin: 22px 0 8px;
+  font: 400 30px/1.1 var(--serif);
+  letter-spacing: -0.025em;
+}
+.about address {
+  font-style: normal;
+  font-size: 15px;
+}
+.about a {
+  display: grid;
+  grid-template-columns: 20px auto minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+  font-weight: 550;
+}
+.about a span {
+  text-align: right;
+  color: var(--muted);
+  font-weight: 400;
+}
+.about address svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.65;
+  justify-self: center;
+}
+.about a > svg:first-child {
+  width: 20px;
+  height: 20px;
+}
+.emailRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  align-items: center;
+}
+.emailRow a {
+  grid-template-columns: 20px auto minmax(0, 1fr);
+  border: 0;
+}
+.copyEmail {
+  height: 44px;
+  border-radius: 50%;
+}
+.copyEmail:is(:focus-visible, :hover) {
+  background: var(--pearl);
+}
+.manualCopy {
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+.manualCopy input {
+  width: 100%;
+  margin-top: 6px;
+  font-size: 16px;
+}
+@media (max-width: 359px) {
+  .about address {
+    font-size: 14px;
+  }
+  .about a,
+  .emailRow {
+    gap: 5px;
+  }
+}
+.about a:is(:hover, :focus-visible) span {
+  color: var(--ink);
+}
+@media (max-width: 359px), (max-height: 680px) {
+  .about {
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .about h3 {
+    margin-top: 16px;
+  }
+  .about a {
+    min-height: 44px;
+  }
+}

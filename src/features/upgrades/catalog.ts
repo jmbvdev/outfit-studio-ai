@@ -1,24 +1,37 @@
 // The pilot accepts only original examples. An import cannot grant new rights.
 export const styles = {
   coat: {
+    kind: "Abrigo",
+    details: "recto",
     name: "Abrigo recto negro",
     color: "Negro",
     need: "cold",
     smart: true,
   },
   parka: {
+    kind: "Parka",
+    details: "acolchado",
     name: "Parka acolchada verde",
     color: "Verde",
     need: "cold",
     smart: false,
   },
   raincoat: {
+    kind: "Chubasquero",
+    details: "impermeable",
     name: "Impermeable azul marino",
     color: "Azul marino",
     need: "rain",
     smart: true,
   },
-  blazer: { name: "Americana gris", color: "Gris", need: "smart", smart: true },
+  blazer: {
+    kind: "Blazer",
+    details: "",
+    name: "Americana gris",
+    color: "Gris",
+    need: "smart",
+    smart: true,
+  },
 } as const;
 
 export type Channel = "online" | "local";
@@ -65,7 +78,8 @@ function fields(
     value &&
       typeof value === "object" &&
       !Array.isArray(value) &&
-      Object.keys(value).sort().join(" ") === keys.split(" ").sort().join(" "),
+      Object.keys(value).length === keys.split(" ").length &&
+      keys.split(" ").every((key) => Object.hasOwn(value, key)),
     keys,
   );
 }
@@ -83,6 +97,24 @@ export function validDay(value: unknown): value is string {
     typeof value === "string" &&
     /^\d{4}-\d{2}-\d{2}$/.test(value) &&
     timestamp(value + "T00:00:00.000Z")
+  );
+}
+
+const reviewWindow = 30 * 86_400_000;
+
+export function isCurrent(checked: string, today: string) {
+  const age = Date.parse(today) - Date.parse(checked.slice(0, 10));
+  return age >= 0 && age <= reviewWindow;
+}
+
+function winter(season: unknown, starts: string, ends: string) {
+  if (starts >= ends) return false;
+  const year =
+    Number(starts.slice(0, 4)) - (starts.slice(5, 7) === "12" ? 0 : 1);
+  return (
+    season === `Invierno ${year}–${year + 1}` &&
+    starts >= `${year}-12-01` &&
+    ends <= `${year + 1}-03-31`
   );
 }
 
@@ -107,15 +139,16 @@ export function reviewCatalog(value: unknown, now = Date.now()): Snapshot {
     "version",
   );
   check(
-    typeof value.season === "string" &&
-      /^Invierno \d{4}–\d{4}$/.test(value.season) &&
-      validDay(value.starts) &&
+    validDay(value.starts) &&
       validDay(value.ends) &&
-      value.starts < value.ends,
+      winter(value.season, value.starts, value.ends),
     "season",
   );
   check(
-    timestamp(value.updated) && Date.parse(value.updated) <= now,
+    timestamp(value.updated) &&
+      Date.parse(value.updated) <= now &&
+      value.updated.slice(0, 10) <= value.ends &&
+      Date.parse(value.updated) >= Date.parse(value.starts) - reviewWindow,
     "update date",
   );
   check(
@@ -158,7 +191,9 @@ export function reviewCatalog(value: unknown, now = Date.now()): Snapshot {
     );
     check(item.stock === "unknown" || item.stock === "unavailable", "stock");
     check(
-      timestamp(item.checked) && item.checked <= value.updated,
+      timestamp(item.checked) &&
+        item.checked <= value.updated &&
+        Date.parse(item.checked) >= Date.parse(value.starts) - reviewWindow,
       "check date",
     );
   }

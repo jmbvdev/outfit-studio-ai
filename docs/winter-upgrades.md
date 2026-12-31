@@ -2,6 +2,12 @@
 
 The pilot is off by default. In PowerShell, set `$env:VITE_OUTFIT_UPGRADES="true"` for a local Vite session and run `npm.cmd run dev`. Remove the variable before a normal build. The flag is a build switch, never an authorization boundary.
 
+## Local shop comparison
+
+Set `$env:VITE_LOCAL_CATALOGS="true"` with the winter pilot off to try **Search local shops**. Both routes use the original outfit filters, including exclusions and required items, to validate the proposed outfit. An existing layer comes first. The local search uses the clothing vocabulary without the demo prices. No catalog provider is connected.
+
+Enter a Spanish municipality, choose a retailer and optionally narrow the price ceiling. Two independent links open only when selected. The Google query uses the retailer's site, a generic garment description in Spanish and the limit. Maps receives the shop and municipality. Search results can exceed the requested ceiling. The comparison filters and sorts the prices you type in cents. These estimates live in the open comparison only. No GPS data, wardrobe names, photos, user identifiers or measurements are included in either link. Check stock and prices with the retailer before travelling.
+
 ## Walkthrough
 
 Start with a shirt, trousers, loafers and a light denim jacket from the real wardrobe. Generate or open that outfit. Choose **Upgrade your outfit**, office, cold weather, mainland Spain, online shopping and €43.90 during winter 2026–27. If you already have a warm coat, the first option is to use it for €0. Otherwise the straight black coat example replaces the jacket. The sample price is 3,995 cents plus 395 cents for shipping. At €43.89 the example is excluded. Pick a walk to compare cheaper alternatives. Locking the jacket prevents replacement.
@@ -16,8 +22,8 @@ The eight channel examples in `src/features/upgrades/active.json` were created f
 
 1. Copy the active JSON into a candidate file. Use a new version, real UTC review timestamps and a unique ID per channel entry. Review the content and rights manually. The validator accepts only this closed, demo-only format.
 2. With Node 24+, run `node scripts/reviewUpgradeCatalog.mjs candidate.json` to validate, normalize IDs and preview row changes. Review the full JSON diff for snapshot-level changes too.
-3. Run the same command with `--activate` to archive the previous version and replace the active file locally. Commit the reviewed archive and active file together. Update translations and snapshot-specific test expectations for a new season. Rebuild to serve it. No retailer call is made per request.
-4. Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`. For the browser check, build with the flag enabled. With Playwright resolvable by Node and Chrome available, run `node scripts/checkOutfitUpgrade.cjs 390` and repeat at 320 and 1280. This optional script uses a temporary browser context, a synthetic wardrobe and a fixed winter date. It blocks third-party requests.
+3. Run the same command with `--activate` to archive the previous version and replace the active file locally. Commit the reviewed archive and active file together. A winter runs within December through March of the next year. Records may be prepared up to 30 days before the start. Recommendations omit examples reviewed over 30 days ago and explain when all matches are stale. A valid wardrobe alternative still works. Rebuild to serve the new snapshot.
+4. Run `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`. Tests validate the active file separately. With Playwright resolvable by Node and Chrome available, run `node scripts/checkOutfitUpgrade.cjs 390` and repeat at 320 and 1280. Add `--local` for the store search and deletion flow. Each run builds in an isolated cache with the frozen `tests/fixtures/winter-2026.json`, a synthetic wardrobe and a fixed winter date. It applies the security headers and blocks third-party requests. New prices in production do not change historical examples.
 
 ## Retail review on 2026-12-31
 

@@ -9,6 +9,7 @@ import {
 import type { GarmentMerge, Wardrobe } from "../domain/wardrobeModel";
 
 type RecordData = { revision: number; data: Wardrobe };
+export class RevisionConflict extends Error {}
 const learningKey = "learning.v1";
 const emptyWardrobe: Wardrobe = { garments: [], outfits: [] };
 const db = openDB("outfit-studio", 1, {
@@ -50,7 +51,7 @@ export async function save(
   const tx = writeTransaction(await db);
   const current: RecordData | undefined = await tx.store.get("current");
   if ((current?.revision ?? 0) !== revision)
-    throw new Error(
+    throw new RevisionConflict(
       "El armario ha cambiado en otra pestaña. Recarga antes de continuar.",
     );
   const stored: Learning | undefined = await tx.store.get(learningKey);
@@ -60,7 +61,7 @@ export async function save(
     "restore" in feedback &&
     JSON.stringify(baseline) !== JSON.stringify(feedback.expected)
   )
-    throw new Error(
+    throw new RevisionConflict(
       "Las preferencias han cambiado en otra pestaña. Recarga antes de continuar.",
     );
   const learning = !feedback

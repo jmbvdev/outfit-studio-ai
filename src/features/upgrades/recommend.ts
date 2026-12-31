@@ -1,8 +1,10 @@
 import { kinds, type Garment } from "../../domain/garments";
 import { isSampleGarment } from "../../domain/sampleWardrobe";
 import { contextScore } from "../../domain/situations";
+import { accepts, type Rule } from "../../domain/outfits";
 import {
   styles,
+  isCurrent,
   validDay,
   type Channel,
   type Product,
@@ -16,6 +18,7 @@ export type Options = {
   budget: number;
   day: string;
   locked: string[];
+  rules?: Rule[];
 };
 
 export function parseBudget(input: string) {
@@ -72,7 +75,7 @@ export function recommend(
   items: readonly Garment[],
   wardrobe: readonly Garment[],
   options: Options,
-  catalog: Snapshot,
+  catalog: Snapshot | null,
   today: string,
   mainland = true,
 ) {
@@ -107,13 +110,30 @@ export function recommend(
   const replace = layers[0];
   if (layers.length > 1 || (replace && locked.includes(replace.id)))
     return { status: "locked" } as const;
+  const retained = items.filter((item) => item.id !== replace?.id);
+  const allowed = (layer: Garment) =>
+    accepts([...retained, layer], options.rules ?? []);
   const reuse = wardrobe.find(
     (item) =>
       !isSampleGarment(item.id) &&
       !item.id.startsWith("idea-") &&
-      covers(item, need),
+      covers(item, need) &&
+      allowed(item),
   );
   if (reuse) return { status: "reuse", reuse, replace, need } as const;
+  const canWear = (key: Product["style"]) => {
+    const { name, kind, color, details } = styles[key];
+    return allowed({ id: key, original: name, name, kind, color, details });
+  };
+  if (!catalog) {
+    if (!budget) return { status: "keepBudget" } as const;
+    const layers = (Object.keys(styles) as Product["style"][]).filter((key) => {
+      const style = styles[key];
+      return style.need === need && (!smart || style.smart) && canWear(key);
+    });
+    if (!layers.length) return { status: "filtered" } as const;
+    return { status: "local", layers, replace, need } as const;
+  }
   if (day < catalog.starts || day > catalog.ends)
     return { status: "season" } as const;
 
@@ -123,8 +143,13 @@ export function recommend(
       item.channel === channel && style.need === need && (!smart || style.smart)
     );
   });
-  const available = possible.filter((item) => item.stock !== "unavailable");
-  if (possible.length && !available.length)
+  const matching = possible.filter((item) => canWear(item.style));
+  if (possible.length && !matching.length)
+    return { status: "filtered" } as const;
+  const current = matching.filter((item) => isCurrent(item.checked, today));
+  if (matching.length && !current.length) return { status: "stale" } as const;
+  const available = current.filter((item) => item.stock !== "unavailable");
+  if (current.length && !available.length)
     return { status: "unavailable" } as const;
   if (available.length && channel === "online" && !mainland)
     return { status: "unknown" } as const;

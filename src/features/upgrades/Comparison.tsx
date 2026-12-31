@@ -7,7 +7,7 @@ import { styles, type Snapshot } from "./catalog";
 import { expense, type recommend } from "./recommend";
 import u from "./Upgrade.module.css";
 
-const reasons = {
+export const reasons = {
   cold: "Una capa de abrigo aporta calor sin cambiar el resto del conjunto.",
   rain: "Una capa impermeable protege la ropa de la lluvia.",
   smart: "Una americana da estructura al conjunto para una ocasión más formal.",
@@ -15,7 +15,7 @@ const reasons = {
 const money = (cents: number) =>
   (cents / 100).toFixed(2).replace(".", ",") + " €";
 
-function Board({
+export function Board({
   items,
   title,
   reference,
@@ -61,20 +61,21 @@ export function Comparison({
   items: Garment[];
   result: Plan;
   budget: number;
-  catalog: Snapshot;
+  catalog: Snapshot | null;
 }) {
   const t = useTranslator();
   const [index, setIndex] = useState(0);
   const retained = items.filter((item) => item.id !== result.replace?.id);
   const reuse = result.status === "reuse" ? result.reuse : undefined;
   const choices = result.status === "options" ? result.choices : [];
-  const product = choices[index];
+  const product = choices[index] ?? choices[0];
   const name = reuse ? itemName(reuse, t) : t(styles[product.style].name);
   const cost = product ? expense(product, budget) : null;
   const local = product?.channel === "local";
   const summary =
     cost &&
     product &&
+    catalog &&
     [
       t("Ejemplo de Vesti · No es una oferta"),
       catalog.version,
