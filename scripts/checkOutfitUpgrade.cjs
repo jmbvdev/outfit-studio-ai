@@ -163,7 +163,21 @@ const { readFileSync } = require("node:fs");
       assert.ok((await field("matchAnchor").locator("option").count()) < 9);
       await field("matchAnchor").selectOption("example-0");
       await field("matchCategory").selectOption("bottom");
+      await field("matchBudget").fill("0");
+      assert.ok(
+        await field("matchBudget").evaluate((input) => {
+          const error = input.getAttribute("aria-describedby");
+          return (
+            input.matches('[aria-invalid="true"]') &&
+            !!document.getElementById(error)?.textContent
+          );
+        }),
+      );
       await field("matchBudget").fill("50");
+      assert.equal(
+        await field("matchBudget").getAttribute("aria-describedby"),
+        null,
+      );
       await field("matchShop").selectOption("Zara");
       await catalog.getByRole("button", { name: "Ver combinaciones" }).click();
       await catalog.locator("figure").first().waitFor();
@@ -174,7 +188,15 @@ const { readFileSync } = require("node:fs");
         await catalog.getByRole("link").getAttribute("href"),
       );
       assert.match(search.searchParams.get("q"), /site:zara.com.*50,00 €/);
+      const suggestion = catalog.locator("figure").last();
+      const initialPiece = await suggestion.innerText();
+      const nextPiece = catalog.locator("button[aria-pressed]").nth(1);
+      await nextPiece.click();
+      const selectedPiece = await suggestion.innerText();
+      assert.notEqual(selectedPiece, initialPiece);
       await field("matchShop").selectOption("Mango");
+      assert.equal(await suggestion.innerText(), selectedPiece);
+      assert.equal(await nextPiece.getAttribute("aria-pressed"), "true");
       const changed = new URL(
         await catalog.getByRole("link").getAttribute("href"),
       );

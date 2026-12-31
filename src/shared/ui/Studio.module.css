@@ -21,6 +21,13 @@
   --serif: "Instrument Serif", Georgia, serif;
   --pad: clamp(20px, 2.1vw, 38px);
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --space-tight: 8px;
+  --space-related: 12px;
+  --space-section: 16px;
+  --control-height: 46px;
+  --control-radius: 13px;
+  --choice-radius: 12px;
+  --control-border: var(--strong-line);
 }
 body,
 h1,
@@ -256,7 +263,7 @@ textarea,
 .search,
 .prompt {
   border: 1px solid var(--line);
-  border-radius: 13px;
+  border-radius: var(--control-radius);
   background: var(--surface);
   padding: 11px 14px;
 }
@@ -2811,14 +2818,21 @@ fieldset .reviewSelection {
 .alternativeChoice {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 16px;
-  padding: 18px 16px;
-  border: 1px solid var(--strong-line);
-  border-radius: 14px;
+  gap: var(--space-section);
+  padding: var(--space-section);
+  border: 1px solid var(--control-border);
+  border-radius: var(--choice-radius);
   text-align: left;
 }
-.alternativeChoice:is(:hover, :focus-visible) {
+.alternativeChoice:focus-visible {
   background: var(--pearl);
+}
+@media (hover: hover) {
+  .alternativeChoice:enabled:hover {
+    background: var(--pearl);
+    border-color: var(--ink);
+    opacity: 1;
+  }
 }
 .alternativeChoice small {
   display: block;

@@ -1,0 +1,23 @@
+.controls :is(select, input:not([type="checkbox"])) {
+  min-width: 0;
+  width: 100%;
+  min-height: var(--control-height);
+  border-color: var(--control-border);
+  font-size: 16px;
+  caret-color: var(--ink);
+  scroll-margin-block: 96px var(--space-section);
+}
+.controls input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.controls input[inputmode="decimal"] {
+  font-variant-numeric: tabular-nums;
+}
+.controls :is(select, input):is(:hover, :focus-visible) {
+  border-color: var(--ink);
+}
+.controls [aria-invalid="true"]:not(:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
