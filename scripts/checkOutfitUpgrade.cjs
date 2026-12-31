@@ -5,12 +5,16 @@ const { readFileSync } = require("node:fs");
 (async () => {
   const { build, preview } = await import("vite");
   const local = process.argv.includes("--local");
-  const both = process.argv.includes("--both");
+  const production = process.argv.includes("--production");
+  const both = production || process.argv.includes("--both");
   const outDir = "node_modules/.cache/vesti-upgrade-check";
   await build({
     logLevel: "error",
     define: {
       "import.meta.env.VITE_OUTFIT_UPGRADES": JSON.stringify(String(!local)),
+      "import.meta.env.VITE_WINTER_EXAMPLES": JSON.stringify(
+        String(!production && !local),
+      ),
       "import.meta.env.VITE_LOCAL_CATALOGS": JSON.stringify(
         String(local || both),
       ),
@@ -331,26 +335,30 @@ const { readFileSync } = require("node:fs");
       assert.equal(await dialog.locator("a").count(), 0);
       await click("Cambiar preferencias");
       await field("channel").selectOption("online");
-      await field("priceSource").selectOption("sample");
-      await click("Ver qué cambiaría");
-      await dialog.getByText("34,90 €").first().waitFor();
-      await checkWidth();
-      await click("Probar otra opción (1/2)");
-      await dialog.getByText("43,90 €").first().waitFor();
-      await checkWidth();
-      await dialog.locator("dl").scrollIntoViewIfNeeded();
-      await checkWidth();
-      await click("Cambiar preferencias");
-      assert.ok(
-        await dialog
-          .locator("[name=budget]")
-          .evaluate((e) => e === document.activeElement),
-      );
-      await dialog.locator("[name=occasion]").selectOption("Oficina");
-      await dialog.locator("[name=budget]").fill("43,89");
-      await click("Ver qué cambiaría");
-      await dialog.getByText(/No hay una mejora/).waitFor();
-      await click("Cambiar preferencias");
+      if (production) {
+        assert.equal(await field("priceSource").count(), 0);
+      } else {
+        await field("priceSource").selectOption("sample");
+        await click("Ver qué cambiaría");
+        await dialog.getByText("34,90 €").first().waitFor();
+        await checkWidth();
+        await click("Probar otra opción (1/2)");
+        await dialog.getByText("43,90 €").first().waitFor();
+        await checkWidth();
+        await dialog.locator("dl").scrollIntoViewIfNeeded();
+        await checkWidth();
+        await click("Cambiar preferencias");
+        assert.ok(
+          await dialog
+            .locator("[name=budget]")
+            .evaluate((e) => e === document.activeElement),
+        );
+        await dialog.locator("[name=occasion]").selectOption("Oficina");
+        await dialog.locator("[name=budget]").fill("43,89");
+        await click("Ver qué cambiaría");
+        await dialog.getByText(/No hay una mejora/).waitFor();
+        await click("Cambiar preferencias");
+      }
       await dialog.locator('[value="local-3"]').check();
       await click("Ver qué cambiaría");
       await dialog.getByText(/Mantén tus capas/).waitFor();
@@ -370,14 +378,19 @@ const { readFileSync } = require("node:fs");
       await entry.waitFor();
       await entry.click();
       await dialog.locator("[name=budget]").fill("50");
-      await field("priceSource").selectOption("sample");
+      if (!production) await field("priceSource").selectOption("sample");
       await dialog.locator("[name=channel]").selectOption("local");
       await click("Ver qué cambiaría");
-      await dialog.getByText("37,00 €").first().waitFor();
-      assert.equal(
-        await dialog.locator('a[target="_blank"]').getAttribute("href"),
-        "https://www.primark.com/es-es",
-      );
+      if (production) {
+        await field("shoppingCity").waitFor();
+        assert.equal(await dialog.getByText(/Precios simulados/).count(), 0);
+      } else {
+        await dialog.getByText("37,00 €").first().waitFor();
+        assert.equal(
+          await dialog.locator('a[target="_blank"]').getAttribute("href"),
+          "https://www.primark.com/es-es",
+        );
+      }
       assert.deepEqual(await read(), before);
     }
     assert.deepEqual(errors, []);

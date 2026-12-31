@@ -41,8 +41,9 @@ export function Upgrade({
   items,
   wardrobe,
   criteria,
+  allowOnline,
   catalog = null,
-}: UpgradeProps & { catalog?: Snapshot | null }) {
+}: UpgradeProps & { allowOnline: boolean; catalog?: Snapshot | null }) {
   const t = useTranslator();
   const [region, setRegion] = useState<string>(regions[0]);
   const today = new Intl.DateTimeFormat("sv-SE", {
@@ -56,7 +57,7 @@ export function Upgrade({
     weather:
       weather.find((value) => contexts.includes(value)) ??
       (contexts.includes("Calor") ? "Entretiempo" : "Frío"),
-    channel: catalog ? "online" : "local",
+    channel: allowOnline ? "online" : "local",
     day: today,
     locked: [],
     budget: 0,
@@ -197,7 +198,7 @@ export function Upgrade({
             </select>
           </label>
         )}
-        {catalog && (
+        {allowOnline && (
           <label>
             {t("Dónde buscar")}
             <select

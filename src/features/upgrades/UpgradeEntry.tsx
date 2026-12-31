@@ -23,8 +23,12 @@ export function UpgradeEntry(props: UpgradeProps) {
       {import.meta.env.VITE_OUTFIT_UPGRADES === "true" && (
         <Entry
           outfit={props}
-          seasonal
-          load={() => import("./SeasonalUpgrade")}
+          allowOnline
+          load={() =>
+            import.meta.env.VITE_WINTER_EXAMPLES === "true"
+              ? import("./SeasonalUpgrade")
+              : import("./Upgrade")
+          }
         />
       )}
     </>
@@ -33,11 +37,11 @@ export function UpgradeEntry(props: UpgradeProps) {
 
 function Entry({
   outfit,
-  seasonal,
+  allowOnline = false,
   load,
 }: {
   outfit: UpgradeProps;
-  seasonal?: boolean;
+  allowOnline?: boolean;
   load: () => Promise<{ Upgrade: Panel }>;
 }) {
   const t = useTranslator();
@@ -54,7 +58,7 @@ function Entry({
   }
   const Component = typeof panel === "function" ? panel : undefined;
   const title = t(
-    seasonal ? "Mejora tu conjunto" : "Buscar en tiendas locales",
+    allowOnline ? "Mejora tu conjunto" : "Buscar en tiendas locales",
   );
   return (
     <>
@@ -64,7 +68,7 @@ function Entry({
       {open && (
         <Modal title={title} close={() => setOpen(false)} fitKeyboard>
           {Component ? (
-            <Component {...outfit} />
+            <Component {...outfit} allowOnline={allowOnline} />
           ) : (
             <p role="status">
               {t(

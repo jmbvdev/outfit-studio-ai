@@ -7,5 +7,5 @@ import type { UpgradeProps } from "./UpgradeEntry";
 const catalog = reviewCatalog(raw);
 
 export function Upgrade(props: UpgradeProps) {
-  return <Planner {...props} catalog={catalog} />;
+  return <Planner {...props} allowOnline catalog={catalog} />;
 }

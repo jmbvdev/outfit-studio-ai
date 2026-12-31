@@ -4,4 +4,5 @@
 
 [context.production.environment]
   VITE_LOCAL_CATALOGS = "true"
-  VITE_OUTFIT_UPGRADES = "false"
+  VITE_OUTFIT_UPGRADES = "true"
+  VITE_WINTER_EXAMPLES = "false"
