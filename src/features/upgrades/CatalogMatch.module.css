@@ -1,0 +1,124 @@
+.match {
+  padding-top: 4px;
+}
+.match h3,
+.match p,
+.match figure {
+  margin: 0;
+}
+.match h3 {
+  font-size: 16px;
+  scroll-margin-top: 110px;
+}
+.match :is(input, select) {
+  font-size: 16px;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+}
+.match label {
+  min-width: 0;
+}
+.anchor,
+.fields,
+.look,
+.choices {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.anchor {
+  grid-template-columns: 24% minmax(0, 1fr);
+  align-items: center;
+}
+.photo {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  height: clamp(88px, 23vw, 124px);
+  padding: 6px;
+  background: var(--pearl);
+  border-radius: 10px;
+}
+.photo :is(img, svg) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  min-height: 0;
+}
+.look,
+.choices {
+  gap: 8px;
+  font-size: 14px;
+}
+.look {
+  grid-template-columns: repeat(auto-fit, minmax(min(76px, 100%), 1fr));
+}
+@media (max-width: 402px) {
+  .look:has(figure:nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.look figcaption {
+  padding-top: 5px;
+}
+.newPiece .photo {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.newPiece b {
+  display: block;
+}
+.choices {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.choices button {
+  display: grid;
+  position: relative;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 4px;
+  font-size: inherit;
+  overflow-wrap: anywhere;
+}
+.choices button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.choices button > svg {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  color: var(--surface);
+  background: var(--ink);
+  border-radius: 50%;
+  padding: 2px;
+}
+.choices .photo {
+  height: 80px;
+}
+.note {
+  color: var(--muted);
+  font-size: 14px;
+}
+.search {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 10px;
+  color: var(--surface);
+  background: var(--ink);
+  border-radius: 24px;
+  text-align: center;
+  text-decoration: none;
+}
+.search svg {
+  flex-shrink: 0;
+}
+@media (max-width: 370px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

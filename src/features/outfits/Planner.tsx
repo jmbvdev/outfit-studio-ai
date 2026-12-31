@@ -35,7 +35,12 @@ import {
   type Draft,
 } from "./draft";
 import { ChoiceField } from "../../shared/ui/ChoiceField";
-import { outfitCategories, palette, attributes, occasions } from "../../domain/choices";
+import {
+  outfitCategories,
+  palette,
+  attributes,
+  occasions,
+} from "../../domain/choices";
 import { ruleKinds, ruleColors } from "../../domain/filters";
 import { situations } from "../../domain/situations";
 import { Photo } from "../../catalog/Catalog";
@@ -392,6 +397,7 @@ function Swap({
 }
 
 export function Planner({
+  openCatalog,
   onSaved,
   data,
   update,
@@ -406,6 +412,7 @@ export function Planner({
   storeSwap,
   preferences,
 }: Props & {
+  openCatalog: () => void;
   onSaved: (id: string) => void;
   demo: boolean;
   startWardrobe: () => void;
@@ -615,6 +622,16 @@ export function Planner({
           )}
         </button>
       </form>
+      {import.meta.env.VITE_LOCAL_CATALOGS === "true" && (
+        <button
+          type="button"
+          className={s.trySample}
+          aria-haspopup="dialog"
+          onClick={openCatalog}
+        >
+          {t("Combinar con el catálogo")}
+        </button>
+      )}
       {pending && (
         <p className={s.searchStatus} role="status">
           {t("Preparando el conjunto…")}
@@ -780,13 +797,14 @@ export function Planner({
         <>
           <Composition items={items} swap={setSwapping} />
           {(import.meta.env.VITE_OUTFIT_UPGRADES === "true" ||
-            import.meta.env.VITE_LOCAL_CATALOGS === "true") && !demo && (
-            <UpgradeEntry
-              items={items}
-              wardrobe={garments}
-              criteria={request}
-            />
-          )}
+            import.meta.env.VITE_LOCAL_CATALOGS === "true") &&
+            !demo && (
+              <UpgradeEntry
+                items={items}
+                wardrobe={garments}
+                criteria={request}
+              />
+            )}
           <p
             ref={feedback}
             tabIndex={-1}

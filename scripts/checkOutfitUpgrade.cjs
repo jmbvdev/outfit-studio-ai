@@ -104,6 +104,7 @@ const { readFileSync } = require("node:fs");
       await shopEntry.focus();
       await page.keyboard.press("Enter");
       await directory.waitFor();
+      await directory.getByRole("listitem").first().waitFor();
       assert.equal(await directory.getByRole("listitem").count(), 11);
       assert.equal(await directory.getByRole("link").count(), 11);
       await directory.locator("[name=shopGarment]").fill("abrigo negro");
@@ -133,6 +134,35 @@ const { readFileSync } = require("node:fs");
       assert.equal(await directory.locator("[name=shopTown]").inputValue(), "");
       await page.keyboard.press("Escape");
       await directory.waitFor({ state: "detached" });
+    }
+    if (production) {
+      const add = page.locator("#welcome-add");
+      const stillWelcoming = async () => {
+        assert.equal(await page.locator("#welcome-title").count(), 1);
+        assert.equal(
+          await page.locator("nav, #wardrobe-title, #request").count(),
+          0,
+        );
+      };
+      await add.click();
+      const intake = page.getByRole("dialog", { name: "Añadir prendas" });
+      await intake.waitFor();
+      await stillWelcoming();
+      await page.keyboard.press("Escape");
+      await intake.waitFor({ state: "detached" });
+      await stillWelcoming();
+      await add.click();
+      await intake.locator("textarea").fill("Camisa blanca");
+      await intake.getByRole("button", { name: "Revisar prendas" }).click();
+      const review = page.getByRole("dialog", { name: "Revisar prendas" });
+      await review.waitFor();
+      await stillWelcoming();
+      await review
+        .getByRole("button", { name: "Guardar prenda", exact: true })
+        .click();
+      await page.locator("#wardrobe-title").waitFor();
+      await page.reload();
+      await page.locator("#wardrobe-title").waitFor();
     }
     const read = () =>
       page.evaluate(
@@ -194,10 +224,44 @@ const { readFileSync } = require("node:fs");
     );
     await page.reload();
     if (production) {
+      const original = await read();
       await shopEntry.click();
       await directory.waitFor();
+      await directory
+        .getByRole("button", { name: "Combinar con el catálogo" })
+        .click();
+      const match = page.getByRole("dialog", {
+        name: "Combinar con el catálogo",
+      });
+      const select = (name) => match.locator("[name=" + name + "]");
+      await select("matchAnchor").selectOption("local-0");
+      await select("matchCategory").selectOption("bottom");
+      await select("matchOccasion").selectOption("Oficina");
+      await select("matchShop").selectOption("Zara");
+      await select("matchBudget").fill("45,90");
+      await match.getByRole("button", { name: "Ver combinaciones" }).click();
+      const options = match.locator("button[aria-pressed]");
+      await options.first().waitFor();
+      assert.equal(await options.count(), 3);
+      assert.ok(
+        await match.getByText("Camisa Madrid", { exact: true }).isVisible(),
+      );
+      assert.ok((await match.locator("figure img").count()) >= 2);
+      const retailer = match.getByRole("link");
+      const query = async () =>
+        new URL(await retailer.getAttribute("href")).searchParams.get("q");
+      const first = await query();
+      assert.match(first, /site:zara.com.*45,90 €/);
+      assert.ok(!first.includes("Madrid"));
+      await options.nth(1).click();
+      assert.notEqual(await query(), first);
+      assert.equal(await options.nth(1).getAttribute("aria-pressed"), "true");
+      assert.ok(await match.evaluate((d) => d.clientWidth >= d.scrollWidth));
+      await match.getByRole("button", { name: "Cambiar preferencias" }).click();
+      assert.equal(await select("matchBudget").inputValue(), "45,90");
       await page.keyboard.press("Escape");
-      await directory.waitFor({ state: "detached" });
+      await match.waitFor({ state: "detached" });
+      assert.deepEqual(await read(), original);
       assert.ok(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

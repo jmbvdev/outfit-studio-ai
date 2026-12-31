@@ -6,6 +6,14 @@ The winter examples are off in production. To try the examples locally, change `
 
 ## Local shop comparison
 
+### Match with the catalog
+
+Open `/#combinar` or choose **Match with the catalog** in Shops or Create. Select one wardrobe item, a complementary category, an occasion and weather. The board keeps that item, adds compatible wardrobe basics when available and lets you switch between up to three visual references. It also shows an owned alternative for the selected category when available. With an empty wardrobe you can add an item or explicitly try sample clothes. Opening or reviewing an unsaved first item leaves the welcome screen in place until the first successful save.
+
+The references are Vesti's own illustrative catalog, separate from the seasonal price examples. The in-browser ranker considers colors, occasion, weather and clothing preferences. Shop and price limit only shape the optional external search. No retailer product, price or stock is inferred from a reference. Searches use the generic reference name, never the personal item's name or photo. The board is temporary and never writes to the wardrobe or outfit draft.
+
+### Shop directory
+
 The **Shops** button and `/#tiendas` open the directory even with an empty wardrobe. A search term, price limit and town are optional. The catalog links open site-specific Google searches. Entering a town adds a separate Maps link per shop. These fields stay in the open dialog and do not read wardrobe data. The directory does not recommend purchases or check inventory.
 
 **Search local shops** goes directly to the local flow. **Upgrade your outfit** lets you choose online shopping or a store.
