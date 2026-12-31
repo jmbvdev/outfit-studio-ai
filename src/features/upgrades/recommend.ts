@@ -28,7 +28,10 @@ export function parseBudget(input: string) {
     : null;
 }
 
-export function expense(item: Product, budget: number) {
+export function expense(
+  item: Pick<Product, "price" | "shipping">,
+  budget: number,
+) {
   const { price, shipping } = item;
   const total = price === null || shipping === null ? null : price + shipping;
   return {
@@ -132,7 +135,7 @@ export function recommend(
       return style.need === need && (!smart || style.smart) && canWear(key);
     });
     if (!layers.length) return { status: "filtered" } as const;
-    return { status: "local", layers, replace, need } as const;
+    return { status: "search", channel, layers, replace, need } as const;
   }
   if (day < catalog.starts || day > catalog.ends)
     return { status: "season" } as const;

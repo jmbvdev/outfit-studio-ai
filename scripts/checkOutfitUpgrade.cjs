@@ -54,6 +54,14 @@ const { readFileSync } = require("node:fs");
     await page.clock.setFixedTime(new Date("2027-01-03T12:00:00Z"));
     const errors = [];
     const outside = [];
+    const diagnostics = new Set();
+    const session = await page.context().newCDPSession(page);
+    session.on("Audits.issueAdded", ({ issue }) => {
+      diagnostics.add(
+        issue.details.genericIssueDetails?.errorType ?? issue.code,
+      );
+    });
+    await session.send("Audits.enable");
     page.on("request", (r) => {
       if (
         /^https?:/.test(r.url()) &&
@@ -65,6 +73,7 @@ const { readFileSync } = require("node:fs");
       .on("pageerror", (e) => errors.push(String(e)))
       .on("console", (m) => {
         if (m.type() === "error") errors.push(m.text());
+        if (m.type() === "warning") diagnostics.add(m.text());
       })
       .on("response", (r) => {
         if (r.status() >= 400) errors.push(r.status() + r.url());
@@ -180,6 +189,10 @@ const { readFileSync } = require("node:fs");
       await field("shoppingCity").fill("Málaga");
       await field("retailer").selectOption({ label: "H&M" });
       await field("priceLimit").fill("40");
+      await field("estimate").fill("50");
+      await dialog
+        .getByText(/Solo la prenda ya supera tu presupuesto en/)
+        .waitFor();
       await field("estimate").fill("39,95");
       await click("Anotar precio para comparar");
       await field("retailer").selectOption({ label: "Zara" });
@@ -254,6 +267,52 @@ const { readFileSync } = require("node:fs");
       };
       await dialog.locator("[name=budget]").fill("43,90");
       await checkWidth();
+      const field = (name) => dialog.locator("[name=" + name + "]");
+      await click("Ver qué cambiaría");
+      await field("shipping").waitFor();
+      assert.equal(await field("shoppingCity").count(), 0);
+      assert.equal(await dialog.locator("a").count(), 1);
+      assert.equal(await dialog.getByText(/Precios simulados/).count(), 0);
+      assert.equal(
+        await field("retailer")
+          .locator("option")
+          .filter({ hasText: "Primark" })
+          .count(),
+        0,
+      );
+      assert.ok(
+        await dialog
+          .locator("input,select")
+          .evaluateAll((fields) =>
+            fields.every((f) => f.name && f.labels.length > 0),
+          ),
+      );
+      await field("estimate").fill("39,95");
+      await click("Anotar precio para comparar");
+      await dialog.getByText(/Envío pendiente/).waitFor();
+      assert.equal(await dialog.getByText(/Te quedan/).count(), 0);
+      await field("estimate").fill("39,95");
+      await field("shipping").fill("-1");
+      assert.equal(await dialog.locator("a").count(), 0);
+      assert.ok(
+        await dialog
+          .getByRole("button", { name: "Anotar precio para comparar" })
+          .isDisabled(),
+      );
+      await field("shipping").fill("3,95");
+      const url = new URL(await dialog.locator("a").getAttribute("href"));
+      assert.match(url.searchParams.get("q"), /hasta 39,95 €/);
+      await click("Anotar precio para comparar");
+      await dialog.getByText("Te quedan 0,00 €").waitFor();
+      assert.equal(await dialog.getByText(/Envío pendiente/).count(), 0);
+      await checkWidth();
+      await field("priceLimit").fill("43,89");
+      await dialog.getByText("Precios por encima del tope · 1").waitFor();
+      await field("estimate").fill("39,95");
+      await field("shipping").fill("3,95");
+      await dialog.getByText("Supera el tope de búsqueda.").waitFor();
+      await click("Cambiar preferencias");
+      await field("priceSource").selectOption("sample");
       await click("Ver qué cambiaría");
       await dialog.getByText("34,90 €").first().waitFor();
       await checkWidth();
@@ -292,6 +351,7 @@ const { readFileSync } = require("node:fs");
       await entry.waitFor();
       await entry.click();
       await dialog.locator("[name=budget]").fill("50");
+      await field("priceSource").selectOption("sample");
       await dialog.locator("[name=channel]").selectOption("local");
       await click("Ver qué cambiaría");
       await dialog.getByText("37,00 €").first().waitFor();
@@ -303,6 +363,7 @@ const { readFileSync } = require("node:fs");
     }
     assert.deepEqual(errors, []);
     assert.deepEqual(outside, []);
+    if (diagnostics.size) console.log("Browser diagnostics", [...diagnostics]);
     console.log("OK", page.viewportSize().width);
   } finally {
     await browser?.close();

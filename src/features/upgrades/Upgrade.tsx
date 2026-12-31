@@ -5,7 +5,7 @@ import type { Snapshot } from "./catalog";
 import { parseBudget, recommend, type Options } from "./recommend";
 import type { UpgradeProps } from "./UpgradeEntry";
 import { Comparison } from "./Comparison";
-import { LocalCatalog } from "./LocalCatalog";
+import { ShopComparison } from "./ShopComparison";
 import u from "./Upgrade.module.css";
 
 function focusOnMount(node: HTMLElement | null) {
@@ -62,6 +62,8 @@ export function Upgrade({
     budget: 0,
   });
   const [amount, setAmount] = useState("");
+  const [sample, setSample] = useState(false);
+  const snapshot = sample ? catalog : null;
   const [submitted, setSubmitted] = useState(false);
   const budget = parseBudget(amount);
   const result =
@@ -70,7 +72,7 @@ export function Upgrade({
           items,
           wardrobe,
           { ...options, budget, rules: criteria?.rules },
-          catalog,
+          snapshot,
           today,
           region === regions[0],
         )
@@ -85,9 +87,11 @@ export function Upgrade({
     >
       <p>
         {t(
-          catalog
+          snapshot
             ? "Primero miraremos si ya tienes una capa que sirva. Si no, te enseñaremos un ejemplo de invierno."
-            : "Primero buscamos en tu armario. Si falta una capa, podrás comparar tiendas de tu zona.",
+            : options.channel === "online"
+              ? "Primero buscamos en tu armario. Si falta una capa, podrás comparar precios y gastos de envío."
+              : "Primero buscamos en tu armario. Si falta una capa, podrás comparar tiendas de tu zona.",
         )}
       </p>
       <div className={u.fields}>
@@ -167,7 +171,7 @@ export function Upgrade({
         <label>
           {t("Zona de España")}
           <select
-            name="region"
+            name="shoppingZone"
             value={region}
             onChange={(event) => setRegion(event.target.value)}
           >
@@ -178,6 +182,21 @@ export function Upgrade({
             ))}
           </select>
         </label>
+        {catalog && (
+          <label>
+            {t("Precios para comparar")}
+            <select
+              name="priceSource"
+              value={sample ? "sample" : "manual"}
+              onChange={(event) => setSample(event.target.value === "sample")}
+            >
+              <option value="manual">{t("Mis estimaciones")}</option>
+              <option value="sample">
+                {t("Ejemplos de invierno · Precios simulados")}
+              </option>
+            </select>
+          </label>
+        )}
         {catalog && (
           <label>
             {t("Dónde buscar")}
@@ -224,7 +243,7 @@ export function Upgrade({
   );
   return (
     <div className={u.panel}>
-      {catalog && (
+      {snapshot && (
         <p className={u.note}>
           {t("Demostración · Precios simulados, sin ofertas reales")}
         </p>
@@ -234,14 +253,14 @@ export function Upgrade({
           <h3 className={u.heading} tabIndex={-1} ref={focusOnMount}>
             {t(options.occasion)} · {t(options.weather)} · {t(region)}
           </h3>
-          {result.status === "local" ? (
-            <LocalCatalog result={result} budget={budget!} items={items} />
+          {result.status === "search" ? (
+            <ShopComparison result={result} budget={budget!} items={items} />
           ) : result.status === "options" || result.status === "reuse" ? (
             <Comparison
               items={items}
               result={result}
               budget={budget!}
-              catalog={catalog}
+              catalog={snapshot}
             />
           ) : (
             <p role="status">{t(messages[result.status])}</p>
@@ -257,10 +276,10 @@ export function Upgrade({
       ) : (
         fields
       )}
-      {catalog && (
+      {snapshot && (
         <p className={u.small}>
-          {t("Invierno")} {catalog.season.slice(-9)} ·{" "}
-          {t("Catálogo actualizado el")} {catalog.updated.slice(0, 10)}.{" "}
+          {t("Invierno")} {snapshot.season.slice(-9)} ·{" "}
+          {t("Catálogo actualizado el")} {snapshot.updated.slice(0, 10)}.{" "}
           {t(
             "Los precios y las existencias pueden cambiar. Compruébalos en la web de la tienda.",
           )}
