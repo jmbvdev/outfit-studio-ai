@@ -17,6 +17,7 @@ import { Trash2, Check, Plus } from "lucide-react";
 import { Photo } from "../../catalog/Catalog";
 import { type Garment } from "../../domain/garments";
 import { Modal } from "../../shared/ui/Modal";
+import { ActionDialog } from "../../shared/ui/ActionDialog";
 import { OutfitComparison } from "./OutfitComparison";
 import s from "../../shared/ui/Studio.module.css";
 import { Composition, OutfitPieces, SwapOptions } from "./OutfitPresentation";
@@ -140,22 +141,29 @@ export function Saved({
     return saved;
   }
 
-  function remove(outfit: Outfit) {
-    const hasVariants = data.outfits.some(
-      ({ variantOf }) => variantOf === outfit.id,
-    );
-    if (
-      window.confirm(
-        t("¿Eliminar el conjunto «") +
-          outfit.name +
-          t("»? Conservarás las prendas.") +
-          (hasVariants ? t(" Sus variantes seguirán en Guardados.") : ""),
-      )
-    )
-      void onRemove({
+  const [removing, setRemoving] = useState<Outfit>();
+  const [deleting, setDeleting] = useState(false);
+  async function confirmRemoval() {
+    if (!removing || deleting) return;
+    setDeleting(true);
+    try {
+      const saved = await onRemove({
         ...data,
-        outfits: data.outfits.filter((entry) => entry.id !== outfit.id),
+        outfits: data.outfits.filter((entry) => entry.id !== removing.id),
       });
+      if (saved) {
+        setRemoving(undefined);
+        requestAnimationFrame(() => {
+          if (document.activeElement === document.body)
+            (
+              document.getElementById("undo-notice") ??
+              document.getElementById("saved-title")
+            )?.focus();
+        });
+      }
+    } finally {
+      setDeleting(false);
+    }
   }
   return (
     <section className={s.saved}>
@@ -187,7 +195,7 @@ export function Saved({
                 justSaved={original.id === recentId}
                 wardrobe={byId}
                 open={() => setSelection({ id: original.id })}
-                remove={() => remove(original)}
+                remove={() => setRemoving(original)}
               />
               {variants.length > 0 && (
                 <div className={s.savedVariants}>
@@ -199,7 +207,7 @@ export function Saved({
                           outfit={variant}
                           wardrobe={byId}
                           open={() => setSelection({ id: variant.id })}
-                          remove={() => remove(variant)}
+                          remove={() => setRemoving(variant)}
                           comparison={{
                             originalName: original.name,
                             open: () =>
@@ -217,6 +225,23 @@ export function Saved({
             </div>
           ))}
         </div>
+      )}
+      {removing && (
+        <ActionDialog
+          title={t("Eliminar conjunto")}
+          close={() => setRemoving(undefined)}
+          action={{
+            label: t(deleting ? "Eliminando…" : "Eliminar"),
+            run: confirmRemoval,
+            busy: deleting,
+          }}
+        >
+          {t("¿Eliminar el conjunto «")}
+          {removing.name}
+          {t("»? Conservarás las prendas.")}
+          {data.outfits.some((entry) => entry.variantOf === removing.id) &&
+            t(" Sus variantes seguirán en Guardados.")}
+        </ActionDialog>
       )}
       {open && (
         <SavedOutfitDetail

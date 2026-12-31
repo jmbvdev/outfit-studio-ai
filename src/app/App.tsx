@@ -17,7 +17,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Shirt, Sparkle, Bookmark, Plus, Search, Globe, X } from "lucide-react";
 import { Planner } from "../features/outfits/Planner";
 import { Saved } from "../features/outfits/Saved";
-import { changeLearning, load, save } from "../data/storage";
+import { changeLearning, load, save, RevisionConflict } from "../data/storage";
 import { resumePage } from "./updates";
 import { learn, type Feedback } from "../domain/learning";
 import { LearningSettings } from "../features/outfits/LearningSettings";
@@ -25,6 +25,7 @@ import { Closet } from "../features/wardrobe/Closet";
 import type { GarmentMerge, Wardrobe } from "../domain/wardrobeModel";
 import { Backup } from "../features/backup/BackupDialog";
 import { About } from "./About";
+import { ActionDialog } from "../shared/ui/ActionDialog";
 import {
   sampleActive,
   readDraft,
@@ -154,12 +155,13 @@ function Studio({
     target === "en" ? "Switch to English" : "Cambiar a español";
 
   const [preferences, setPreferences] = useState(readPreferences);
+  const [storageNotice, setStorageNotice] = useState("");
   function prefer(values: Gender[]) {
     const next = normalizePreferences(values);
     setPreferences(next);
     if (!storePreferences(next))
-      window.alert(
-        t("No se pudieron guardar las preferencias en este navegador."),
+      setStorageNotice(
+        "No se pudieron guardar las preferencias en este navegador.",
       );
   }
   const [record, setRecord] = useState(initial);
@@ -291,10 +293,12 @@ function Studio({
       if (removing) setRecentSave(undefined);
       return true;
     } catch (error) {
-      window.alert(
+      setStorageNotice(
         error instanceof DOMException
-          ? t("No se pudo guardar. Comprueba el espacio disponible.")
-          : String(error),
+          ? "No se pudo guardar. Comprueba el espacio disponible."
+          : error instanceof RevisionConflict
+            ? error.message
+            : "No se guardó el cambio. Comprueba el espacio disponible y vuelve a intentarlo.",
       );
       return false;
     }
@@ -555,6 +559,14 @@ function Studio({
           </div>
         )}
       </main>
+      {storageNotice && (
+        <ActionDialog
+          title={t("Cambios sin guardar")}
+          close={() => setStorageNotice("")}
+        >
+          {t(storageNotice)}
+        </ActionDialog>
+      )}
       {removed && !demo && (
         <UndoNotice
           key={removed.revision}

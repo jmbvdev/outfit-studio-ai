@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, Check, Copy, Globe, Info, Mail } from "lucide-react";
 import { useTranslator } from "../shared/i18n/language";
 import { Modal } from "../shared/ui/Modal";
-import s from "../shared/ui/Studio.module.css";
+import s from "./About.module.css";
 
 const email = "jmbv.dev@gmail.com";
 const profiles = [

@@ -137,28 +137,6 @@ header .wrap {
   align-items: center;
   gap: clamp(8px, 1.3vw, 20px);
 }
-.aboutTrigger {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 6px;
-  font-size: 14px;
-  white-space: nowrap;
-  border-radius: 12px;
-}
-.aboutTrigger:is(:hover, :focus-visible) {
-  background: var(--pearl);
-}
-.aboutTrigger svg {
-  display: none;
-}
-@media (max-width: 920px) {
-  header:has(nav) .aboutTrigger span {
-    display: none;
-  }
-  header:has(nav) .aboutTrigger svg {
-    display: block;
-  }
-}
 .language {
   gap: 6px;
   min-height: 44px;
@@ -1170,118 +1148,6 @@ dialog > .row > button,
   width: 18px;
   height: 18px;
 }
-.about {
-  font-size: 16px;
-  line-height: 1.55;
-  padding-block: 4px;
-}
-.aboutLead {
-  font: 400 clamp(24px, 6vw, 29px)/1.16 var(--serif);
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-.about p + p {
-  margin-top: 12px;
-  text-wrap: pretty;
-}
-.about p:last-of-type {
-  font-size: 14px;
-  color: var(--muted);
-}
-.contactTitle {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 14px;
-}
-.about h3 {
-  margin: 22px 0 8px;
-  font: 400 30px/1.1 var(--serif);
-  letter-spacing: -0.025em;
-}
-.about address {
-  font-style: normal;
-  font-size: 15px;
-}
-.about a {
-  display: grid;
-  grid-template-columns: 20px auto minmax(0, 1fr) 44px;
-  align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 6px 0;
-  border-top: 1px solid var(--line);
-  color: inherit;
-  text-decoration: none;
-  font-weight: 550;
-}
-.about a span {
-  text-align: right;
-  color: var(--muted);
-  font-weight: 400;
-}
-.about address svg {
-  width: 18px;
-  height: 18px;
-  stroke-width: 1.65;
-  justify-self: center;
-}
-.about a > svg:first-child {
-  width: 20px;
-  height: 20px;
-}
-.emailRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 44px;
-  gap: 10px;
-  border-top: 1px solid var(--line);
-  align-items: center;
-}
-.emailRow a {
-  grid-template-columns: 20px auto minmax(0, 1fr);
-  border: 0;
-}
-.copyEmail {
-  height: 44px;
-  border-radius: 50%;
-}
-.copyEmail:is(:focus-visible, :hover) {
-  background: var(--pearl);
-}
-.manualCopy {
-  font-size: 14px;
-  margin-bottom: 12px;
-}
-.manualCopy input {
-  width: 100%;
-  margin-top: 6px;
-  font-size: 16px;
-}
-@media (max-width: 359px) {
-  .about address {
-    font-size: 14px;
-  }
-  .about a,
-  .emailRow {
-    gap: 5px;
-  }
-}
-.about a:is(:hover, :focus-visible) span {
-  color: var(--ink);
-}
-@media (max-width: 359px), (max-height: 680px) {
-  .about {
-    font-size: 15px;
-    line-height: 1.45;
-  }
-  .about h3 {
-    margin-top: 16px;
-  }
-  .about a {
-    min-height: 44px;
-  }
-}
 @media (max-width: 359px) {
   .notice > button svg {
     display: none;
@@ -2179,77 +2045,6 @@ fieldset .reviewSelection {
 .onboarding {
   min-width: 0;
 }
-.welcome {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(32px, 6vw, 100px);
-  padding: clamp(44px, 7vw, 120px) var(--pad);
-  min-height: min(65dvh, 760px);
-  max-width: 1370px;
-  margin-inline: auto;
-}
-.welcomeCopy h1 {
-  max-width: 9ch;
-}
-.welcomeCopy p {
-  max-width: 35ch;
-  margin-top: 18px;
-  font-size: clamp(16px, 1.3vw, 19px);
-  line-height: 1.55;
-}
-.welcomeActions {
-  display: grid;
-  justify-items: stretch;
-  max-width: 23rem;
-  gap: 10px;
-  margin-top: 26px;
-}
-.welcomeActions button {
-  border-radius: 12px;
-  padding: 12px 16px;
-  font-size: 16px;
-}
-.welcomeActions .trySample {
-  border: 1px solid var(--ink);
-}
-.welcomeFigure {
-  margin: 0;
-  background: #f2f2f2;
-  border-radius: 20px;
-}
-.welcomeFigure figcaption {
-  padding: 0 18px 16px;
-  text-align: center;
-  font-size: 14px;
-}
-.welcomeLook {
-  display: grid;
-  grid-template-columns: 1fr 0.85fr;
-  grid-template-rows: 1fr 0.46fr;
-  height: clamp(260px, 35vw, 500px);
-  gap: 8px;
-  padding: clamp(18px, 3vw, 44px);
-}
-.welcomeLook > div {
-  display: grid;
-  min-height: 0;
-  place-items: center;
-}
-.welcomeLook > div:nth-child(2) {
-  grid-column: 2;
-  grid-row: 1 / 3;
-}
-.welcomeLook img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  min-height: 0;
-}
-.welcomeLook span {
-  width: 100%;
-  height: 100%;
-}
 .exitSample {
   font-size: 14px;
   min-height: 44px;
@@ -2263,44 +2058,6 @@ fieldset .reviewSelection {
   margin-top: 3px;
   font-size: 12px;
 }
-@media (max-width: 800px) {
-  .welcome {
-    grid-template-columns: minmax(0, 1fr);
-    padding-top: 14px;
-    gap: 18px;
-    max-width: 520px;
-  }
-  .welcomeCopy h1 {
-    max-width: 12ch;
-  }
-  .welcomeActions {
-    margin-top: 20px;
-  }
-  .welcomeLook {
-    height: 216px;
-  }
-}
-
-.learningSettings {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  border: 0;
-  border-top: 1px solid var(--line);
-  padding: 8px 0 0;
-  margin: 4px 0;
-}
-
-.learningSettings legend {
-  margin-bottom: 4px;
-  padding-right: 8px;
-  font-weight: 600;
-}
-
-.learningSettings p {
-  font-size: 14px;
-}
-
 .logo {
   display: block;
   justify-self: start;

@@ -268,6 +268,7 @@ export function PhotoEntry({
         <Image size={19} aria-hidden="true" /> {t("Galería o archivo")}
         <input
           type="file"
+          name="garmentPhoto"
           accept="image/jpeg,image/png,image/webp"
           disabled={busy}
           onChange={(event) => {
